@@ -456,8 +456,6 @@
   .acct-pick #acctPillText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .acct-pick .chev{color:var(--ink-3);font-size:11px;line-height:1;flex:none}
   .acct-pick.on{background:var(--blue-soft);color:var(--blue)}
-  .pv-chip.acct{background:var(--surface);color:var(--ink-2)}
-  .pv-chip.acct .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3));flex:none}
   .row-acct{
     flex:none;height:17px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;
     font-size:9.5px;font-weight:800;letter-spacing:-.2px;
@@ -1959,12 +1957,6 @@
     };
   }
 
-  function acctChipHTML(a){
-    if (!a) return '';
-    return '<span class="pv-chip acct" style="--ac:' + esc(a.color || '#6B7280') + '"><span class="dot"></span>🏦 ' + esc(a.name) + '</span>' +
-      '<span class="sep">·</span>';
-  }
-
   function renderPreview(){
     var text = els.input.value.trim();
     if (text !== state.entryText) { state.entryText = text; state.override = null; }
@@ -1999,8 +1991,7 @@
       var p = applyOverride(entries[0]);
       var c = p.type === 'in' ? 'income' : (CATS[p.cat] && p.cat !== 'income' ? p.cat : 'etc');
       els.preview.innerHTML =
-        '<span class="spark">✦</span>' +
-        (ctx.acct ? acctChipHTML(ctx.acct) : '<span class="lab">자동 분류:</span>') +
+        '<span class="spark">✦</span><span class="lab">자동 분류:</span>' +
         '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + CATS[c].name + '</button>' +
         '<span class="sep">·</span>' +
         '<span class="pv-chip name">' + esc(p.name) + '</span>' +
@@ -2016,8 +2007,7 @@
         esc(e.name) + ' ' + (e.type === 'in' ? '+' : '-') + chipFmt(e.amount) + '</button>';
     }).join('<span class="sep">·</span>');
     els.preview.innerHTML =
-      '<span class="spark">✦</span>' + (ctx.acct ? acctChipHTML(ctx.acct) : '') +
-      '<span class="lab">' + entries.length + '건:</span>' + shown +
+      '<span class="spark">✦</span><span class="lab">' + entries.length + '건 감지:</span>' + shown +
       (entries.length > 2 ? '<span class="sep">·</span><span class="pv-chip name">+' + (entries.length - 2) + '</span>' : '');
     els.submitBtn.textContent = '모두 기록';
   }
