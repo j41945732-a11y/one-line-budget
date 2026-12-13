@@ -3985,7 +3985,7 @@
   var VAULT_RE = /^[A-Za-z0-9_-]{12,80}$/;
   var DATA_PREFIX = ['tx:', 'acct:', 'trf:', 'fav:', 'recur:', 'budget:', 'loan:'];
 
-  var sync = { ready: false, saving: false, error: '', at: 0, dirty: false, applying: false, timer: 0, tries: 0, pullTimer: 0 };
+  var sync = { ready: false, saving: false, error: '', at: 0, dirty: false, applying: false, timer: 0, tries: 0, pullTimer: 0, merge: false };
 
   function vaultFromURL(){
     try {
@@ -4022,8 +4022,10 @@
   /* 다른 보관함으로 갈아탄다: 열쇠를 기기에 저장하고 서버에서 바로 불러온다 */
   function connectVault(v){
     if (!VAULT_RE.test(v)) return false;
+    var wasOn = syncOn();
     state.vaultKey = v;
     lsSet(KEY_VAULT, v);
+    sync.merge = !wasOn; /* 이 기기에만 있던 기록을 잃지 않게 합쳐서 연결 */
     sync.ready = false;
     sync.saving = false;
     sync.error = '';
@@ -4229,13 +4231,35 @@
     serverGet().then(function(rows){
       sync.ready = true;
       sync.error = '';
+      var doMerge = sync.merge;
+      sync.merge = false;
       var row = rows && rows[0];
       var localDoc = dataDoc();
       var hasLocal = Object.keys(localDoc).length > 0;
       var hasServer = !!(row && row.payload && Object.keys(row.payload).length);
       if (hasServer && !sync.dirty) {
+        var payload = row.payload || {};
+        if (doMerge) {
+          /* 전용 링크를 직접 붙여넣어 처음 연결할 때: 이 기기에만 적혀 있던 기록을
+             서버 내용으로 덮어 버리지 않고 하나로 합친 뒤 서버에도 올린다. */
+          var union = {}, extra = 0;
+          Object.keys(payload).forEach(function(k){ union[k] = payload[k]; });
+          Object.keys(localDoc).forEach(function(k){
+            if (!Object.prototype.hasOwnProperty.call(union, k)) { union[k] = localDoc[k]; extra++; }
+          });
+          if (extra > 0) {
+            applyDoc(union);
+            refreshAccts();
+            render();
+            sync.at = row.updated_at ? new Date(row.updated_at).getTime() : Date.now();
+            sync.dirty = true;
+            doPush();
+            toast('이 기기에만 있던 기록 ' + extra + '건도 함께 서버에 저장했어요');
+            return;
+          }
+        }
         /* 서버가 기준: 폰을 바꾸거나 저장소가 날아가도 그대로 돌아온다 */
-        applyDoc(row.payload);
+        applyDoc(payload);
         refreshAccts();
         render();
         sync.at = row.updated_at ? new Date(row.updated_at).getTime() : Date.now();
