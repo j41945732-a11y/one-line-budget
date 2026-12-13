@@ -2815,6 +2815,7 @@
     sheetDrag.moved = true;
     var off = dy < 140 ? dy : 140 + (dy - 140) * 0.5;
     sheetDrag.off = off;
+    sheetDrag.raw = dy;
     var s = sheetDrag.sheet;
     /* iOS에서 시트 자체가 고무줄처럼 밀리는 것을 막는다 */
     s.style.overflow = 'hidden';
@@ -2832,7 +2833,8 @@
     var s = d.sheet;
     var dt = Math.max(1, Date.now() - d.t0);
     var v = d.off / dt;
-    if (d.off > 90 || (d.off > 28 && v > 0.5)) {
+    var raw = d.raw || d.off;
+    if (raw > 90 || (raw > 40 && v > 0.9)) {
       /* 충분히 내렸거나 빠르게 튕기면 닫기 */
       s.style.transition = 'transform .18s ease-in';
       s.style.transform = 'translateY(100%)';

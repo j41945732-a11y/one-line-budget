@@ -54,11 +54,17 @@
     var s = sheet();
     if (!s) { log('no sheet'); return; }
     s.dispatchEvent(touch(s, 'touchstart', 300));
-    s.dispatchEvent(touch(s, 'touchmove', 325));
-    s.dispatchEvent(touch(s, 'touchmove', 340));
-    log('small drag transform=' + s.style.transform);
-    s.dispatchEvent(touch(s, 'touchend', 340));
-    setTimeout(function(){ log('after small drag → overlayHidden=' + overlayHidden() + ' transform=' + (sheet() ? sheet().style.transform : '-')); }, 500);
+    setTimeout(function(){
+      s.dispatchEvent(touch(s, 'touchmove', 320));
+      setTimeout(function(){
+        s.dispatchEvent(touch(s, 'touchmove', 340));
+        log('small drag transform=' + s.style.transform);
+        setTimeout(function(){
+          s.dispatchEvent(touch(s, 'touchend', 340));
+          setTimeout(function(){ log('after small drag → overlayHidden=' + overlayHidden() + ' transform=' + (sheet() ? sheet().style.transform : '-')); }, 500);
+        }, 120);
+      }, 120);
+    }, 120);
   };
   document.getElementById('close').onclick = function(){
     logEl.textContent = '';
