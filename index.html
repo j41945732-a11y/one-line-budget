@@ -3687,6 +3687,66 @@
     return h;
   }
 
+  /* 미니앱 안에서는 바깥 인터넷이 막혀 있어, 같은 일을 하는 미니앱 서버(api/vault)를 거친다. */
+  var netRoute = '';
+  function withTimeout(p, ms){
+    return new Promise(function(resolve, reject){
+      var t = setTimeout(function(){ reject(new Error('timeout')); }, ms || 5000);
+      p.then(function(v){ clearTimeout(t); resolve(v); }, function(e){ clearTimeout(t); reject(e); });
+    });
+  }
+  function proxyGet(){
+    return fetch('api/vault?vk=' + encodeURIComponent(state.vaultKey), { headers: { 'Accept': 'application/json' } })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        netRoute = 'proxy';
+        return r.json();
+      })
+      .then(function(j){ return j && j.row ? [j.row] : []; });
+  }
+  function proxyPut(doc){
+    return fetch('api/vault', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vk: state.vaultKey, payload: doc })
+    }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      netRoute = 'proxy';
+      return r;
+    });
+  }
+
+  function serverGet(){
+    var url = SERVER.url + '/rest/v1/' + SERVER.table + '?select=payload,updated_at&vault_key=eq.' + encodeURIComponent(state.vaultKey);
+    if (netRoute === 'proxy') return proxyGet();
+    return withTimeout(fetch(url, { headers: serverHeaders() }), 5000).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      netRoute = 'direct';
+      return r.json();
+    }).catch(function(e){
+      if (netRoute === 'direct') throw e;
+      return proxyGet();
+    });
+  }
+
+  function serverPut(doc){
+    if (netRoute === 'proxy') return proxyPut(doc);
+    var url = SERVER.url + '/rest/v1/' + SERVER.table + '?on_conflict=vault_key';
+    var body = JSON.stringify({ vault_key: state.vaultKey, payload: doc, updated_at: new Date().toISOString() });
+    return withTimeout(fetch(url, {
+      method: 'POST',
+      headers: serverHeaders({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: body
+    }), 5000).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      netRoute = 'direct';
+      return r;
+    }).catch(function(e){
+      if (netRoute === 'direct') throw e;
+      return proxyPut(doc);
+    });
+  }
+
   function hhmm(ts){
     var d = new Date(ts);
     return pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -3725,21 +3785,11 @@
 
   function doPush(){
     if (!syncOn()) return;
-    var body = JSON.stringify({
-      vault_key: state.vaultKey,
-      payload: dataDoc(),
-      updated_at: new Date().toISOString()
-    });
+    var doc = dataDoc();
     sync.saving = true;
     sync.error = '';
     renderSync();
-    fetch(SERVER.url + '/rest/v1/' + SERVER.table + '?on_conflict=vault_key', {
-      method: 'POST',
-      headers: serverHeaders({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-      body: body,
-      keepalive: true
-    }).then(function(r){
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+    serverPut(doc).then(function(){
       sync.saving = false;
       sync.at = Date.now();
       sync.dirty = false;
@@ -3759,12 +3809,7 @@
 
   function doPull(){
     if (!syncOn()) return;
-    fetch(SERVER.url + '/rest/v1/' + SERVER.table + '?select=payload,updated_at&vault_key=eq.' + encodeURIComponent(state.vaultKey), {
-      headers: serverHeaders()
-    }).then(function(r){
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    }).then(function(rows){
+    serverGet().then(function(rows){
       sync.ready = true;
       sync.error = '';
       var row = rows && rows[0];
@@ -3797,8 +3842,21 @@
     var saved = '';
     try { saved = localStorage.getItem(KEY_VAULT) || ''; } catch (e) {}
     if (!saved) saved = memStore[KEY_VAULT] || '';
-    state.vaultKey = VAULT_RE.test(fromUrl) ? fromUrl : (VAULT_RE.test(saved) ? saved : '');
-    if (state.vaultKey) lsSet(KEY_VAULT, state.vaultKey);
+    var fromApp = '';
+    try {
+      if (window.initialData && typeof window.initialData.vaultKey === 'string') fromApp = window.initialData.vaultKey;
+    } catch (e) {}
+    if (VAULT_RE.test(fromUrl)) {
+      state.vaultKey = fromUrl;
+      lsSet(KEY_VAULT, fromUrl);
+    } else if (VAULT_RE.test(saved)) {
+      state.vaultKey = saved;
+    } else if (VAULT_RE.test(fromApp)) {
+      /* 미니앱 서버가 알려 준 키 (저장값은 그대로 두고 메모리에만 쓴다) */
+      state.vaultKey = fromApp;
+    } else {
+      state.vaultKey = '';
+    }
     renderSync();
     if (state.vaultKey) doPull();
     /* 탭을 닫거나 가려질 때 밀린 저장을 마저 보낸다 */
