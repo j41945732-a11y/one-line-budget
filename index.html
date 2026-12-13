@@ -900,6 +900,12 @@
   .dutch-line[hidden]{display:none}
   .dutch-line b{font-weight:900}
   html[data-theme="dark"] .dutch-line{background:color-mix(in srgb,#FA7A22 16%,transparent);color:#FFB27A}
+  /* 빚 자동 정산 안내 · 정산 미리보기 칩 */
+  .loan-line{background:color-mix(in srgb,#12945F 11%,transparent);color:#0B6B45}
+  html[data-theme="dark"] .loan-line{background:color-mix(in srgb,#12945F 22%,transparent);color:#7FE0B0}
+  .pv-chip.loan{background:color-mix(in srgb,#12945F 15%,var(--surface));color:#0B6B45;font-variant-numeric:tabular-nums}
+  .pv-chip.loan::after{content:'↔';font-size:10px;color:var(--ink-3);margin-left:1px;font-weight:700}
+  html[data-theme="dark"] .pv-chip.loan{color:#7FE0B0}
 
   /* ---------- 달력 소비 색깔 지도 ---------- */
   .cal-cell.hm-low{background:color-mix(in srgb,#12945F 10%,transparent)}
@@ -1040,6 +1046,7 @@
         <button class="record-btn" id="submitBtn" disabled>기록하기</button>
       </div>
       <div class="dutch-line" id="dutchLine" hidden></div>
+      <div class="dutch-line loan-line" id="loanLine" hidden></div>
       <div class="fav-row" id="favRow"></div>
       <button class="qi-meta away" id="qiMeta" hidden>날짜 <b id="dateText">오늘</b>로 기록돼요 · 눌러서 바꾸기</button>
       <div class="notice" id="recurNotice" hidden>
@@ -1942,27 +1949,56 @@
     return total + sec + n;
   }
 
+  /* '원'을 안 붙이고 한글 수사만 적은 금액인지: '만팔천'·'이만오천'·'삼만'처럼 만·억이 들어가거나,
+     '천오백'·'오백오십'처럼 단위가 둘 이상 겹친 복합 수사만 금액으로 본다.
+     '사천'(지명)·'이천'(지명)·'사원'(호칭)처럼 단위 하나짜리 말은 건드리지 않는다. */
+  function isKoAmountRun(run){
+    var units = 0, big = false;
+    for (var i = 0; i < run.length; i++) {
+      var ch = run.charAt(i);
+      if (ch === '만' || ch === '억') big = true;
+      if (KO_UNIT[ch]) units++;
+    }
+    return big || units >= 2;
+  }
+  /* '12.14'처럼 월.일로 보이는 소수는 금액이 아니다 (요구한 '1.8' 같은 한 자리 소수는 금액) */
+  function isDotDate(numStr){
+    return /^(1[0-2]|[1-9])\.(3[01]|[12]\d|0[1-9])$/.test(numStr);
+  }
+
   function findPhrases(s){
-    /* ① 숫자 + 단위 여러 글자(백만·천만·억 등) ② 한글 수사 + 단위 + '원' (오천원·삼백만원·이만오천원) */
-    var re = /(\d[\d,]*(?:\.\d+)?)(\s*)((?:억|만|천|백|십)*)(\s*)(원)?|([일이삼사오육칠팔구십억만천백]{2,12})(\s*)(원)/g;
+    /* ① 숫자 + 단위 여러 글자(백만·천만·억 등) ② 한글 수사 + 단위 + '원' (오천원·삼백만원·이만오천원)
+       ③ '원' 없이 쓴 한글 수사 (만팔천·이만오천·천오백) — ①·②보다 좁게만 받는다 */
+    var re = /(\d[\d,]*(?:\.\d+)?)(\s*)((?:억|만|천|백|십)*)(\s*)(원)?|([일이삼사오육칠팔구십억만천백]{2,12})(\s*)(원)?/g;
     var tokens = [], m;
     while ((m = re.exec(s)) !== null) {
       if (m[0] === '') { re.lastIndex++; continue; }
       if (m[6] !== undefined) {
-        /* 한글 수사는 '원'이 붙은 것만 금액으로 본다 ('사원', '사천 시외버스 8000' 같은 말을 건드리지 않도록) */
+        /* 한글 수사는 '원'이 붙었거나, 만·억·복합 단위가 들어간 것만 금액으로 본다
+           ('사원', '사천 시외버스 8000' 같은 말을 건드리지 않도록) */
+        if (!m[8] && !isKoAmountRun(m[6])) continue;
         tokens.push({
           num: koRunValue(m[6]),
           unit: '',
           hangul: true,
-          won: true,
+          won: !!m[8],
           start: m.index,
           end: m.index + m[0].length
         });
         continue;
       }
+      var numStr = m[1].replace(/,/g, '');
+      var num = parseFloat(numStr);
+      var unitStr = m[3] || '';
+      /* 원화에는 소수점이 없다 — '1.8'·'0.45'처럼 '만' 없이 소수만 적으면 만 원 단위로 본다.
+         '1.5L'·'0.5kg'처럼 단위가 붙은 숫자와 '12.14' 같은 날짜는 빼고. */
+      if (numStr.indexOf('.') >= 0 && !unitStr && !m[5]) {
+        if (isDotDate(numStr)) continue;  /* 날짜는 금액이 아니다 */
+        num = num * 10000;
+      }
       tokens.push({
-        num: parseFloat(m[1].replace(/,/g, '')),
-        unit: m[3] || '',
+        num: num,
+        unit: unitStr,
         won: !!m[5],
         start: m.index,
         end: m.index + m[0].length
@@ -1983,14 +2019,15 @@
       var value = koAmount(p.tokens);
       var signChar = s.slice(0, p.start).replace(/\s+$/, '').slice(-1);
       var sign = (signChar === '+' || signChar === '−' || signChar === '—') ? (signChar === '+' ? 'in' : 'out') : null;
-      return { start: p.start, end: p.end, value: Math.round(value), hasUnit: p.hasUnit, hasWon: p.hasWon, sign: sign };
+      var hangul = p.tokens.some(function(t){ return t.hangul; });
+      return { start: p.start, end: p.end, value: Math.round(value), hasUnit: p.hasUnit, hasWon: p.hasWon, hasHangul: hangul, sign: sign };
     });
   }
 
   /* 금액 뒤에 붙은 개수·날짜·시간 같은 단위는 돈이 아니다 ('12월', '3명', '2시간') */
   var COUNTER_AFTER = /^\s*(명|인|개|월|일|년|시|분|초|회|번|층|%|퍼센트|킬로|km|미터|그램|kg|ml|리터|잔|병|장|권|마리|살|대|벌|켤레|알|송이|포기|줄|판|상자|봉지|봉|조각|인분|번째|주일|시간|달|호|차|잔치|등|위|점|배|프로)/;
   function isCounterPhrase(p, raw){
-    if (p.hasUnit || p.hasWon) return false;
+    if (p.hasUnit || p.hasWon || p.hasHangul) return false;
     var after = raw.slice(p.end, p.end + 6);
     if (/^\s*[:：]/.test(after)) return true;            /* 12:30 같은 시각 */
     if (/^\s*[+\-×xX*/]/.test(after)) return true;        /* 1+1, 10/2 같은 계산·번호 */
@@ -2008,7 +2045,7 @@
   var AMOUNT_UNIT_CH = { '원': 1, '억': 1, '만': 1, '천': 1, '백': 1, '십': 1 };
   function isWordChar(ch){ return /[가-힣A-Za-z]/.test(ch); }
   function isAttachedNonMoney(p, raw){
-    if (p.hasUnit || p.hasWon) return false;
+    if (p.hasUnit || p.hasWon || p.hasHangul) return false;
     var dEnd = p.end;
     while (dEnd > p.start && /\s/.test(raw.charAt(dEnd - 1))) dEnd--;  /* 숫자 끝(뒤 공백 빼고) */
     var next = raw.charAt(dEnd);
@@ -2058,6 +2095,7 @@
       name: name,
       amount: amount,
       type: type,
+      sign: signHint || '',
       cat: type === 'in' ? 'income' : classifyCat(name),
       empty: name.length === 0,
       ok: amount > 0
@@ -2492,6 +2530,114 @@
     allLoans().forEach(function(l){ out[l.dir] += loanRemain(l); });
     return out;
   }
+  /* 정산 한 건을 빚에 더한다 — 정산 시트와 빠른 입력이 똑같은 규칙을 쓴다.
+     남은 금액을 돌려준다 (0이면 다 갚은 것). */
+  function applyLoanSettle(l, pay, accountId, date){
+    if (!l || !(pay > 0)) return loanRemain(l);
+    var d = date || todayISO();
+    l.history = l.history || [];
+    l.history.push({ date: d, amount: Math.round(pay), accountId: accountId || '', created: Date.now() });
+    var left = Math.max(0, (Number(l.amount) || 0) - loanPaid(l));
+    if (left <= 0) {
+      l.settled = true;
+      l.settledAt = d;
+      l.settleAccountId = accountId || '';
+    }
+    storeLoan(l);
+    return left;
+  }
+
+  /* ---------------- 빠른 입력 → 빚 자동 정산 ---------------- */
+  /* 적은 이름이 빚에 적힌 이름인지 본다.
+     '손기택' = '손기택한테' = '손기택 정산' 이고, 빚 이름이 '손기택 더치페이'면 '손기택'도 알아본다. */
+  function loanNameHit(entryName, loanName){
+    var e = String(entryName || '').replace(/\s+/g, '').trim();
+    var l = String(loanName || '').replace(/\s+/g, ' ').trim();
+    var lq = l.replace(/\s+/g, '');
+    if (!e || !lq) return 0;
+    if (e === lq) return 4;
+    /* 조사·군더더기가 붙은 경우 */
+    var base = e.replace(/(한테서|에게서|이한테|이에게|한테|에게|로부터|이랑|랑|와|과|이|가|은|는|께서|께)$/, '');
+    if (base && base === lq) return 4;
+    var noTail = e.replace(/(정산|상환|빚|돈|받음|받았어|받았다|갚음|갚았어|갚았다)$/, '');
+    if (noTail && noTail === lq) return 3;
+    /* 빚 이름이 이름으로 시작하는 경우 ('손기택 더치페이') */
+    if (e.length >= 2 && (l.indexOf(e + ' ') === 0 || l.indexOf(e + '더치') === 0)) return 2;
+    return 0;
+  }
+
+  /* 빠른 입력 한 건이 어느 빚의 정산인지 고른다.
+     같은 사람 빚이 여럿이면 남은 금액이 딱 맞는 건 → 가장 오래된 건부터 차례로 깎는다.
+     '+'는 받을 돈, '-'는 갚을 돈을 먼저 보되, 그쪽 빚이 없으면 있는 쪽으로 처리한다. */
+  function loanSettlePlan(entryName, amount, sign){
+    if (!(amount > 0)) return null;
+    var open = allLoans().filter(function(l){ return !l.settled && loanRemain(l) > 0; });
+    if (!open.length) return null;
+    var byDir = { lend: [], borrow: [] };
+    open.forEach(function(l){
+      var sc = loanNameHit(entryName, l.name);
+      if (sc) byDir[l.dir].push({ loan: l, score: sc });
+    });
+    ['lend', 'borrow'].forEach(function(d){
+      byDir[d].sort(function(a, b){
+        if (a.score !== b.score) return b.score - a.score;
+        return loanSortKey(a.loan).localeCompare(loanSortKey(b.loan)); /* 오래된 빚부터 */
+      });
+    });
+    var pref = sign === 'in' ? 'lend' : (sign === 'out' ? 'borrow' : '');
+    var dir = '';
+    if (pref) {
+      var other = pref === 'lend' ? 'borrow' : 'lend';
+      dir = byDir[pref].length ? pref : (byDir[other].length ? other : '');
+    } else if (byDir.lend.length && byDir.borrow.length) {
+      /* 부호가 없고 양쪽 다 있으면 더 오래된 빚부터 */
+      dir = loanSortKey(byDir.lend[0].loan) <= loanSortKey(byDir.borrow[0].loan) ? 'lend' : 'borrow';
+    } else {
+      dir = byDir.lend.length ? 'lend' : (byDir.borrow.length ? 'borrow' : '');
+    }
+    if (!dir) return null;
+    var list = byDir[dir];
+    var remSum = 0;
+    list.forEach(function(h){ remSum += loanRemain(h.loan); });
+    var out = { dir: dir, name: list[0].loan.name, rem: remSum, total: 0, allocs: [], over: 0 };
+    /* 남은 금액이 딱 맞는 건이 있으면 그 한 건으로 */
+    for (var i = 0; i < list.length; i++) {
+      if (loanRemain(list[i].loan) === amount) {
+        out.allocs = [{ loan: list[i].loan, pay: amount }];
+        out.total = amount;
+        return out;
+      }
+    }
+    /* 없으면 오래된 건부터 차례로 */
+    var left = amount;
+    for (var j = 0; j < list.length && left > 0; j++) {
+      var rem = loanRemain(list[j].loan);
+      if (rem <= 0) continue;
+      var pay = Math.min(rem, left);
+      out.allocs.push({ loan: list[j].loan, pay: pay });
+      left -= pay;
+    }
+    if (!out.allocs.length) return null;
+    out.total = amount - left;
+    out.over = left; /* 빚보다 많이 적은 금액 — 정산하지 않고 일반 기록으로 */
+    return out;
+  }
+
+  /* 빠른 입력 한 건 → 정산 계획 (정산할 자산까지 정한다) */
+  function loanSettleOf(entry, ctx){
+    if (!entry || (ctx && ctx.dutch)) return null;
+    var p = loanSettlePlan(entry.name, entry.amount, entry.sign);
+    if (!p) return null;
+    if (p.over > 0) { p.skip = true; return p; }
+    var first = p.allocs[0].loan;
+    var a = entry.acct || (first.accountId ? acctBy(first.accountId) : null);
+    if (!a) {
+      if (p.dir === 'lend') a = entryAcct();
+      else { var r = payAcctFor(p.total, acctBalances()); a = (r && r.acct) || entryAcct(); }
+    }
+    p.acct = a || null;
+    return p;
+  }
 
   function acctBalances(){
     var out = {};
@@ -2765,6 +2911,7 @@
     entryText: '',
     entries: [],
     override: null,
+    loanSkip: null,   /* 미리보기 칩을 눌러 '일반 기록'으로 바꾼 칸 */
     lastAdded: null,
     listType: 'all',
     listCat: 'all',
@@ -2863,7 +3010,8 @@
     allowText: $('#allowText'),
     allowTail: $('#allowTail'),
     wizLink: $('#wizLink'),
-    dutchLine: $('#dutchLine')
+    dutchLine: $('#dutchLine'),
+    loanLine: $('#loanLine')
   };
 
   var shownTotals = { out: null, inc: null, ready: null };
@@ -4342,16 +4490,7 @@
     var pay = Math.min(amt, rem);
     var isLend = l.dir === 'lend';
     snapshot(isLend ? '받을 돈 정산' : '갚을 돈 정산');
-    l.history = l.history || [];
-    l.history.push({ date: todayISO(), amount: pay, accountId: state.settleAccountId || '', created: Date.now() });
-    var paid = loanPaid(l);
-    var left = Math.max(0, l.amount - paid);
-    if (left <= 0) {
-      l.settled = true;
-      l.settledAt = todayISO();
-      l.settleAccountId = state.settleAccountId || '';
-    }
-    storeLoan(l);
+    var left = applyLoanSettle(l, pay, state.settleAccountId || '', todayISO());
     closeSheet();
     render();
     var a = acctBy(state.settleAccountId);
@@ -4460,6 +4599,14 @@
       if (mine > 0) dutch = { people: sp.people, total: total, per: per, rest: rest, mine: mine, friends: friends };
     }
 
+    /* 빚 자동 정산: 남은 빚이 있는 사람 이름 + 금액을 적으면 정산으로 본다.
+       (더치페이나, 미리보기 칩을 눌러 일반 기록으로 바꾼 건은 빼고) */
+    var skipIdx = (state.loanSkip && state.loanSkip.text === rawText) ? state.loanSkip.idx : null;
+    var settles = entries.map(function(e, i){
+      if (skipIdx && skipIdx[i]) return null;
+      return loanSettleOf(e, { dutch: dutch });
+    });
+
     return {
       text: rawText,
       alias: ex.alias,
@@ -4470,16 +4617,39 @@
       matched: accts.length > 0,
       acct: accts.length ? accts[0] : entryAcct(),
       accts: accts,
-      entries: entries
+      entries: entries,
+      settles: settles
     };
+  }
+
+  /* 빚 정산 안내 한 줄 (미리보기 아래) */
+  function showLoanLine(st){
+    var el = els.loanLine;
+    if (!el) return;
+    if (!st) { el.hidden = true; el.innerHTML = ''; return; }
+    var isLend = st.dir === 'lend';
+    var txt;
+    if (st.skip) {
+      txt = '빚이 <b>' + fmt(st.rem) + '원</b> 남아 있어요 · 남은 금액까지만 정산돼요';
+    } else {
+      var left = 0;
+      st.allocs.forEach(function(a){ left += Math.max(0, loanRemain(a.loan) - a.pay); });
+      txt = (isLend ? '받을 돈' : '갚을 돈') + ' 정산 · ' +
+        (st.allocs.length > 1 ? st.allocs.length + '건에 나눠 ' : '') +
+        (left > 0 ? '정산하면 <b>' + fmt(left) + '원</b> 남아요' : '이걸로 다 정산돼요') +
+        (st.acct ? ' · ' + esc(st.acct.name) + ' ' + (isLend ? '+' : '-') + fmt(st.total) + '원' : ' · 자산 연결 없이');
+    }
+    el.hidden = false;
+    el.innerHTML = '<span>🤝</span><span>' + txt + '</span>';
   }
 
   function renderPreview(){
     var text = els.input.value.trim();
-    if (text !== state.entryText) { state.entryText = text; state.override = null; }
+    if (text !== state.entryText) { state.entryText = text; state.override = null; state.loanSkip = null; }
     els.dateBtn.classList.toggle('on', state.entryDate !== todayISO());
     renderAcctPill();
     if (els.dutchLine) { els.dutchLine.hidden = true; els.dutchLine.innerHTML = ''; }
+    showLoanLine(null);
 
     if (!text) {
       state.entries = [];
@@ -4510,6 +4680,18 @@
       : '<span class="spark">✦</span><span class="lab">자동 분류:</span>';
 
     if (entries.length === 1) {
+      var st = ctx.settles ? ctx.settles[0] : null;
+      if (st && !st.skip) {
+        /* 빚 정산으로 인식 — 탭하면 일반 기록으로 바꿔 적을 수 있다 */
+        els.preview.className = 'pv multi';
+        els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          '<button class="pv-chip loan " data-pvloan="0">🤝 ' + esc(st.name) + ' ' +
+          (st.dir === 'lend' ? '받을 돈 정산 (+' : '빚 갚기 (-') + fmt(st.total) + '원)</button>';
+        els.submitBtn.textContent = '정산하기';
+        showLoanLine(st);
+        maskNow(els.preview.parentElement);
+        return;
+      }
       var p = applyOverride(entries[0]);
       var c = catOf(p);
       els.preview.innerHTML = badge +
@@ -4526,12 +4708,18 @@
         els.dutchLine.innerHTML = '<span>🍕</span><span>' + dd.people + '명 더치페이 · 1인 ' + fmt(dd.per) +
           '원 · 내 몫 ' + fmt(dd.mine) + '원 · 받을 돈 <b>' + fmt(dd.rest) + '원</b> 자동 등록</span>';
       }
+      if (st && st.skip) showLoanLine(st);
       maskNow(els.preview.parentElement);
       return;
     }
 
     var showN = Math.min(entries.length, 5);
     var shown = entries.slice(0, showN).map(function(e, i){
+      var sti = ctx.settles ? ctx.settles[i] : null;
+      if (sti && !sti.skip) {
+        return '<button class="pv-chip loan" data-pvloan="' + i + '">🤝 ' + esc(sti.name) + ' ' +
+          (sti.dir === 'lend' ? '받을 돈 정산 +' : '빚 갚기 -') + chipFmt(sti.total) + '</button>';
+      }
       var c2 = catOf(e);
       return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' +
         (e.acct ? esc(acctShort(e.acct)) + ' · ' : '') +
@@ -5453,14 +5641,22 @@
     var toSave = entries.length > 1 ? entries : [applyOverride(entries[0])];
     var dutch = (ctx.dutch && toSave.length === 1 && toSave[0].type !== 'in') ? ctx.dutch : null;
     if (dutch) toSave[0].amount = dutch.mine; /* 지출에는 내 몫만 */
+    /* 빚 자동 정산: 남은 빚이 있는 사람 이름 + 금액이면 지출·수입이 아니라 정산으로 적는다 */
+    var settleOf = {};
+    (ctx.settles || []).forEach(function(st, i){
+      if (st && !st.skip && toSave[i] && !(dutch && i === 0)) settleOf[i] = st;
+    });
+    var txEntries = toSave.filter(function(p, i){ return !settleOf[i]; });
     /* 더치페이는 내 통장에서 전액이 나가므로, 자산은 전체 금액 기준으로 고른다 */
-    var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out', acct: toSave[0].acct }] : toSave;
-    var res = plansFor(planEntries, ctx.matched ? ctx.acct : null);
-    snapshot('기록');
+    var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out', acct: toSave[0].acct }] : txEntries;
+    var res = plansFor(planEntries, (ctx.matched && !settleOf[0]) ? ctx.acct : null);
+    var onlySettle = !res.plans.length && Object.keys(settleOf).length > 0;
+    snapshot(onlySettle ? '빚 정산' : '기록');
     var firstId = null;
     var base = Date.now();
     res.plans.forEach(function(plan, i){
-      var p = toSave[i] || toSave[0];
+      var p = dutch ? toSave[0] : plan.p;
+      if (!p) return;
       var tx = {
         id: uid(), name: p.name, amount: p.amount, type: p.type,
         cat: normalizeCat(p.type, p.cat),
@@ -5486,13 +5682,31 @@
       });
     }
 
+    /* 빚 정산: 정산 시트와 똑같이 빚 내역을 쌓고, 고른 자산 잔액에 반영한다 */
+    var done = [];
+    Object.keys(settleOf).forEach(function(k){
+      var st = settleOf[k];
+      var acctId = st.acct ? st.acct.id : '';
+      var left = 0;
+      st.allocs.forEach(function(a){ left += applyLoanSettle(a.loan, a.pay, acctId, state.entryDate); });
+      done.push({ st: st, left: left });
+    });
+
     state.lastAdded = firstId;
     state.view = ymOf(state.entryDate);
     state.calSel = state.entryDate;
     els.input.value = '';
     render();
 
-    if (dutch) {
+    if (done.length) {
+      var d0 = done[0], st0 = d0.st;
+      var lmsg = (res.plans.length ? res.plans.length + '건 기록 · ' : '') +
+        '🤝 ' + st0.name + ' ' + (st0.dir === 'lend' ? '받을 돈' : '갚을 돈') + ' ' + fmt(st0.total) + '원 정산' +
+        (d0.left > 0 ? ' · ' + fmt(d0.left) + '원 남았어요' : ' 완료') +
+        (st0.acct ? ' · ' + st0.acct.name + ' ' + (st0.dir === 'lend' ? '+' : '-') + fmt(st0.total) + '원' : '');
+      if (done.length > 1) lmsg += ' 외 ' + (done.length - 1) + '건';
+      toast(lmsg);
+    } else if (dutch) {
       var dp = toSave[0], dacc = res.plans[0] ? res.plans[0].acct : null;
       var dmsg = dp.name + ' -' + fmt(dutch.mine) + '원 · 받을 돈 ' + fmt(dutch.rest) + '원 등록';
       if (dacc) dmsg += ' · ' + dacc.name + '에서 ' + fmt(dutch.total) + '원 나감';
@@ -5599,6 +5813,16 @@
   $('#qiMeta').addEventListener('click', openDateSheet);
 
   els.preview.addEventListener('click', function(e){
+    /* 빚 정산으로 잡힌 칸을 누르면 일반 지출·수입으로 바꿔 적는다 */
+    var ln = e.target.closest('[data-pvloan]');
+    if (ln) {
+      var li = Number(ln.getAttribute('data-pvloan')) || 0;
+      var raw = els.input.value.trim();
+      if (!state.loanSkip || state.loanSkip.text !== raw) state.loanSkip = { text: raw, idx: {} };
+      state.loanSkip.idx[li] = 1;
+      renderPreview();
+      return;
+    }
     var cat = e.target.closest('[data-pvcat]');
     if (cat) { openCatPicker(Number(cat.getAttribute('data-pvcat'))); return; }
     var t = e.target.closest('[data-pvtype]');
