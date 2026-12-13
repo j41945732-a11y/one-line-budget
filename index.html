@@ -247,6 +247,7 @@
   .pv-chip.amt{color:var(--ink);font-variant-numeric:tabular-nums}
   .pv-chip.amt.in{color:var(--blue)}
   .pv-chip.amt::after{content:'⇄';font-size:10px;color:var(--ink-3);margin-left:1px;font-weight:700}
+  .pv.multi{height:auto;min-height:34px;flex-wrap:wrap;white-space:normal;overflow:visible;align-items:center;padding:5px 9px;row-gap:4px}
   .record-btn{
     flex:none;height:34px;padding:0 12px;border-radius:11px;background:var(--green);
     color:#fff;font-size:12.5px;font-weight:800;letter-spacing:-.4px;
@@ -1974,8 +1975,11 @@
     };
   }
 
-  /* 띄어쓰기·쉼표·줄바꿈으로 여러 건을 한 번에 파싱 */
-  function parseEntries(text){
+  /* 띄어쓰기·쉼표·줄바꿈으로 여러 건을 한 번에 파싱
+     opts.useAcct = true 이면 건마다 자기 글 안의 자산 이름만 찾아 떼어 낸다.
+     (자산 이름이 없는 건은 바로 앞에 나온 자산을 이어받고, 뒤에 새 자산 이름이 나오면 그걸로 바꾼다) */
+  function parseEntries(text, opts){
+    var useAcct = !!(opts && opts.useAcct);
     var raw = normalizeDigits(String(text || '')).trim();
     if (!raw) return [];
 
@@ -1987,31 +1991,53 @@
       phrases = [biggest];
     }
 
+    /* 건 하나의 글에서 자산 이름을 떼어 낸다 (없으면 그대로) */
+    function takeAcct(s){
+      if (!useAcct) return { text: s, acct: null };
+      var m = matchAcct(s);
+      if (!m) return { text: s, acct: null };
+      return { text: s.slice(0, m.index) + ' ' + s.slice(m.index + m.len), acct: m.acct };
+    }
+
     if (!phrases.length) {
       var lone = raw.match(/(억|만|천|백)\s*원/);
       if (lone) {
         var idx = lone.index + lone[0].indexOf(lone[1]);
         var end = lone.index + lone[0].length;
         var one = makeEntry(raw.slice(0, idx) + ' ' + raw.slice(end), KO_UNIT[lone[1]], null);
+        if (useAcct) {
+          var hitLone = takeAcct(one.name);
+          one.name = cleanupName(hitLone.text);
+          if (hitLone.acct) one.acct = hitLone.acct;
+          one.empty = one.name.length === 0;
+        }
         if (one.empty) { one.name = one.type === 'in' ? '수입' : '지출'; one.empty = false; }
         return [one];
       }
       return [];
     }
 
-    var out = [], prevEnd = 0;
+    var out = [], prevEnd = 0, inherit = null;
     phrases.forEach(function(p){
       var before = raw.slice(prevEnd, p.start);
-      var e = makeEntry(before, p.value, p.sign);
+      var hit = takeAcct(before);
+      var e = makeEntry(hit.text, p.value, p.sign);
+      if (useAcct) {
+        if (hit.acct) e.acct = hit.acct;      /* 자기 글 안에 적힌 자산 */
+        else if (inherit) e.acct = inherit;   /* 없으면 바로 앞 자산 이어받기 */
+        if (e.acct) inherit = e.acct;
+      }
       out.push(e);
       prevEnd = p.end;
     });
 
-    var tail = cleanupName(raw.slice(prevEnd));
+    var hitTail = takeAcct(raw.slice(prevEnd));
+    var tail = cleanupName(hitTail.text);
     var last = out[out.length - 1];
+    if (hitTail.acct && last && !last.acct) last.acct = hitTail.acct;
     if (tail && last && last.empty) {
       last.name = tail;
-      last.type = last.type === 'in' || looksIncome(tail) ? (last.type === 'in' ? 'in' : 'in') : 'out';
+      last.type = (last.type === 'in' || looksIncome(tail)) ? 'in' : 'out';
       last.cat = last.type === 'in' ? 'income' : classifyCat(tail);
       last.empty = false;
     }
@@ -2466,6 +2492,23 @@
 
   function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  /* 자산을 부르는 이름들: 이름 · 별칭 · 이름 앞글자(3자 이상일 때) */
+  function acctKeys(a){
+    var keys = [], seen = {};
+    function add(k){
+      k = String(k || '').trim();
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      keys.push(k);
+    }
+    if (a.name) add(a.name);
+    if (a.alias) add(a.alias);
+    if (a.name && a.name.length >= 3) add(a.name.slice(0, 2));
+    return keys;
+  }
+  /* 화면에 짧게 보여 줄 자산 이름 */
+  function acctShort(a){ return a ? (a.alias || a.name) : ''; }
+
   /* 입력 글에서 등록된 계좌 이름(별칭·앞글자)을 찾아낸다 */
   function matchAcct(text){
     var list = acctCache.list;
@@ -2473,14 +2516,7 @@
     if (!list.length || !t) return null;
     var best = null;
     list.forEach(function(a){
-      var keys = [], seen = {};
-      if (a.name) keys.push(a.name);
-      if (a.alias) keys.push(a.alias);
-      if (a.name && a.name.length >= 3) keys.push(a.name.slice(0, 2));
-      keys.forEach(function(k){
-        k = String(k || '').trim();
-        if (!k || seen[k]) return;
-        seen[k] = 1;
+      acctKeys(a).forEach(function(k){
         var re = new RegExp('(^|[\\s,·])' + escRe(k) + '(?=[\\s,·]|$)', 'i');
         var m = re.exec(t);
         if (!m) return;
@@ -2490,6 +2526,25 @@
       });
     });
     return best;
+  }
+
+  /* 글 안에 나온 자산을 나온 순서대로 (자산마다 한 번씩) */
+  function matchAcctList(text){
+    var list = acctCache.list;
+    var t = String(text || '');
+    if (!list.length || !t) return [];
+    var hits = [];
+    list.forEach(function(a){
+      acctKeys(a).forEach(function(k){
+        var re = new RegExp('(^|[\\s,·])' + escRe(k) + '(?=[\\s,·]|$)', 'i');
+        var m = re.exec(t);
+        if (m) hits.push({ acct: a, index: m.index + m[1].length, len: k.length });
+      });
+    });
+    hits.sort(function(x, y){ return x.index - y.index || y.len - x.len; });
+    var out = [];
+    hits.forEach(function(h){ if (out.indexOf(h.acct) < 0) out.push(h.acct); });
+    return out;
   }
 
   /* ---------------- helpers ---------------- */
@@ -3857,15 +3912,22 @@
     var pill = $('#acctPill');
     if (!acctCache.list.length) { pill.hidden = true; return; }
     pill.hidden = false;
-    var m = matchAcct(els.input.value);
-    var a = m ? m.acct : entryAcct();
+    var hits = matchAcctList(els.input.value);
+    var a = hits.length ? hits[0] : entryAcct();
     pill.style.setProperty('--ac', a ? (a.color || kindInfo(a).color) : 'var(--ink-3)');
-    pill.classList.toggle('on', !!m);
-    $('#acctPillText').textContent = a ? a.name : '자산 없음';
+    pill.classList.toggle('on', hits.length > 0);
+    /* 여러 자산이 나오면 '국민·케뱅'처럼 함께 보여 준다 */
+    if (hits.length > 1) {
+      var shorts = hits.map(acctShort);
+      $('#acctPillText').textContent = shorts.slice(0, 2).join('·') +
+        (shorts.length > 2 ? ' 외 ' + (shorts.length - 2) : '');
+    } else {
+      $('#acctPillText').textContent = a ? a.name : '자산 없음';
+    }
     /* 직접 고른 자산이 없으면 '자동' 표시 — 잔액 보고 알아서 고른다는 뜻 */
-    var auto = !m && (state.entryAccountId === null || (!!state.entryAccountId && !acctBy(state.entryAccountId)));
+    var auto = !hits.length && (state.entryAccountId === null || (!!state.entryAccountId && !acctBy(state.entryAccountId)));
     if (els.acctPillAuto) els.acctPillAuto.hidden = !auto;
-    pill.title = m ? '입력한 이름의 자산으로 기록해요'
+    pill.title = hits.length ? '입력한 이름의 자산으로 기록해요'
       : (auto ? '잔액이 넉넉한 통장·현금에서 알아서 빼요' : '');
   }
 
@@ -4210,10 +4272,10 @@
     var catHint = null;
     var cw = catWordAt(text);
     if (cw) { text = cw.text; catHint = cw.cat; }
-    var m = matchAcct(text);
-    var clean = text;
-    if (m) clean = (text.slice(0, m.index) + ' ' + text.slice(m.index + m.len)).replace(/\s+/g, ' ').trim();
-    var entries = parseEntries(clean);
+    var entries = parseEntries(text, { useAcct: true });
+    var accts = [];
+    entries.forEach(function(e){ if (e.acct && accts.indexOf(e.acct) < 0) accts.push(e.acct); });
+    var clean = entries.map(function(e){ return e.name; }).join(' ').trim();
 
     if (catHint && entries.length === 1) {
       var inc = isIncomeCat(catHint);
@@ -4239,8 +4301,9 @@
       people: sp.people,
       dutch: dutch,
       clean: clean,
-      matched: !!m,
-      acct: m ? m.acct : entryAcct(),
+      matched: accts.length > 0,
+      acct: accts.length ? accts[0] : entryAcct(),
+      accts: accts,
       entries: entries
     };
   }
@@ -4301,14 +4364,17 @@
       return;
     }
 
-    var shown = entries.slice(0, 2).map(function(e, i){
+    var showN = Math.min(entries.length, 5);
+    var shown = entries.slice(0, showN).map(function(e, i){
       var c2 = catOf(e);
       return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' +
+        (e.acct ? esc(acctShort(e.acct)) + ' · ' : '') +
         esc(e.name) + ' ' + (e.type === 'in' ? '+' : '-') + chipFmt(e.amount) + '</button>';
-    }).join('<span class="sep">·</span>');
+    }).join('');
+    els.preview.className = 'pv multi';
     els.preview.innerHTML = badge +
       '<span class="lab">' + entries.length + '건 감지:</span>' + shown +
-      (entries.length > 2 ? '<span class="sep">·</span><span class="pv-chip name">+' + (entries.length - 2) + '</span>' : '');
+      (entries.length > showN ? '<span class="pv-chip name">+' + (entries.length - showN) + '</span>' : '');
     els.submitBtn.textContent = '모두 기록';
     maskNow(els.preview.parentElement);
   }
@@ -5180,18 +5246,22 @@
     var bal = acctBalances(); /* 한 번에 여러 건이면 앞 건부터 차례로 깎아 가며 고른다 */
     var picked = [], shortAuto = false, shortForced = false, fallback = false;
     var plans = entries.map(function(p){
-      var acct = fixed;
+      /* 건마다 자기 앞에 적힌 자산이 있으면 그 자산에서 빼고, 없으면 고른 자산·자동 */
+      var own = p.acct || null;
+      var acct = own || fixed;
       var exp = p.type !== 'in';
-      if (auto && exp) {
-        var r = payAcctFor(p.amount, bal);
-        if (r) {
-          acct = r.acct;
-          if (r.short) shortAuto = true;
-          if (r.noReady) fallback = true;
-          if (picked.indexOf(acct.name) < 0) picked.push(acct.name);
+      if (!own && auto) {
+        if (exp) {
+          var r = payAcctFor(p.amount, bal);
+          if (r) {
+            acct = r.acct;
+            if (r.short) shortAuto = true;
+            if (r.noReady) fallback = true;
+            if (picked.indexOf(acct.name) < 0) picked.push(acct.name);
+          }
+        } else {
+          acct = entryAcct(); /* 수입은 기존처럼 기본 자산으로 */
         }
-      } else if (auto) {
-        acct = entryAcct(); /* 수입은 기존처럼 기본 자산으로 */
       } else if (exp && acct && aBal(bal, acct) < p.amount) {
         shortForced = true;
       }
@@ -5211,7 +5281,7 @@
     var dutch = (ctx.dutch && toSave.length === 1 && toSave[0].type !== 'in') ? ctx.dutch : null;
     if (dutch) toSave[0].amount = dutch.per; /* 지출에는 내 몫만 */
     /* 더치페이는 내 통장에서 전액이 나가므로, 자산은 전체 금액 기준으로 고른다 */
-    var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out' }] : toSave;
+    var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out', acct: toSave[0].acct }] : toSave;
     var res = plansFor(planEntries, ctx.matched ? ctx.acct : null);
     snapshot('기록');
     var firstId = null;
@@ -5268,9 +5338,12 @@
     } else {
       var total = res.plans.reduce(function(a, x){ return a + (x.p.type === 'in' ? x.p.amount : -x.p.amount); }, 0);
       var msg2 = res.plans.length + '건 기록 · 합계 ' + (total < 0 ? '-' : '+') + fmt(Math.abs(total)) + '원';
-      if (res.picked.length) {
-        msg2 += ' · ' + res.picked.slice(0, 2).join('·') +
-          (res.picked.length > 2 ? ' 외 ' + (res.picked.length - 2) : '') + '에서';
+      var used = [];
+      res.plans.forEach(function(pl){ if (pl.acct && used.indexOf(pl.acct.name) < 0) used.push(pl.acct.name); });
+      var names = res.picked.length ? res.picked : used;
+      if (names.length) {
+        msg2 += ' · ' + names.slice(0, 2).join('·') +
+          (names.length > 2 ? ' 외 ' + (names.length - 2) : '') + '에서';
       }
       if (res.shortAuto || res.shortForced) msg2 += ' (일부 잔액 부족)';
       toast(msg2);
