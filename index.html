@@ -3152,8 +3152,8 @@
     /* 무지출 챌린지 카운터 */
     var bn = $('#nspBanner');
     if (bn) {
-      bn.hidden = !noSpend.last;
-      if (noSpend.last) {
+      bn.hidden = !noSpend.last || noSpend.from < 1;
+      if (!bn.hidden) {
         var lbl = noSpend.isCur ? '이번 달' : parts[1] + '월';
         $('#nspText').innerHTML = lbl + ' 무지출 <b>' + noSpend.count + '</b>일';
         $('#nspTail').textContent = '연속 ' + noSpend.streak + '일';
@@ -3633,6 +3633,12 @@
   function openWiz(){
     state.wizPlan = null;
     wizProfileTouched = false;
+    /* 추천은 언제나 이번 달 기준 — 다른 달을 보고 있었으면 이번 달로 돌아간다 */
+    if (state.view !== currentYM()) {
+      state.view = currentYM();
+      state.calSel = todayISO();
+      renderHeader();
+    }
     var fixed = recurringSum(state.view);
     $('#wizFixed').value = fixed > 0 ? fmt(fixed) : '';
     $('#wizFixedNote').textContent = fixed > 0
