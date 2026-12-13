@@ -26,7 +26,13 @@
   var out = document.getElementById('out');
   var errs = [];
   f.addEventListener('load', function(){
-    try { f.contentWindow.addEventListener('error', function(e){ errs.push(String(e.message || e.type)); }); } catch (e) {}
+    try {
+      f.contentWindow.addEventListener('error', function(e){ errs.push(String(e.message || e.type)); });
+      /* 아이폰처럼 스크롤바가 폭을 먹지 않게 (QA 페이지에서만) */
+      var d = f.contentDocument, st = d.createElement('style');
+      st.textContent = '::-webkit-scrollbar{width:0!important;height:0!important}';
+      d.head.appendChild(st);
+    } catch (e) {}
     measure();
   });
   function tag(el){
