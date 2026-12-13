@@ -3794,7 +3794,6 @@
       sync.at = Date.now();
       sync.dirty = false;
       sync.tries = 0;
-      try { localStorage.setItem(KEY_PUSHED, String(sync.at)); } catch (e) {}
       renderSync();
     }).catch(function(e){
       sync.saving = false;
