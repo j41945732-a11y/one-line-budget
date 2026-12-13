@@ -164,8 +164,6 @@
   .sum-amt .won{font-size:.53em;font-weight:700;letter-spacing:-.4px;margin-left:1px}
   .sum-amt.in{color:var(--blue)}
   .sum-amt.neg,.sum-amt.in.neg{color:var(--danger)}
-  /* 왼쪽 카드: 내 통장·현금 (바로 쓸 돈) */
-  .sum-label .sub{margin-left:4px;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px}
   .sum-amt.small{font-size:clamp(19px,5.9vw,23px);letter-spacing:-.9px}
   .sum-amt.tiny{font-size:clamp(16px,5vw,20px);letter-spacing:-.7px}
   .budget-pill{
@@ -2088,7 +2086,7 @@
         pill.hidden = false;
         els.acctSumEm.textContent = '🏦';
         els.acctSumText.textContent = '모은 돈 ' + (g.saved < 0 ? '-' : '') + fmt(Math.abs(g.saved)) + '원';
-        pill.className = 'acct-sum-pill saved' + (Math.round(g.saved) !== 0 && g.saved < 0 ? ' neg' : '');
+        pill.className = 'acct-sum-pill saved' + (g.saved < 0 ? ' neg' : '');
         pill.title = '적금·투자에 모아둔 돈 · 자산 탭에서 보기';
       } else {
         pill.hidden = true;
