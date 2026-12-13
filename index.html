@@ -1926,7 +1926,7 @@
     var a = m ? m.acct : entryAcct();
     pill.style.setProperty('--ac', a ? (a.color || '#6B7280') : 'var(--ink-3)');
     pill.classList.toggle('on', !!m);
-    $('#acctPillText').textContent = a ? a.name : '계좌 선택';
+    $('#acctPillText').textContent = a ? a.name : '계좌 없음';
   }
 
   /* ---------------- render: preview ---------------- */
