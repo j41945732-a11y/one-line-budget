@@ -2779,6 +2779,7 @@
       s.style.transform = '';
       s.style.transition = '';
       s.style.willChange = '';
+      s.style.overflow = '';
     });
     if (els.overlayBg) els.overlayBg.style.opacity = '';
     document.body.style.overflow = '';
@@ -2815,6 +2816,8 @@
     var off = dy < 140 ? dy : 140 + (dy - 140) * 0.5;
     sheetDrag.off = off;
     var s = sheetDrag.sheet;
+    /* iOS에서 시트 자체가 고무줄처럼 밀리는 것을 막는다 */
+    s.style.overflow = 'hidden';
     s.style.transition = 'none';
     s.style.willChange = 'transform';
     s.style.transform = 'translateY(' + off.toFixed(1) + 'px)';
@@ -2838,6 +2841,7 @@
     }
     /* 조금만 내렸으면 원위치 */
     if (els.overlayBg) els.overlayBg.style.opacity = '';
+    s.style.overflow = '';
     s.style.transition = 'transform .2s cubic-bezier(.22,.85,.28,1)';
     s.style.transform = 'translateY(0px)';
     setTimeout(function(){ s.style.transition = ''; s.style.willChange = ''; s.style.transform = ''; }, 230);
