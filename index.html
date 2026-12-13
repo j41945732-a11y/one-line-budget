@@ -1999,6 +1999,28 @@
     return COUNTER_AFTER.test(after);
   }
 
+  /* 숫자에 글자가 붙어 있는지까지 본다
+     ① 상호·모델명: 앞 글자에 공백 없이 붙은 숫자이고 뒤에 금액 단위가 없으면 이름의 일부다
+        (GS25, 이마트24, 아이폰15, 프로2). 반대로 '다이소면도기5천'처럼 단위가 붙으면 금액.
+     ② 수량·단위·용량: 숫자 바로 뒤에 공백 없이 금액 단위가 아닌 글자가 붙으면 돈이 아니다
+        (30롤, 12자루, 2세트, 500ml, 1.5L, 3개, 2명, 10장).
+     '5천원'·'5000원'은 금액 단위가 붙은 것이고, '커피 500 사탕 50'처럼 띄어 쓴 독립 숫자도 그대로 금액. */
+  var AMOUNT_UNIT_CH = { '원': 1, '억': 1, '만': 1, '천': 1, '백': 1, '십': 1 };
+  function isWordChar(ch){ return /[가-힣A-Za-z]/.test(ch); }
+  function isAttachedNonMoney(p, raw){
+    if (p.hasUnit || p.hasWon) return false;
+    var dEnd = p.end;
+    while (dEnd > p.start && /\s/.test(raw.charAt(dEnd - 1))) dEnd--;  /* 숫자 끝(뒤 공백 빼고) */
+    var next = raw.charAt(dEnd);
+    if (next && isWordChar(next) && !AMOUNT_UNIT_CH[next]) return true;   /* ② 수량·단위 */
+    var prev = raw.charAt(p.start - 1);
+    if (prev && isWordChar(prev) && !AMOUNT_UNIT_CH[next]) return true;   /* ① 상호·모델명 */
+    return false;
+  }
+  function isNotMoneyPhrase(p, raw){
+    return isCounterPhrase(p, raw) || isAttachedNonMoney(p, raw);
+  }
+
   function classifyCat(name){
     var n = String(name).toLowerCase();
     /* 내가 고친 분류를 먼저 기억에서 찾는다 */
@@ -2051,7 +2073,7 @@
     if (!raw) return [];
 
     /* 100원 미만도 기록한다 — 다만 '3명', '12월', '12:30'처럼 돈이 아닌 숫자는 빼고 */
-    var all = findPhrases(raw).filter(function(p){ return p.value > 0 && !isCounterPhrase(p, raw); });
+    var all = findPhrases(raw).filter(function(p){ return p.value > 0 && !isNotMoneyPhrase(p, raw); });
     var phrases = all;
 
     /* 건 하나의 글에서 자산 이름을 떼어 낸다 (없으면 그대로) */
@@ -2637,22 +2659,40 @@
     return best;
   }
 
-  /* 글 안에 나온 자산을 나온 순서대로 (자산마다 한 번씩) */
+  /* 글 안에 나온 자산을 나온 순서대로 (자산마다 한 번씩)
+     같은 자리에서 여러 자산 이름이 겹치면(토스뱅크·토스증권의 '토스') 실제로 차감될
+     우선순위가 가장 높은 한 곳만 남긴다. 건마다 다른 자산을 적었으면 각각 남는다. */
   function matchAcctList(text){
     var list = acctCache.list;
     var t = String(text || '');
     if (!list.length || !t) return [];
     var hits = [];
     list.forEach(function(a){
-      acctKeys(a).forEach(function(k){
-        var re = new RegExp('(^|[\\s,·])' + escRe(k) + '(?=[\\s,·]|$)', 'i');
+      var readyBonus = ACCT_KINDS[acctKind(a)].group === 'ready' ? 5 : 0;
+      acctKeysDetailed(a).forEach(function(kk){
+        var re = new RegExp('(^|[\\s,·])' + escRe(kk.k) + '(?=[\\s,·]|$)', 'i');
         var m = re.exec(t);
-        if (m) hits.push({ acct: a, index: m.index + m[1].length, len: k.length });
+        if (!m) return;
+        var idx = m.index + m[1].length;
+        hits.push({ acct: a, index: idx, len: kk.k.length,
+          score: kk.tier * 1000 + kk.k.length * 10 + (idx === 0 ? 3 : 0) + readyBonus });
       });
     });
-    hits.sort(function(x, y){ return x.index - y.index || y.len - x.len; });
+    hits.sort(function(x, y){ return x.index - y.index || y.score - x.score || y.len - x.len; });
+    var kept = [];
+    hits.forEach(function(h){
+      for (var i = 0; i < kept.length; i++) {
+        var k = kept[i];
+        if (h.index < k.index + k.len && k.index < h.index + h.len) {   /* 같은 자리에서 겹치는 이름 */
+          if (h.score > k.score) kept[i] = h;
+          return;
+        }
+      }
+      kept.push(h);
+    });
+    kept.sort(function(x, y){ return x.index - y.index || y.score - x.score; });
     var out = [];
-    hits.forEach(function(h){ if (out.indexOf(h.acct) < 0) out.push(h.acct); });
+    kept.forEach(function(h){ if (out.indexOf(h.acct) < 0) out.push(h.acct); });
     return out;
   }
 
