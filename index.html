@@ -3548,8 +3548,8 @@
     if (!b) return;
     openItemForm('recur', b.getAttribute('data-recur-edit'));
   }
-  els.recurRows.addEventListener('click', recurTap);
-  $('#recurList').addEventListener('click', recurTap);
+  if (els.recurRows) els.recurRows.addEventListener('click', recurTap);
+  if ($('#recurList')) $('#recurList').addEventListener('click', recurTap);
   var recurAddTopBtn = $('#recurAddTop');
   if (recurAddTopBtn) recurAddTopBtn.addEventListener('click', function(){ openItemForm('recur', null); });
   $('#recurAdd').addEventListener('click', function(){ openItemForm('recur', null); });
