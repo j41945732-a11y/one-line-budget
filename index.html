@@ -130,10 +130,15 @@
 
   /* ---------- header ---------- */
   .topbar{
-    display:grid;grid-template-columns:40px 1fr 40px;align-items:center;
+    display:grid;grid-template-columns:40px 1fr auto;align-items:center;
     padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;
     min-height:44px;
   }
+  .topbar-right{display:flex;align-items:center;gap:4px}
+  .topbar .month-title{margin:0 auto}
+  #undoBtn{color:var(--ink-2);transition:opacity .15s,color .15s}
+  #undoBtn.can{color:var(--navy)}
+  #undoBtn:disabled{opacity:.24}
   .ico-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--navy-deep);transition:.15s}
   .ico-btn:active{background:var(--fill)}
   .ico-btn svg{width:22px;height:22px}
@@ -591,6 +596,7 @@
   .loan-top{display:flex;align-items:baseline;gap:6px;min-width:0}
   .loan-name{font-size:13.5px;font-weight:800;letter-spacing:-.4px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .loan-amt{margin-left:auto;flex:none;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .loan-amt small{margin-left:3px;font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:-.2px}
   .loan-amt.lend{color:var(--green-ink)}
   .loan-amt.borrow{color:#B8500B}
   .loan-sub{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -699,7 +705,10 @@
     box-shadow:0 8px 24px rgba(11,18,38,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast-undo{margin-left:10px;font-weight:800;color:#8CB4FF;pointer-events:auto;white-space:nowrap}
+  .toast-undo:active{opacity:.7}
   html[data-theme="dark"] .toast{background:#E9EEF7;color:#0B1220}
+  html[data-theme="dark"] .toast-undo{color:#1D4ED8}
 
   @media (min-width:720px){
     .app{max-width:560px}
@@ -722,9 +731,14 @@
       <span id="monthTitleText">12월 가계부</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>
     </button>
-    <button class="ico-btn" id="calBtn" aria-label="캘린더·분석 열기">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="4"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10.2h17"/></svg>
-    </button>
+    <div class="topbar-right">
+      <button class="ico-btn" id="undoBtn" aria-label="되돌리기" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 7.5 5 12l4.5 4.5"/><path d="M5.6 12h7.9a5.5 5.5 0 0 1 0 11h-2.2"/></svg>
+      </button>
+      <button class="ico-btn" id="calBtn" aria-label="캘린더·분석 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="4"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10.2h17"/></svg>
+      </button>
+    </div>
   </header>
 
   <!-- ======= HOME ======= -->
@@ -906,78 +920,6 @@
       </div>
     </section>
 
-    <section class="block" style="padding-bottom:2px">
-      <div class="sec-head">
-        <h2><span class="em">🤝</span>빌려준 돈 · 빌린 돈</h2>
-        <button class="more" id="loanAddTop">＋ 추가</button>
-      </div>
-      <div class="mini-card loan-card" id="loanCard">
-        <div class="loan-sums" id="loanSums" hidden>
-          <div class="cell lend">
-            <div class="k">받을 돈</div>
-            <div class="v" id="loanLendSum">0원</div>
-            <div class="s">빌려준 돈</div>
-          </div>
-          <div class="cell borrow">
-            <div class="k">갚을 돈</div>
-            <div class="v" id="loanBorrowSum">0원</div>
-            <div class="s">빌린 돈</div>
-          </div>
-        </div>
-        <div class="loan-list" id="loanList"></div>
-        <button class="loan-more" id="loanSettledToggle" hidden>정산 완료 보기</button>
-        <div class="loan-settled" id="loanSettledList" hidden></div>
-        <div class="loan-empty" id="loanEmpty">
-          <div>빌려준 돈·빌린 돈을 적어 두면<br>잊지 않고 챙길 수 있어요</div>
-          <button class="btn-solid" id="loanEmptyAdd">＋ 기록 추가</button>
-        </div>
-      </div>
-    </section>
-
-    <div class="mini-card">
-      <h3><span>이번 달 예산</span><button class="btn-ghost sm" id="budgetEdit">예산 바꾸기</button></h3>
-      <div class="big" id="fixedBudget">0<small>원</small></div>
-      <div class="bar" style="margin-top:9px"><i id="fixedBar"></i></div>
-      <div class="sub" id="fixedBudgetSub">예산을 정하면 남은 금액을 알려드려요</div>
-    </div>
-
-    <section class="block" style="padding-bottom:4px">
-      <div class="sec-head">
-        <h2><span class="em">🔁</span>매달 고정 내역</h2>
-        <button class="more" id="recurAddTop">＋ 추가</button>
-      </div>
-      <div class="rows" id="recurRows"></div>
-      <div class="vacant" id="recurEmpty" style="padding:14px 8px 12px"><span>통신비·구독료처럼 매달 나가는 내역을 등록해 두세요</span></div>
-      <div class="mini-actions" style="margin:6px 0 12px">
-        <button class="btn-solid" id="recurApply">이 달에 반영하기</button>
-      </div>
-    </section>
-
-    <hr class="rule">
-
-    <section class="block" style="padding-bottom:18px">
-      <div class="sec-head">
-        <h2><span class="em">⚡</span>원터치 즐겨찾기</h2>
-        <button class="more" id="favAdd">＋ 추가</button>
-      </div>
-      <p class="qi-meta" style="margin:0 2px 6px">홈 빠른 입력 아래 칩으로도 나와요. 눌러서 바로 기록됩니다.</p>
-      <div class="rows" id="favRows"></div>
-      <div class="vacant" id="favEmpty" style="padding:14px 8px 4px"><span>자주 쓰는 내역을 추가해 두면 탭 한 번에 기록돼요</span></div>
-    </section>
-
-    <hr class="rule">
-
-    <section class="block" style="padding-bottom:22px">
-      <div class="sec-head">
-        <h2><span class="em">🎨</span>화면 테마</h2>
-        <span class="more" id="themeNow">라이트</span>
-      </div>
-      <p class="qi-meta" style="margin:0 2px 8px">처음에는 항상 흰 화면으로 열려요. 눈이 편한 쪽으로 골라 두세요.</p>
-      <div class="seg" data-theme-seg>
-        <button data-theme-set="light">☀️ 라이트</button>
-        <button data-theme-set="dark">🌙 다크</button>
-      </div>
-    </section>
   </section>
 </div>
 
@@ -1005,8 +947,8 @@
       <span>분석</span>
     </button>
     <button class="tab" data-tab="fixed">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3.4"/><path d="M3 10.6h18"/><circle cx="17.2" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg>
-      <span>고정</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8.6V7a2 2 0 0 0-2-2H6.2A2.2 2.2 0 0 0 4 7.2v9.6A2.2 2.2 0 0 0 6.2 19H18a2 2 0 0 0 2-2v-1.6"/><path d="M21 9.4h-4.4a2.6 2.6 0 0 0 0 5.2H21V9.4Z"/></svg>
+      <span>자산</span>
     </button>
   </div>
 </nav>
@@ -1176,11 +1118,23 @@
     <div class="grab"></div>
     <div class="sheet-head"><h3 id="settleTitle">받을 돈 정산</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
     <p class="sheet-desc" id="settleDesc"></p>
-    <span class="field-label">돈이 들어온 자산 · 나간 자산 (선택)</span>
+
+    <label class="field-label" for="settleAmount" id="settleAmountLabel">얼마 받았나요?</label>
+    <div class="money-input" style="margin-top:0"><input id="settleAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button type="button" class="qbtn" id="settleFull">전액</button>
+      <button type="button" class="qbtn" id="settleHalf">절반</button>
+      <button type="button" class="qbtn ghost" data-settle-add="10000">+1만</button>
+      <button type="button" class="qbtn ghost" data-settle-add="clear">지우기</button>
+    </div>
+    <p class="sheet-note" id="settleLeft" style="text-align:left"></p>
+
+    <span class="field-label">어느 자산에 반영할까요? (선택)</span>
     <div class="chip-row" id="settleAccts"></div>
     <p class="sheet-note" id="settleNote"></p>
     <div class="sheet-actions">
-      <button type="button" class="btn-primary" id="settleSave">정산 완료</button>
+      <p class="sheet-error" id="settleError" hidden role="alert"></p>
+      <button type="button" class="btn-primary" id="settleSave">정산하기</button>
     </div>
   </section>
 
@@ -1188,6 +1142,12 @@
     <div class="grab"></div>
     <div class="sheet-head"><h3 id="budgetSheetTitle">12월 예산</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
     <p class="sheet-desc">이번 달에 쓸 돈을 정해두면 진행률로 보여드려요.</p>
+    <div class="mini-card" style="margin:2px 0 12px">
+      <h3><span>지금 예산</span></h3>
+      <div class="big" id="fixedBudget">0<small>원</small></div>
+      <div class="bar" style="margin-top:9px"><i id="fixedBar"></i></div>
+      <div class="sub" id="fixedBudgetSub">예산을 정하면 남은 금액을 알려드려요</div>
+    </div>
     <div class="money-input"><input id="budgetInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
     <div class="quick-row">
       <button class="qbtn" data-budget-add="100000">+10만</button>
@@ -1297,6 +1257,43 @@
     <button class="add-line" id="recurAdd">＋ 고정 내역 추가</button>
     <button class="btn-primary full" id="recurApplySheet">이 달에 반영하기</button>
     <p class="sheet-note" id="recurNote">이미 반영된 항목은 건너뜁니다.</p>
+  </section>
+
+  <section class="sheet" data-sheet="loanlist" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>빌려준 돈 · 빌린 돈</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">빌려준 돈은 받을 돈으로, 빌린 돈은 갚을 돈으로 챙겨 둬요. 다 받거나 갚았으면 정산해 주세요.</p>
+    <div class="mini-card loan-card" id="loanCard" style="margin:2px 0 0">
+      <div class="loan-sums" id="loanSums" hidden>
+        <div class="cell lend">
+          <div class="k">받을 돈</div>
+          <div class="v" id="loanLendSum">0원</div>
+          <div class="s">빌려준 돈</div>
+        </div>
+        <div class="cell borrow">
+          <div class="k">갚을 돈</div>
+          <div class="v" id="loanBorrowSum">0원</div>
+          <div class="s">빌린 돈</div>
+        </div>
+      </div>
+      <div class="loan-list" id="loanList"></div>
+      <button class="loan-more" id="loanSettledToggle" hidden>정산 완료 보기</button>
+      <div class="loan-settled" id="loanSettledList" hidden></div>
+      <div class="loan-empty" id="loanEmpty">
+        <div>빌려준 돈·빌린 돈을 적어 두면<br>잊지 않고 챙길 수 있어요</div>
+        <button class="btn-solid" id="loanEmptyAdd">＋ 기록 추가</button>
+      </div>
+    </div>
+    <button class="add-line" id="loanAddTop">＋ 기록 추가</button>
+  </section>
+
+  <section class="sheet" data-sheet="favlist" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>원터치 즐겨찾기</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">홈 빠른 입력 아래 칩으로도 나와요. 눌러서 바로 기록됩니다.</p>
+    <div class="rows" id="favRows"></div>
+    <div class="vacant" id="favEmpty" style="padding:14px 8px 4px"><span>자주 쓰는 내역을 추가해 두면 탭 한 번에 기록돼요</span></div>
+    <button class="add-line" id="favAdd">＋ 즐겨찾기 추가</button>
   </section>
 </div>
 
@@ -1669,10 +1666,20 @@
   }
   function storeLoan(l){ return lsSet(KEY_LOAN + l.id, JSON.stringify(l)); }
   function removeLoan(id){ lsRemove(KEY_LOAN + id); }
-  /* 아직 정산하지 않은 받을 돈 / 갚을 돈 */
+  /* 지금까지 받은(갚은) 금액 합계. 내역(history)이 없던 예전 기록은 정산 완료면 전액으로 본다. */
+  function loanPaid(l){
+    if (l && l.history && l.history.length) {
+      var s = 0;
+      l.history.forEach(function(h){ s += Number(h.amount) || 0; });
+      return Math.min(Number(l.amount) || 0, s);
+    }
+    return l && l.settled ? (Number(l.amount) || 0) : 0;
+  }
+  function loanRemain(l){ return Math.max(0, (Number(l && l.amount) || 0) - loanPaid(l)); }
+  /* 아직 정산하지 않은 받을 돈 / 갚을 돈 (남은 금액 기준) */
   function loanSums(){
     var out = { lend: 0, borrow: 0 };
-    allLoans().forEach(function(l){ if (!l.settled) out[l.dir] += l.amount; });
+    allLoans().forEach(function(l){ out[l.dir] += loanRemain(l); });
     return out;
   }
 
@@ -1693,7 +1700,15 @@
       if (l.accountId && out[l.accountId] !== undefined) {
         out[l.accountId] += (l.dir === 'borrow' ? l.amount : -l.amount);
       }
-      if (l.settled && l.settleAccountId && out[l.settleAccountId] !== undefined) {
+      if (l.history && l.history.length) {
+        /* 부분 정산: 실제로 받은(갚은) 만큼만 그때 고른 자산에 반영한다 */
+        l.history.forEach(function(h){
+          var aid = h.accountId || '';
+          if (!aid || out[aid] === undefined) return;
+          var amt = Number(h.amount) || 0;
+          out[aid] += (l.dir === 'borrow' ? -amt : amt);
+        });
+      } else if (l.settled && l.settleAccountId && out[l.settleAccountId] !== undefined) {
         out[l.settleAccountId] += (l.dir === 'borrow' ? -l.amount : l.amount);
       }
     });
@@ -2102,8 +2117,8 @@
     var ids = pending.map(function(x){ return x.id; });
     var m = Number(state.view.split('-')[1]);
 
-    els.recurEmpty.hidden = recs.length > 0;
-    els.recurRows.innerHTML = recs.map(function(r){
+    if (els.recurEmpty) els.recurEmpty.hidden = recs.length > 0;
+    var rowsHTML = recs.map(function(r){
       var c = r.type === 'in' ? 'income' : (CATS[r.cat] && r.cat !== 'income' ? r.cat : 'etc');
       var applied = ids.indexOf(r.id) === -1;
       return '<button class="row cat-' + c + '" data-recur-edit="' + esc(r.id) + '">' +
@@ -2114,16 +2129,19 @@
         '<span class="row-amt' + (r.type === 'in' ? ' in' : '') + '">' + (r.type === 'in' ? '+' : '-') + fmt(r.amount) + '원</span>' +
       '</button>';
     }).join('');
+    if (els.recurRows) els.recurRows.innerHTML = rowsHTML;
 
     var applyBtn = $('#recurApply');
-    applyBtn.disabled = !pending.length;
-    applyBtn.textContent = pending.length ? m + '월에 ' + pending.length + '건 반영하기' : '이 달은 모두 반영됐어요';
+    if (applyBtn) {
+      applyBtn.disabled = !pending.length;
+      applyBtn.textContent = pending.length ? m + '월에 ' + pending.length + '건 반영하기' : '이 달은 모두 반영됐어요';
+    }
 
     var sheetBtn = $('#recurApplySheet');
     sheetBtn.disabled = !pending.length;
     sheetBtn.textContent = pending.length ? m + '월에 ' + pending.length + '건 반영하기' : '이 달은 모두 반영됐어요';
 
-    $('#recurList').innerHTML = els.recurRows.innerHTML;
+    $('#recurList').innerHTML = rowsHTML;
     $('#recurSheetEmpty').hidden = recs.length > 0;
     $('#recurNote').textContent = pending.length
       ? '이미 반영된 항목은 건너뜁니다.'
@@ -2328,6 +2346,8 @@
   /* ---------------- render: loans ---------------- */
   function loanSubText(l){
     var parts = [dayLabel(l.date)];
+    var isLend = l.dir === 'lend';
+    var paid = loanPaid(l);
     if (l.settled) {
       var sa = acctBy(l.settleAccountId);
       parts.push(l.settledAt && l.settledAt !== l.date ? '정산 ' + dayLabel(l.settledAt) : '정산 완료');
@@ -2335,6 +2355,7 @@
     } else {
       var a = acctBy(l.accountId);
       if (a) parts.push(a.name);
+      if (paid > 0) parts.push('원금 ' + fmt(l.amount) + '원 · ' + (isLend ? '받은' : '갚은') + ' ' + fmt(paid) + '원');
     }
     if (l.memo) parts.push(l.memo);
     return parts.join(' · ');
@@ -2349,7 +2370,8 @@
       '<span class="loan-ico' + (isLend ? '' : ' borrow') + '">' + (isLend ? '📤' : '📥') + '</span>' +
       '<span class="loan-main">' +
         '<span class="loan-top"><span class="loan-name">' + esc(l.name) + '</span>' +
-        '<span class="loan-amt ' + (isLend ? 'lend' : 'borrow') + '">' + fmt(l.amount) + '원</span></span>' +
+        '<span class="loan-amt ' + (isLend ? 'lend' : 'borrow') + '">' + fmt(l.settled ? l.amount : loanRemain(l)) + '원' +
+          (!l.settled && loanPaid(l) > 0 ? '<small>남음</small>' : '') + '</span></span>' +
         '<span class="loan-sub">' + esc(loanSubText(l)) + '</span>' +
       '</span>' + act +
     '</div>';
@@ -2473,6 +2495,7 @@
       data.settledAt = old.settledAt || data.date;
       data.settleAccountId = old.settleAccountId || '';
     }
+    snapshot(old ? '빌린 돈 수정' : '빌린 돈 추가');
     loanSaving = true;
     storeLoan(data);
     closeSheet();
@@ -2490,6 +2513,7 @@
       return;
     }
     if (!state.loanEditingId) return;
+    snapshot('빌린 돈 삭제');
     removeLoan(state.loanEditingId);
     closeSheet();
     render();
@@ -2505,46 +2529,105 @@
     $('#settleAccts').innerHTML = html;
   }
 
+  function showSettleError(msg){
+    var el = $('#settleError');
+    if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = msg;
+  }
+
+  function renderSettleLeft(){
+    var l = state.settleLoanId ? loanById(state.settleLoanId) : null;
+    if (!l) return;
+    var isLend = l.dir === 'lend';
+    var rem = loanRemain(l);
+    var amt = parseMoney($('#settleAmount').value);
+    var after = Math.max(0, rem - (amt > 0 ? amt : 0));
+    $('#settleLeft').textContent = (loanPaid(l) > 0 ? '원금 ' + fmt(l.amount) + '원 · ' : '') +
+      '남은 금액 ' + fmt(rem) + '원' +
+      (amt > 0 ? ' → 정산하면 ' + fmt(after) + '원 남아요' : '');
+    var btn = $('#settleSave');
+    if (btn) {
+      btn.textContent = (amt > 0 && amt < rem)
+        ? (isLend ? '일부만 받기' : '일부만 갚기')
+        : (isLend ? '전액 받았어요' : '전액 갚았어요');
+    }
+  }
+
   function openSettle(l){
     state.settleLoanId = l.id;
     state.settleAccountId = l.accountId || '';
     var isLend = l.dir === 'lend';
+    var rem = loanRemain(l);
     $('#settleTitle').textContent = (isLend ? '받을 돈' : '갚을 돈') + ' 정산';
-    $('#settleDesc').innerHTML = esc(l.name) + ' · ' + fmt(l.amount) + '원을 ' + (isLend ? '받았으면' : '갚았으면') + ' 자산을 골라 주세요.';
-    $('#settleSave').textContent = isLend ? '받았어요' : '갚았어요';
+    $('#settleDesc').innerHTML = esc(l.name) + ' · 원금 ' + fmt(l.amount) + '원' +
+      (loanPaid(l) > 0 ? ' · 이미 정산 ' + fmt(loanPaid(l)) + '원' : '');
+    $('#settleAmountLabel').textContent = isLend ? '얼마 받았나요?' : '얼마 갚았나요?';
+    $('#settleAmount').value = fmt(rem);
     $('#settleNote').textContent = isLend
-      ? '고른 자산에 금액이 더해져요. 지출·수입 통계는 그대로예요.'
-      : '고른 자산에서 금액이 빠져요. 지출·수입 통계는 그대로예요.';
+      ? '고른 자산에 받은 만큼 더해져요. 지출·수입 통계는 그대로예요.'
+      : '고른 자산에서 갚은 만큼 빠져요. 지출·수입 통계는 그대로예요.';
+    showSettleError('');
+    renderSettleLeft();
     renderSettleAccts();
     openSheet('settle');
   }
 
-  function settleLoanNow(id, accountId){
-    var l = loanById(id);
-    if (!l || l.settled) return;
-    var isLend = l.dir === 'lend';
-    l.settled = true;
-    l.settledAt = todayISO();
-    l.settleAccountId = accountId || '';
-    storeLoan(l);
-    closeSheet();
-    render();
-    var a = acctBy(l.settleAccountId);
-    toast((isLend ? '받을 돈 ' : '갚을 돈 ') + fmt(l.amount) + '원 정산 완료' +
-      (a ? ' · ' + a.name + ' ' + (isLend ? '+' : '-') + fmt(l.amount) + '원' : ' · 자산에 반영 안 함'));
-  }
-
-  /* 연결한 자산이 있으면 한 번에, 없으면 정산할 자산을 고르게 한다 */
+  /* 항상 정산 시트를 연다 (전액이든 일부든 금액을 직접 고른다) */
   function tapSettleLoan(id){
     var l = loanById(id);
     if (!l || l.settled) return;
-    if (l.accountId && acctBy(l.accountId)) { settleLoanNow(id, l.accountId); return; }
     openSettle(l);
+  }
+
+  function saveSettle(){
+    var l = state.settleLoanId ? loanById(state.settleLoanId) : null;
+    if (!l) { closeSheet(); return; }
+    var rem = loanRemain(l);
+    var amt = parseMoney($('#settleAmount').value);
+    if (!amt || amt <= 0) {
+      showSettleError('받은(갚은) 금액을 적어 주세요');
+      $('#settleAmount').focus();
+      return;
+    }
+    var pay = Math.min(amt, rem);
+    var isLend = l.dir === 'lend';
+    snapshot(isLend ? '받을 돈 정산' : '갚을 돈 정산');
+    l.history = l.history || [];
+    l.history.push({ date: todayISO(), amount: pay, accountId: state.settleAccountId || '', created: Date.now() });
+    var paid = loanPaid(l);
+    var left = Math.max(0, l.amount - paid);
+    if (left <= 0) {
+      l.settled = true;
+      l.settledAt = todayISO();
+      l.settleAccountId = state.settleAccountId || '';
+    }
+    storeLoan(l);
+    closeSheet();
+    render();
+    var a = acctBy(state.settleAccountId);
+    toast((isLend ? '받을 돈 ' : '갚을 돈 ') + fmt(pay) + '원 정산' +
+      (left > 0 ? ' · ' + fmt(left) + '원 남았어요' : ' 완료') +
+      (a ? ' · ' + a.name + ' ' + (isLend ? '+' : '-') + fmt(pay) + '원' : ''));
   }
 
   function unsettleLoan(id){
     var l = loanById(id);
-    if (!l || !l.settled) return;
+    if (!l) return;
+    snapshot('정산 되돌리기');
+    if (l.history && l.history.length) {
+      l.history.pop();
+      if (!l.history.length) delete l.history;
+      l.settled = false;
+      delete l.settledAt;
+      if (loanPaid(l) <= 0) delete l.settleAccountId;
+      storeLoan(l);
+      render();
+      toast(l.history && l.history.length ? '마지막 정산 ' + fmt(l.amount - loanPaid(l)) + '원어치를 되돌렸어요' : '정산을 되돌렸어요');
+      return;
+    }
+    if (!l.settled) return;
     l.settled = false;
     delete l.settledAt;
     delete l.settleAccountId;
@@ -2698,10 +2781,53 @@
 
   var toastTimer = null;
   function toast(msg){
-    els.toast.textContent = msg;
-    els.toast.classList.add('show');
+    var el = els.toast;
+    var undoable = toastUndo && undoStack.length > 0;
+    toastUndo = false;
+    el.innerHTML = esc(msg) + (undoable ? '<button type="button" class="toast-undo" data-undo>↩ 되돌리기</button>' : '');
+    el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ els.toast.classList.remove('show'); }, 2200);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, undoable ? 5000 : 2200);
+  }
+
+  /* ---------------- undo (실행 취소) ---------------- */
+  var undoStack = [];
+  var UNDO_MAX = 20;
+  var toastUndo = false;
+
+  function renderUndoBtn(){
+    var b = $('#undoBtn');
+    if (!b) return;
+    var can = undoStack.length > 0;
+    b.disabled = !can;
+    b.classList.toggle('can', can);
+    b.setAttribute('aria-label', can ? '되돌리기 ' + undoStack.length + '단계' : '되돌리기');
+  }
+
+  /* 데이터를 바꾸기 직전 상태를 메모리에 쌓아 둔다 (최대 20단계) */
+  function snapshot(label){
+    if (sync.applying) return;
+    var doc;
+    try { doc = dataDoc(); } catch (e) { return; }
+    undoStack.push({ doc: doc, at: Date.now(), label: label || '' });
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    toastUndo = true;
+    renderUndoBtn();
+  }
+
+  function undoLast(){
+    if (!undoStack.length) { toast('되돌릴 작업이 없어요'); return; }
+    var snap = undoStack.pop();
+    toastUndo = false;
+    try { applyDoc(snap.doc); } catch (e) {}
+    try { refreshAccts(); } catch (e) {}
+    try { render(); } catch (e) {}
+    renderUndoBtn();
+    if (syncOn()) {
+      sync.dirty = true;
+      if (sync.ready) doPush();
+    }
+    toast('방금 작업을 되돌렸어요');
   }
 
   /* ---------------- budget ---------------- */
@@ -2712,6 +2838,7 @@
   }
   function saveBudget(){
     var v = parseMoney($('#budgetInput').value);
+    snapshot('예산');
     setBudget(state.view, v);
     closeSheet();
     render();
@@ -2797,6 +2924,7 @@
     };
     if (tx.recurId) next.recurId = tx.recurId;
     if (state.editAccountId) next.accountId = state.editAccountId;
+    snapshot('내역 수정');
     saveTx(next);
     closeSheet();
     state.view = ymOf(date);
@@ -2812,6 +2940,7 @@
       b.textContent = '정말 삭제?';
       return;
     }
+    snapshot('내역 삭제');
     removeTx(state.editingId);
     closeSheet();
     render();
@@ -2865,6 +2994,7 @@
     if (!amount) { toast('금액을 입력해 주세요'); $('#itemAmount').focus(); return; }
     var cat = form.type === 'in' ? 'income' : (form.cat === 'income' ? 'etc' : form.cat);
 
+    snapshot(form.mode === 'fav' ? '원터치 저장' : '고정 내역 저장');
     if (form.mode === 'fav') {
       var old = form.id ? findById(allFavs(), form.id) : null;
       saveFav({ id: form.id || uid(), name: name, amount: amount, type: form.type, cat: cat, created: (old && old.created) || Date.now() });
@@ -2887,6 +3017,7 @@
       b.textContent = '정말 삭제?';
       return;
     }
+    snapshot('삭제');
     if (form.mode === 'fav') removeFav(form.id);
     else removeRecur(form.id);
     closeSheet();
@@ -3011,6 +3142,7 @@
       opening: opening,
       created: (old && old.created) || Date.now()
     };
+    snapshot(id ? '자산 수정' : '자산 추가');
     acctSaving = true;
     var stored = false;
     try {
@@ -3047,6 +3179,7 @@
     var id = state.acctEditingId;
     if (!id) return;
     var linked = allTx().filter(function(t){ return t.accountId === id; }).length;
+    snapshot('자산 삭제');
     removeAcct(id);
     if (state.entryAccountId === id) state.entryAccountId = null;
     closeSheet();
@@ -3119,6 +3252,7 @@
     var bal = acctBalances();
     if (amt > (bal[from] || 0)) { toast('보내는 자산 잔액이 부족해요'); return; }
     var fa = acctBy(from), ta = acctBy(to);
+    snapshot('이체');
     storeTrf({
       id: uid(), from: from, to: to, amount: amt,
       memo: $('#trfMemo').value.trim(), date: todayISO(), created: Date.now()
@@ -3138,6 +3272,7 @@
     var acctId = ctx.acct ? ctx.acct.id : null;
 
     var toSave = entries.length > 1 ? entries : [applyOverride(entries[0])];
+    snapshot('기록');
     var firstId = null;
     var base = Date.now();
     toSave.forEach(function(p, i){
@@ -3175,6 +3310,7 @@
       cat: f.type === 'in' ? 'income' : f.cat,
       date: state.entryDate, time: nowHM(), created: Date.now()
     };
+    snapshot('기록');
     saveTx(tx);
     state.lastAdded = tx.id;
     state.view = ymOf(tx.date);
@@ -3189,6 +3325,7 @@
     if (!pending.length) { toast('이미 모두 반영됐어요'); return; }
     var days = monthDays(ym);
     var base = Date.now();
+    snapshot('고정 내역 반영');
     pending.forEach(function(r, i){
       var d = Math.min(r.day || 1, days);
       saveTx({
@@ -3269,6 +3406,11 @@
   });
 
   $('#menuBtn').addEventListener('click', function(){ renderFixed(); openSheet('menu'); });
+  $('#undoBtn').addEventListener('click', undoLast);
+  document.addEventListener('click', function(e){
+    if (e.target.closest('[data-undo]')) { undoLast(); }
+  });
+  renderUndoBtn();
   $('#calBtn').addEventListener('click', function(){ goTab('analysis'); });
   $('#monthTitle').addEventListener('click', openMonth);
   $('#budgetPill').addEventListener('click', openBudget);
@@ -3280,17 +3422,18 @@
     b.addEventListener('click', function(){
       var m = b.getAttribute('data-menu');
       closeSheet();
-      if (m === 'budget') { setTimeout(openBudget, 120); }
-      else if (m === 'acct') { setTimeout(function(){ goTab('fixed'); var c = $('#acctCard'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); }
-      else if (m === 'loan') { setTimeout(function(){ goTab('fixed'); var c = $('#loanCard'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); }
-      else if (m === 'fixed') { goTab('fixed'); }
-      else if (m === 'fav') { goTab('fixed'); }
+      if (m === 'budget') { setTimeout(openBudget, 140); }
+      else if (m === 'acct') { setTimeout(function(){ goTab('fixed'); }, 140); }
+      else if (m === 'loan') { setTimeout(function(){ renderLoans(); openSheet('loanlist'); }, 140); }
+      else if (m === 'fixed') { setTimeout(function(){ renderRecur(); openSheet('recur'); }, 140); }
+      else if (m === 'fav') { setTimeout(function(){ renderFavs(); openSheet('favlist'); }, 140); }
       else if (m === 'date') { $('#entryDate').value = state.entryDate; setTimeout(function(){ openSheet('date'); }, 120); }
       else if (m === 'month') { setTimeout(openMonth, 120); }
     });
   });
 
-  $('#budgetEdit').addEventListener('click', openBudget);
+  var budgetEditBtn = $('#budgetEdit');
+  if (budgetEditBtn) budgetEditBtn.addEventListener('click', openBudget);
   $('#budgetSave').addEventListener('click', saveBudget);
   $('#budgetInput').addEventListener('input', function(){ formatMoneyInput(this); });
   $('#budgetInput').addEventListener('blur', function(){ normalizeMoneyInput(this); });
@@ -3407,9 +3550,11 @@
   }
   els.recurRows.addEventListener('click', recurTap);
   $('#recurList').addEventListener('click', recurTap);
-  $('#recurAddTop').addEventListener('click', function(){ openItemForm('recur', null); });
+  var recurAddTopBtn = $('#recurAddTop');
+  if (recurAddTopBtn) recurAddTopBtn.addEventListener('click', function(){ openItemForm('recur', null); });
   $('#recurAdd').addEventListener('click', function(){ openItemForm('recur', null); });
-  $('#recurApply').addEventListener('click', applyRecur);
+  var recurApplyBtn = $('#recurApply');
+  if (recurApplyBtn) recurApplyBtn.addEventListener('click', applyRecur);
   $('#recurApplySheet').addEventListener('click', applyRecur);
 
   /* item sheet */
@@ -3641,8 +3786,31 @@
     state.settleAccountId = b.getAttribute('data-settle-acct') || '';
     renderSettleAccts();
   });
-  $('#settleSave').addEventListener('click', function(){
-    if (state.settleLoanId) settleLoanNow(state.settleLoanId, state.settleAccountId);
+  $('#settleSave').addEventListener('click', saveSettle);
+  $('#settleAmount').addEventListener('input', function(){ formatMoneyInput(this); showSettleError(''); renderSettleLeft(); });
+  $('#settleAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); renderSettleLeft(); });
+  $('#settleFull').addEventListener('click', function(){
+    var l = state.settleLoanId ? loanById(state.settleLoanId) : null;
+    if (!l) return;
+    $('#settleAmount').value = fmt(loanRemain(l));
+    renderSettleLeft();
+  });
+  $('#settleHalf').addEventListener('click', function(){
+    var l = state.settleLoanId ? loanById(state.settleLoanId) : null;
+    if (!l) return;
+    var half = Math.max(1, Math.round(loanRemain(l) / 2));
+    $('#settleAmount').value = fmt(half);
+    renderSettleLeft();
+  });
+  $$('[data-settle-add]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var input = $('#settleAmount');
+      var add = b.getAttribute('data-settle-add');
+      if (add === 'clear') { input.value = ''; renderSettleLeft(); return; }
+      var cur = parseMoney(input.value);
+      input.value = fmt(cur + parseInt(add, 10));
+      renderSettleLeft();
+    });
   });
 
   $('#editAccts').addEventListener('click', function(e){
