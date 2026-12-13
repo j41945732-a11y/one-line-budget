@@ -21,6 +21,7 @@
 <iframe id="fr" src="./?qa=1" width="390" height="844"></iframe>
 <script>
   var fr = document.getElementById('fr');
+  fr.src = './' + (location.search || '?qa=1');
   var logEl = document.getElementById('log');
   function log(m){ logEl.textContent += m + '\n'; }
   function doc(){ return fr.contentDocument; }
