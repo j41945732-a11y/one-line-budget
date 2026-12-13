@@ -2915,8 +2915,12 @@
     state.acctColor = b.getAttribute('data-acct-color');
     renderSwatches();
   });
-  $('#acctOpening').addEventListener('input', function(){ formatMoneyInput(this); });
+  $('#acctOpening').addEventListener('input', function(){ formatMoneyInput(this); showAcctError(''); });
   $('#acctOpening').addEventListener('blur', function(){ normalizeMoneyInput(this); });
+  ['#acctName', '#acctAlias'].forEach(function(sel){
+    var el = $(sel);
+    if (el) el.addEventListener('input', function(){ showAcctError(''); });
+  });
   ['#acctName', '#acctAlias', '#acctOpening'].forEach(function(sel){
     var el = $(sel);
     if (!el) return;
