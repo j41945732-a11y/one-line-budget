@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA 390×844</title>
+<style>
+  body{margin:0;background:#1b1d22;color:#e8ecf4;font:12px/1.5 Menlo,Consolas,monospace}
+  .box{display:flex;gap:14px;padding:10px;align-items:flex-start}
+  iframe{width:390px;height:844px;border:0;background:#fff;flex:none}
+  pre{white-space:pre-wrap;margin:0;max-width:680px}
+  button{font:inherit;margin-top:8px;padding:6px 10px;background:#2c3340;color:#e8ecf4;border:1px solid #3c4554;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="box">
+  <iframe id="f" src="./index.html"></iframe>
+  <div>
+    <pre id="out">loading…</pre>
+    <button id="m">측정</button>
+  </div>
+</div>
+<script>
+(function(){
+  var f = document.getElementById('f');
+  var out = document.getElementById('out');
+  var errs = [];
+  f.addEventListener('load', function(){
+    try { f.contentWindow.addEventListener('error', function(e){ errs.push(String(e.message || e.type)); }); } catch (e) {}
+    measure();
+  });
+  function tag(el){
+    var s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string' && el.className.trim()) s += '.' + el.className.trim().split(/\s+/)[0];
+    return s;
+  }
+  function measure(){
+    try {
+      var w = f.contentWindow, d = f.contentDocument, de = d.documentElement;
+      var lines = [];
+      lines.push('iframe viewport: ' + w.innerWidth + 'x' + w.innerHeight);
+      lines.push('html scrollWidth/clientWidth: ' + de.scrollWidth + '/' + de.clientWidth);
+      lines.push('body scrollWidth: ' + d.body.scrollWidth);
+      lines.push('theme: ' + de.getAttribute('data-theme') + ' · view: ' +
+        (d.querySelector('#viewFixed').hidden ? 'home' : 'fixed'));
+      var wide = [];
+      Array.prototype.forEach.call(d.querySelectorAll('body *'), function(el){
+        var r = el.getBoundingClientRect();
+        if (r.width > 0 && (r.right > w.innerWidth + 0.5 || r.left < -0.5)) {
+          wide.push(tag(el) + ' right=' + Math.round(r.right) + ' w=' + Math.round(r.width));
+        }
+      });
+      lines.push('넘치는 요소: ' + (wide.length ? wide.slice(0, 6).join(' | ') : '0'));
+      lines.push('JS 오류: ' + (errs.length ? errs.join(' | ') : '0'));
+      var t = d.querySelector('#acctTotal'), rdy = d.querySelector('#acctReady'), sv = d.querySelector('#acctSaved');
+      lines.push('전체 자산: ' + (t ? t.textContent : '-') + ' · 바로 쓸 돈: ' + (rdy ? rdy.textContent : '-') +
+        ' · 모아두는 돈: ' + (sv ? sv.textContent : '-'));
+      var ll = d.querySelector('#loanLendSum'), lb = d.querySelector('#loanBorrowSum');
+      lines.push('받을 돈: ' + (ll ? ll.textContent : '-') + ' · 갚을 돈: ' + (lb ? lb.textContent : '-'));
+      var pill = d.querySelector('#acctSumText');
+      lines.push('홈 알약: ' + (pill ? pill.textContent : '-'));
+      out.textContent = lines.join('\n');
+    } catch (e) { out.textContent = 'measure error: ' + e; }
+  }
+  document.getElementById('m').addEventListener('click', measure);
+  setInterval(measure, 800);
+})();
+</script>
+</body>
+</html>
