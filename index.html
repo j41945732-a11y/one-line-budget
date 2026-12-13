@@ -825,6 +825,137 @@
   html[data-theme="dark"] .toast{background:#E9EEF7;color:#0B1220}
   html[data-theme="dark"] .toast-undo{color:#1D4ED8}
 
+  /* ---------- 맞춤 예산 추천기 ---------- */
+  .wiz-open{
+    display:flex;align-items:center;gap:10px;width:100%;margin:0 0 13px;padding:11px 13px;
+    border-radius:14px;background:color-mix(in srgb,#8B5CF6 10%,transparent);text-align:left;
+  }
+  .wiz-open .em{font-size:18px;flex:none;line-height:1}
+  .wiz-open .t{flex:1;min-width:0;font-size:13px;font-weight:800;letter-spacing:-.4px;color:#6D28D9}
+  .wiz-open .t i{display:block;margin-top:2px;font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wiz-open .chev{flex:none;font-size:16px;color:#8B5CF6;line-height:1}
+  html[data-theme="dark"] .wiz-open{background:color-mix(in srgb,#8B5CF6 20%,transparent)}
+  html[data-theme="dark"] .wiz-open .t{color:#D6C8FF}
+  .wiz-link{
+    display:block;width:calc(100% - 32px);margin:9px 16px 0;height:36px;border-radius:12px;
+    border:1.5px dashed color-mix(in srgb,#8B5CF6 42%,transparent);
+    font-size:12px;font-weight:800;letter-spacing:-.3px;color:#7C3AED;
+  }
+  .wiz-link[hidden]{display:none}
+  html[data-theme="dark"] .wiz-link{color:#C4B5FD}
+  .chip.on{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 40%,transparent)}
+  .wiz-seg button{font-size:12px}
+  .wiz-sum{margin-top:15px;background:var(--fill);border-radius:14px;padding:11px 13px}
+  .wiz-sum .row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0;font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:-.3px}
+  .wiz-sum .row b{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .wiz-sum .row:first-child b{font-size:18px;color:var(--green-ink)}
+  .wiz-sum .row.small{padding-top:6px;margin-top:5px;border-top:1px solid var(--line-2);font-size:11px;color:var(--ink-3)}
+  .wiz-sum .row.small b{font-size:11.5px;color:var(--ink-2)}
+  .wiz-comment{
+    margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--green-soft);
+    color:var(--green-ink);font-size:12px;font-weight:800;letter-spacing:-.3px;line-height:1.45;word-break:keep-all;
+  }
+
+  /* ---------- 금액 숨기기(눈알) ---------- */
+  #hideBtn{color:var(--ink-2)}
+  #hideBtn.on{color:var(--blue)}
+  #hideBtn svg{width:21px;height:21px}
+  #hideBtn .eye-off{display:none}
+  #hideBtn.on .eye-on{display:none}
+  #hideBtn.on .eye-off{display:block}
+
+  /* ---------- 오늘 쓸 수 있는 돈 ---------- */
+  .allow-strip{
+    display:flex;align-items:center;gap:6px;margin:9px 16px 0;padding:8px 11px;
+    border-radius:13px;background:var(--green-soft);color:var(--green-ink);
+    font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1.35;word-break:keep-all;
+  }
+  .allow-strip[hidden]{display:none}
+  .allow-strip .em{font-size:13px;flex:none}
+  .allow-strip .tail{margin-left:auto;padding-left:6px;font-size:10.5px;font-weight:700;opacity:.75;white-space:nowrap;flex:none}
+  .allow-strip.over{background:color-mix(in srgb,var(--danger) 9%,transparent);color:var(--danger)}
+  html[data-theme="dark"] .allow-strip{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green-ink)}
+  html[data-theme="dark"] .allow-strip.over{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+
+  /* ---------- 빠른 입력: 단축어 배지 · 더치페이 줄 ---------- */
+  .pv-badge{
+    flex:none;display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;
+    background:color-mix(in srgb,#8B5CF6 14%,transparent);color:#7C3AED;
+    font-size:10.5px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;
+  }
+  html[data-theme="dark"] .pv-badge{color:#C4B5FD}
+  .dutch-line{
+    display:flex;align-items:center;gap:5px;margin-top:8px;padding:7px 10px;border-radius:11px;
+    background:color-mix(in srgb,#FA7A22 10%,transparent);color:#B8500B;
+    font-size:11.5px;font-weight:800;letter-spacing:-.3px;line-height:1.4;word-break:keep-all;
+  }
+  .dutch-line[hidden]{display:none}
+  .dutch-line b{font-weight:900}
+  html[data-theme="dark"] .dutch-line{background:color-mix(in srgb,#FA7A22 16%,transparent);color:#FFB27A}
+
+  /* ---------- 달력 소비 색깔 지도 ---------- */
+  .cal-cell.hm-low{background:color-mix(in srgb,#12945F 10%,transparent)}
+  .cal-cell.hm-mid{background:color-mix(in srgb,#F59E0B 15%,transparent)}
+  .cal-cell.hm-high{background:color-mix(in srgb,#E4483B 13%,transparent)}
+  /* 고른 날(`on`)은 색깔 지도보다 진한 남색이 우선 */
+  .cal-cell.on{background:var(--navy)}
+  .cal-cell.on .d,.cal-cell.on .o{color:#fff}
+  .cal-cell.on .o{opacity:.8}
+  html[data-theme="dark"] .cal-cell.hm-low{background:color-mix(in srgb,#12945F 17%,transparent)}
+  html[data-theme="dark"] .cal-cell.hm-mid{background:color-mix(in srgb,#F59E0B 18%,transparent)}
+  html[data-theme="dark"] .cal-cell.hm-high{background:color-mix(in srgb,#E4483B 18%,transparent)}
+  .hm-legend{
+    display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px 0;
+    font-size:10.5px;font-weight:800;color:var(--ink-3);letter-spacing:-.2px;
+  }
+  .hm-legend .lg{display:inline-flex;align-items:center;gap:4px}
+  .hm-legend i{width:9px;height:9px;border-radius:3px;display:block;flex:none}
+  .hm-legend i.low{background:color-mix(in srgb,#12945F 38%,transparent)}
+  .hm-legend i.mid{background:color-mix(in srgb,#F59E0B 48%,transparent)}
+  .hm-legend i.high{background:color-mix(in srgb,#E4483B 42%,transparent)}
+
+  /* ---------- 이번 달 소비 성적표 ---------- */
+  .report{margin:12px 16px 0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow-card);padding:14px 15px 13px}
+  .report h3{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;letter-spacing:-.3px;color:var(--ink-2)}
+  .report .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .report .cell{background:var(--fill);border-radius:12px;padding:8px 10px 9px;min-width:0}
+  .report .k{font-size:10.5px;font-weight:800;color:var(--ink-3);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .report .v{margin-top:2px;font-size:13px;font-weight:800;letter-spacing:-.45px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .report .v small{font-size:10.5px;font-weight:800;color:var(--ink-3);margin-left:3px;letter-spacing:-.2px}
+  .report .line{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:-.3px;line-height:1.45;word-break:keep-all}
+  .report .line b{color:var(--green-ink);font-weight:800}
+  .report .line .mute{color:var(--ink-3);font-weight:700}
+
+  /* ---------- 목표 저축통 ---------- */
+  .goal-card{display:flex;flex-direction:column;margin-top:2px}
+  .goal-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 2px;border-radius:12px}
+  .goal-row:active{background:var(--fill)}
+  .goal-row + .goal-row{border-top:1px solid var(--line)}
+  .goal-em{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;line-height:1;flex:none;background:color-mix(in srgb,var(--gc,var(--green)) 13%,transparent)}
+  .goal-main{min-width:0;display:block}
+  .goal-top{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .goal-nm{font-size:13.5px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .goal-pct{flex:none;margin-left:auto;font-size:10.5px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .goal-pct.done{color:var(--green-ink)}
+  .goal-bar{display:block;height:7px;border-radius:999px;background:var(--fill);margin-top:5px;overflow:hidden}
+  .goal-bar i{display:block;height:100%;border-radius:999px;background:var(--gc,var(--green));transition:width .45s cubic-bezier(.22,.85,.28,1)}
+  .goal-bar i.done{background:linear-gradient(90deg,var(--green),#2DD4A7)}
+  .goal-sub{display:block;margin-top:4px;font-size:10.5px;font-weight:700;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+  .goal-sub b{color:var(--ink);font-weight:800}
+  .goal-sub.done{color:var(--green-ink);font-weight:800}
+  .goal-add{flex:none;height:29px;padding:0 10px;border-radius:9px;background:var(--green-soft);color:var(--green-ink);font-size:11px;font-weight:800;white-space:nowrap}
+  .goal-add.done{background:var(--fill);color:var(--ink-3)}
+  .goal-done-tag{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:7px;background:var(--green-soft);color:var(--green-ink);font-size:10.5px;font-weight:800;white-space:nowrap}
+
+  /* ---------- 나만의 단축어 ---------- */
+  .alias-list{display:flex;flex-direction:column;margin-top:2px}
+  .alias-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line)}
+  .alias-row:first-child{border-top:0}
+  .alias-key{flex:none;height:23px;padding:0 8px;border-radius:7px;background:var(--fill);color:var(--ink);display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;white-space:nowrap}
+  .alias-arr{flex:none;color:var(--ink-3);font-size:11px;font-weight:700}
+  .alias-text{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}
+  .alias-x{flex:none;width:27px;height:27px;border-radius:999px;background:var(--fill);color:var(--ink-3);display:grid;place-items:center;font-size:11px;font-weight:800}
+
   @media (min-width:720px){
     .app{max-width:560px}
     .tabbar-inner{max-width:560px}
@@ -847,6 +978,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>
     </button>
     <div class="topbar-right">
+      <button class="ico-btn" id="hideBtn" aria-label="금액 숨기기" aria-pressed="false" title="금액 가리기">
+        <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12S6.2 5.9 12 5.9 21.4 12 21.4 12 17.8 18.1 12 18.1 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
+        <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 8.5C3 9.8 2.6 12 2.6 12S6.2 18.1 12 18.1c1.7 0 3.1-.5 4.3-1.2"/><path d="M9.8 6.3c.7-.2 1.4-.3 2.2-.3 5.8 0 9.4 6 9.4 6s-1 1.9-2.8 3.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3.6 3.6l16.8 16.8"/></svg>
+      </button>
       <button class="ico-btn" id="undoBtn" aria-label="되돌리기" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 7.5 5 12l4.5 4.5"/><path d="M5.6 12h7.9a5.5 5.5 0 0 1 0 11h-2.2"/></svg>
       </button>
@@ -875,6 +1010,8 @@
         <div class="bar-hint" id="budgetHint">예산을 정해 보세요</div>
       </div>
     </div>
+    <div class="allow-strip" id="allowStrip" hidden><span class="em">💡</span><span id="allowText">오늘 쓸 수 있는 돈</span><span class="tail" id="allowTail"></span></div>
+    <button class="wiz-link" id="wizLink" hidden>✨ 내 맞춤 예산 추천받기</button>
 
     <div class="qi">
       <div class="qi-top">
@@ -894,6 +1031,7 @@
         <div class="pv empty" id="preview"><span class="spark">✦</span><span class="lab">내용과 금액을 함께 적으면 자동으로 분류해요</span></div>
         <button class="record-btn" id="submitBtn" disabled>기록하기</button>
       </div>
+      <div class="dutch-line" id="dutchLine" hidden></div>
       <div class="fav-row" id="favRow"></div>
       <button class="qi-meta away" id="qiMeta" hidden>날짜 <b id="dateText">오늘</b>로 기록돼요 · 눌러서 바꾸기</button>
       <div class="notice" id="recurNotice" hidden>
@@ -986,6 +1124,12 @@
     <div class="cal" id="calGrid">
       <span class="cal-dow sun">일</span><span class="cal-dow">월</span><span class="cal-dow">화</span><span class="cal-dow">수</span><span class="cal-dow">목</span><span class="cal-dow">금</span><span class="cal-dow sat">토</span>
     </div>
+    <div class="hm-legend" id="hmLegend">
+      <span class="lg"><i class="low"></i>적음</span>
+      <span class="lg"><i class="mid"></i>보통</span>
+      <span class="lg"><i class="high"></i>많음</span>
+      <span class="lg">🔥 무지출</span>
+    </div>
     <div class="cal-sums">
       <div class="csum"><div class="k">이 달 지출</div><div class="v" id="calMonthOut">0원</div></div>
       <div class="csum"><div class="k">이 달 수입</div><div class="v in" id="calMonthIn">0원</div></div>
@@ -998,6 +1142,16 @@
       <div class="day-title"><span id="calDayTitle">날짜</span><span class="sub" id="calDayTotal"></span></div>
       <div class="rows" id="calDayRows"></div>
       <div class="vacant" id="calDayEmpty" style="padding:14px 8px 18px"><span>이 날은 기록이 없어요</span></div>
+    </div>
+    <div class="report" id="reportCard" hidden>
+      <h3><span>🧾</span><span id="reportTitle">이번 달 소비 성적표</span></h3>
+      <div class="grid">
+        <div class="cell"><div class="k">최다 지출</div><div class="v" id="repTopCat">–</div></div>
+        <div class="cell"><div class="k">가장 많이 쓴 요일</div><div class="v" id="repTopDay">–</div></div>
+        <div class="cell"><div class="k">가장 큰 지출</div><div class="v" id="repBig">–</div></div>
+        <div class="cell"><div class="k">무지출</div><div class="v" id="repNoSpend">–</div></div>
+      </div>
+      <div class="line" id="repLine"></div>
     </div>
     <hr class="rule" style="margin:14px 0 0">
     <section class="block" style="padding-bottom:6px">
@@ -1057,6 +1211,21 @@
       </div>
     </section>
 
+    <section class="block" style="padding-bottom:18px">
+      <div class="sec-head">
+        <h2><span class="em">🏆</span>목표 저축통</h2>
+        <button class="more" id="goalOpenAll">관리
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="goal-card" id="goalListHome"></div>
+      <div class="vacant" id="goalEmptyHome" style="padding:12px 8px 14px">
+        <b>갖고 싶은 걸 목표로 걸어 두세요</b>
+        <span>모은 만큼 게이지가 차오르고, 다 채우면 🎉 달성!</span>
+      </div>
+      <button class="add-line" id="goalAddHome">＋ 새 목표 추가</button>
+    </section>
+
   </section>
 </div>
 
@@ -1113,6 +1282,14 @@
       <button class="menu-item" data-menu="loan">
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h9.5l-2.8-2.8"/><path d="M20 15.5h-9.5l2.8 2.8"/></svg></span>
         빌려준 돈·빌린 돈<span class="meta" id="menuLoan">0건</span>
+      </button>
+      <button class="menu-item" data-menu="goal">
+        <span class="row-ico" style="font-size:15px">🏆</span>
+        목표 저축통<span class="meta" id="menuGoals">0개</span>
+      </button>
+      <button class="menu-item" data-menu="alias">
+        <span class="row-ico" style="font-size:15px">⚡</span>
+        나만의 단축어<span class="meta" id="menuAlias">0개</span>
       </button>
       <button class="menu-item" data-menu="fixed">
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5C4 6.6 8 5 12 5s8 1.6 8 3.5S16 12 12 12 4 10.4 4 8.5Z"/><path d="M4 8.5v7C4 17.4 8 19 12 19s8-1.6 8-3.5v-7"/></svg></span>
@@ -1298,6 +1475,7 @@
     <div class="grab"></div>
     <div class="sheet-head"><h3 id="budgetSheetTitle">12월 예산</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
     <p class="sheet-desc">이번 달에 쓸 돈을 정해두면 진행률로 보여드려요.</p>
+    <button class="wiz-open" id="budgetWizBtn"><span class="em">✨</span><span class="t">내 맞춤 예산 추천받기<i>나이·수입·고정비로 딱 맞게 계산해 드려요</i></span><span class="chev">›</span></button>
     <div class="mini-card" style="margin:2px 0 12px">
       <h3><span>지금 예산</span></h3>
       <div class="big" id="fixedBudget">0<small>원</small></div>
@@ -1315,6 +1493,120 @@
     <div class="bud-grid" id="budGrid"></div>
     <div class="sheet-actions">
       <button class="btn-primary" id="budgetSave">예산 저장</button>
+    </div>
+  </section>
+
+  <section class="sheet" data-sheet="goals" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>🏆 목표 저축통</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">갖고 싶은 것과 목표 금액을 걸어 두고, 모은 만큼 채워 보세요. 100%가 되면 🎉 달성!</p>
+    <div class="goal-card" id="goalList"></div>
+    <div class="vacant" id="goalEmpty" hidden style="padding:12px 8px 10px"><b>아직 목표가 없어요</b><span>예: 아이패드 80만원 · 자전거 30만원</span></div>
+    <button class="add-line" id="goalNew">＋ 새 목표 추가</button>
+  </section>
+
+  <section class="sheet" data-sheet="goal" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="goalSheetTitle">새 목표</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">목표 이름과 금액을 정해 두면 자산 탭에서 진행률을 볼 수 있어요.</p>
+
+    <label class="field-label" for="goalName">무엇을 모을까요?</label>
+    <input class="text-input" id="goalName" type="text" autocomplete="off" placeholder="예: 아이패드, 자전거, 여행">
+
+    <label class="field-label" for="goalTarget">목표 금액</label>
+    <div class="money-input" style="margin-top:0"><input id="goalTarget" type="text" inputmode="numeric" autocomplete="off" placeholder="800,000"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button class="qbtn" data-goal-target="100000">+10만</button>
+      <button class="qbtn" data-goal-target="300000">+30만</button>
+      <button class="qbtn" data-goal-target="500000">+50만</button>
+      <button class="qbtn ghost" data-goal-target="clear">지우기</button>
+    </div>
+
+    <label class="field-label" for="goalSaved">지금 모은 금액 (선택)</label>
+    <div class="money-input" style="margin-top:0"><input id="goalSaved" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+
+    <span class="field-label">이모지</span>
+    <div class="emoji-row" id="goalEmojis"></div>
+    <span class="field-label">색깔</span>
+    <div class="swatches" id="goalSwatches"></div>
+
+    <p class="sheet-error" id="goalError" hidden role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn-danger" id="goalDelete" hidden>삭제</button>
+      <button type="button" class="btn-primary" id="goalSave">저장</button>
+    </div>
+  </section>
+
+  <section class="sheet" data-sheet="goaladd" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="goalAddTitle">돈 넣기</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc" id="goalAddDesc">모은 금액에 더할 돈을 적어 주세요.</p>
+    <div class="money-input"><input id="goalAddAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button class="qbtn" data-goal-add="10000">+1만</button>
+      <button class="qbtn" data-goal-add="50000">+5만</button>
+      <button class="qbtn" data-goal-add="100000">+10만</button>
+      <button class="qbtn ghost" data-goal-add="clear">지우기</button>
+    </div>
+    <p class="sheet-note" id="goalAddNote"></p>
+    <button class="btn-primary full" id="goalAddSave">넣기</button>
+  </section>
+
+  <section class="sheet" data-sheet="alias" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>⚡ 나만의 단축어</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">줄임말만 치면 정해 둔 한 줄로 펼쳐져요. 예: <b>학식</b> → 학식 4500 식비</p>
+    <div class="alias-list" id="aliasList"></div>
+    <div class="vacant" id="aliasEmpty" hidden style="padding:12px 8px 10px"><span>아직 단축어가 없어요 · 아래에서 하나 만들어 보세요</span></div>
+    <div class="bud-title"><span>＋ 새 단축어</span><span class="a">빠른 입력칸에서 바로 쓸 수 있어요</span></div>
+    <label class="field-label" for="aliasKey">줄임말</label>
+    <input class="text-input" id="aliasKey" type="text" autocomplete="off" placeholder="예: 학식, 버스, 야식">
+    <label class="field-label" for="aliasText">펼칠 한 줄</label>
+    <input class="text-input" id="aliasText" type="text" autocomplete="off" placeholder="예: 학식 4500 식비">
+    <p class="sheet-error" id="aliasError" hidden role="alert"></p>
+    <button class="btn-primary full" id="aliasAdd">추가</button>
+  </section>
+
+  <section class="sheet" data-sheet="budgetwiz" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>✨ 내 맞춤 예산 추천</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">나이·수입·고정비를 알려 주시면 이번 달에 딱 맞는 예산을 계산해 드려요.</p>
+
+    <span class="field-label" style="margin-top:2px">나이 / 신분</span>
+    <div class="chip-row" id="wizProfiles"></div>
+    <label class="field-label" for="wizAge">만 나이 (선택)</label>
+    <input class="text-input" id="wizAge" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 17">
+
+    <label class="field-label" for="wizIncome">이번 달 수입 (알바비 + 용돈)</label>
+    <div class="money-input" style="margin-top:0"><input id="wizIncome" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 50만"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button class="qbtn" data-wiz-income="200000">+20만</button>
+      <button class="qbtn" data-wiz-income="300000">+30만</button>
+      <button class="qbtn" data-wiz-income="500000">+50만</button>
+      <button class="qbtn ghost" data-wiz-income="clear">지우기</button>
+    </div>
+
+    <label class="field-label" for="wizFixed">고정 지출 (통신비·구독료 등)</label>
+    <div class="money-input" style="margin-top:0"><input id="wizFixed" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+    <p class="sheet-note" id="wizFixedNote" style="text-align:left"></p>
+
+    <span class="field-label">저축 성향</span>
+    <div class="seg wiz-seg" id="wizStyles"></div>
+
+    <p class="sheet-error" id="wizError" hidden role="alert"></p>
+    <button class="btn-primary full" id="wizCalc">✨ 추천 계산하기</button>
+
+    <div id="wizResult" hidden>
+      <div class="wiz-sum">
+        <div class="row"><span>이번 달 생활비 예산</span><b id="wizBudget">0원</b></div>
+        <div class="row"><span>목표 저축</span><b id="wizSave">0원</b></div>
+        <div class="row small"><span>수입 − 고정비</span><b id="wizFree">0원</b></div>
+      </div>
+      <div class="bud-title"><span>카테고리별 추천</span><span class="a">천 원 단위로 맞췄어요</span></div>
+      <div class="bud-grid" id="wizCats"></div>
+      <div class="wiz-comment" id="wizComment"></div>
+      <button class="btn-primary full" id="wizApply">✅ 이대로 예산 적용하기</button>
+      <p class="sheet-note">적용해도 ↩ 되돌리기로 바로 취소할 수 있어요</p>
     </div>
   </section>
 
@@ -1781,6 +2073,8 @@
   var KEY_CAT = 'cats:';
   var KEY_CATBUD = 'catbud:';
   var KEY_LEARN = 'learn:';
+  var KEY_GOAL = 'goal:';
+  var KEY_ALIAS = 'alias:';
 
   /* 사파리 개인정보 보호 모드·용량 제한 등으로 setItem이 예외를 던져도
      기록이 통째로 날아가지 않도록, 실패하면 메모리에 담아 두고 알린다. */
@@ -1925,6 +2219,67 @@
       if (!best || k.length > best.k.length) best = { k: k, cat: cat };
     });
     return best ? best.cat : null;
+  }
+
+  /* ---------------- 목표 저축통 ---------------- */
+  var GOAL_EMOJIS = ['🏆','🎁','📱','💻','🎧','🚲','✈️','👟','🎮','📷','🏀','💍'];
+  function allGoals(){
+    return readKeys(KEY_GOAL, function(v){
+      return v.id && typeof v.name === 'string' && v.name.length > 0;
+    }).sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+  }
+  function goalById(id){
+    var list = allGoals();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function storeGoal(g){ return lsSet(KEY_GOAL + g.id, JSON.stringify(g)); }
+  function removeGoal(id){ lsRemove(KEY_GOAL + id); }
+  function goalPct(g){
+    var t = Number(g && g.target) || 0;
+    if (t <= 0) return 0;
+    return Math.min(100, Math.round((Number(g.saved) || 0) / t * 100));
+  }
+
+  /* ---------------- 나만의 단축어 ---------------- */
+  function allAliases(){
+    return readKeys(KEY_ALIAS, function(v){
+      return v.id && typeof v.key === 'string' && v.key.length > 0 &&
+        typeof v.text === 'string' && v.text.length > 0;
+    }).sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+  }
+  function storeAlias(a){ return lsSet(KEY_ALIAS + a.id, JSON.stringify(a)); }
+  function removeAlias(id){ lsRemove(KEY_ALIAS + id); }
+  function aliasKeyOf(s){ return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  /* 입력한 줄이 단축어와 똑같으면 펼칠 한 줄로 바꿔 준다 */
+  function expandAlias(text){
+    var t = aliasKeyOf(text);
+    if (!t) return { text: String(text || ''), alias: null };
+    var list = allAliases();
+    for (var i = 0; i < list.length; i++) {
+      if (aliasKeyOf(list[i].key) === t) return { text: list[i].text, alias: list[i] };
+    }
+    return { text: String(text || ''), alias: null };
+  }
+
+  /* ---------------- 가계부 시작일 ----------------
+     기록을 처음 시작하기 전 날을 '무지출'로 세지 않도록 시작일을 잡는다.
+     처음 시작한 날(meta.startedAt)과 지금까지 기록한 가장 이른 날짜 중 앞선 날. */
+  function startISO(){
+    var saved = '';
+    try { saved = lsGet('meta.startedAt') || ''; } catch (e) {}
+    var min = '';
+    allTx().forEach(function(t){
+      var d = String(t.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if (!min || d < min) min = d;
+    });
+    if (/^\d{4}-\d{2}-\d{2}$/.test(saved)) {
+      if (!min || saved < min) min = saved;
+    }
+    var today = todayISO();
+    if (!min || today < min) min = today;
+    return min;
   }
 
   /* ---------------- accounts ---------------- */
@@ -2142,6 +2497,8 @@
     n = Math.round(Number(n) || 0);
     return n.toLocaleString('ko-KR');
   }
+  /* 화면에 보이는 금액 — 숨기기 상태면 ••• */
+  function mtxt(n){ return state.hideAmt ? '•••' : fmt(n); }
   function chipFmt(n){
     n = Math.round(Number(n) || 0);
     return n >= 10000 ? short(n) : fmt(n);
@@ -2231,7 +2588,15 @@
     catmColor: '#E5484D',
     catmType: 'out',
     catmReturn: '',
-    vaultKey: ''
+    vaultKey: '',
+    hideAmt: false,
+    goalEditingId: null,
+    goalEmoji: '🏆',
+    goalColor: '#12945F',
+    goalAddId: null,
+    wizProfile: 'student',
+    wizStyle: 'balanced',
+    wizPlan: null
   };
 
   var els = {
@@ -2289,12 +2654,18 @@
     favRows: $('#favRows'),
     favEmpty: $('#favEmpty'),
     overlay: $('#overlay'),
-    toast: $('#toast')
+    toast: $('#toast'),
+    allowStrip: $('#allowStrip'),
+    allowText: $('#allowText'),
+    allowTail: $('#allowTail'),
+    wizLink: $('#wizLink'),
+    dutchLine: $('#dutchLine')
   };
 
   var shownTotals = { out: null, inc: null, ready: null };
 
   function setCount(el, value, key){
+    if (state.hideAmt) { el.textContent = '•••'; shownTotals[key] = value; return; }
     var prev = shownTotals[key];
     if (prev === null || prev === value) { el.textContent = fmt(value); shownTotals[key] = value; return; }
     shownTotals[key] = value;
@@ -2363,6 +2734,43 @@
       els.budgetBar.className = '';
       els.budgetHint.textContent = '예산을 정해 보세요';
     }
+    renderAllow();
+  }
+
+  /* 💡 오늘 하루 쓸 수 있는 돈: (이번 달 예산 - 이번 달 지출) ÷ 오늘 포함 남은 날 */
+  function dailyAllow(){
+    var cur = currentYM();
+    if (state.view !== cur) return null;
+    var budget = getBudget(cur);
+    if (!(budget > 0)) return null;
+    var spent = monthSums(cur).out;
+    var left = budget - spent;
+    var today = Number(todayISO().slice(8, 10));
+    var days = Math.max(1, monthDays(cur) - today + 1);
+    if (left <= 0) return { over: true, days: days, left: left };
+    var per = Math.max(0, Math.floor(left / days));
+    if (per >= 1000) per = Math.floor(per / 100) * 100;
+    return { per: per, left: left, days: days };
+  }
+
+  function renderAllow(){
+    var strip = els.allowStrip;
+    if (!strip) return;
+    var a = dailyAllow();
+    if (!a) {
+      strip.hidden = true;
+    } else if (a.over) {
+      strip.hidden = false;
+      strip.classList.add('over');
+      els.allowText.textContent = '예산을 초과했어요 · 오늘은 조금 참아 보세요';
+      if (els.allowTail) els.allowTail.textContent = '';
+    } else {
+      strip.hidden = false;
+      strip.classList.remove('over');
+      els.allowText.textContent = '오늘 하루 ' + fmt(a.per) + '원 쓸 수 있어요';
+      if (els.allowTail) els.allowTail.textContent = '남은 ' + a.days + '일';
+    }
+    if (els.wizLink) els.wizLink.hidden = getBudget(state.view) > 0;
   }
 
   /* 홈 요약 왼쪽 칸 — 자산이 있으면 '내 통장·현금' 잔액, 없으면 '총 수입'
@@ -2649,6 +3057,7 @@
       ' · 지출 <span class="o"><b>-' + fmt(out) + '원</b></span>' +
       ' <span class="bar2">/</span> 수입 <span class="i"><b>+' + fmt(inc) + '원</b></span>';
 
+    maskNow();
     els.listEmpty.hidden = list.length > 0;
     els.listGroups.innerHTML = '';
 
@@ -2676,14 +3085,30 @@
   /* ---------------- render: analysis ---------------- */
   /* 무지출 챌린지: 오늘까지(지난 달은 그 달 전체) 지출 0원인 날
      수입만 있거나 적힌 게 없는 날도 무지출로 본다. 앞날은 세지 않는다. */
+  /* 달력 소비 색깔 지도: 0원(시작 전 포함)은 비움, 1만 이하 적음, 3만 이하 보통, 그 위 많음 */
+  function hmClass(v){
+    v = Number(v) || 0;
+    if (v <= 0) return '';
+    if (v > 30000) return ' hm-high';
+    if (v > 10000) return ' hm-mid';
+    return ' hm-low';
+  }
+
   function noSpendInfo(ym, byDay){
     var days = monthDays(ym);
     var cur = ymOf(todayISO());
     var last = 0;
     if (ym < cur) last = days;
     else if (ym === cur) last = Number(todayISO().slice(8, 10));
+    /* 가계부를 시작한 날 이전은 무지출로 세지 않는다 */
+    var st = startISO();
+    var stYm = ymOf(st);
+    var from = 0;
+    if (stYm === ym) from = Number(st.slice(8, 10));
+    else if (stYm < ym) from = 1;
+    if (from > last) from = last + 1; /* 이 달에는 아직 시작 전 */
     var set = {}, count = 0, d, iso;
-    for (d = 1; d <= last; d++) {
+    for (d = from; d <= last && from >= 1; d++) {
       iso = ym + '-' + pad(d);
       if (!(byDay[iso] && byDay[iso].out > 0)) { set[iso] = 1; count++; }
     }
@@ -2692,7 +3117,7 @@
       iso = ym + '-' + pad(d);
       if (set[iso]) streak++; else break;
     }
-    return { count: count, streak: streak, set: set, last: last, isCur: ym === cur };
+    return { count: count, streak: streak, set: set, last: last, from: from, isCur: ym === cur };
   }
 
   function renderCalendar(){
@@ -2715,7 +3140,7 @@
     for (var d = 1; d <= days; d++) {
       var iso = ym + '-' + pad(d);
       var v = byDay[iso];
-      var cls = 'cal-cell' + (iso === todayISO() ? ' today' : '') + (iso === state.calSel ? ' on' : '');
+      var cls = 'cal-cell' + (iso === todayISO() ? ' today' : '') + (iso === state.calSel ? ' on' : '') + hmClass(v && v.out);
       html += '<button class="' + cls + '" data-date="' + iso + '">' +
         '<span class="d">' + d + '</span>' +
         (v && v.out ? '<span class="o">' + short(v.out) + '</span>' : (v && v.inc ? '<span class="o">+' + short(v.inc) + '</span>' : '')) +
@@ -2745,7 +3170,7 @@
     var list = sortTx(allTx().filter(function(t){ return t.date === iso2; }));
     var o = 0, inc = 0;
     list.forEach(function(t){ if (t.type === 'in') inc += t.amount; else o += t.amount; });
-    els.calDayTotal.textContent = list.length ? '지출 ' + fmt(o) + ' · 수입 ' + fmt(inc) : '';
+    els.calDayTotal.textContent = list.length ? '지출 ' + mtxt(o) + '원 · 수입 ' + mtxt(inc) + '원' : '';
     els.calDayRows.innerHTML = list.map(rowHTML).join('');
     els.calDayEmpty.hidden = list.length > 0;
 
@@ -2763,6 +3188,85 @@
     els.weekLabel.textContent = md(sun) + '~' + md(sat) + ' 지출';
     els.calWeekOut.textContent = fmt(wo) + '원';
     els.calWeekIn.textContent = fmt(wi) + '원';
+
+    renderReport();
+    maskNow();
+  }
+
+  /* ---------------- 이번 달 소비 성적표 ---------------- */
+  function renderReport(){
+    var card = $('#reportCard');
+    if (!card) return;
+    var ym = state.view;
+    var parts = ym.split('-').map(Number);
+    var isCur = ym === currentYM();
+    var title = $('#reportTitle');
+    if (title) title.textContent = (isCur ? '이번 달' : parts[1] + '월') + ' 소비 성적표';
+
+    var byDay = {};
+    var totals = {}, sum = 0, big = null, count = 0;
+    allTx().forEach(function(t){
+      if (ymOf(t.date) !== ym) return;
+      var d = byDay[t.date] || (byDay[t.date] = { out: 0, inc: 0 });
+      if (t.type === 'in') { d.inc += t.amount; return; }
+      d.out += t.amount;
+      sum += t.amount;
+      count++;
+      var c = catOf(t);
+      totals[c] = (totals[c] || 0) + t.amount;
+      if (!big || t.amount > big.amount) big = t;
+    });
+
+    var noSpend = noSpendInfo(ym, byDay);
+    var span = Math.max(0, noSpend.last - Math.max(1, noSpend.from) + 1);
+    if (noSpend.from < 1) span = 0;
+
+    if (!count) {
+      card.hidden = false;
+      $('#repTopCat').textContent = '–';
+      $('#repTopDay').textContent = '–';
+      $('#repBig').textContent = '–';
+      $('#repNoSpend').textContent = '–';
+      $('#repLine').innerHTML = '<span class="mute">이 달은 아직 적은 내역이 없어요 · 한 줄만 적으면 성적표가 채워져요</span>';
+      return;
+    }
+    card.hidden = false;
+
+    var topCat = '', topVal = -1;
+    Object.keys(totals).forEach(function(c){ if (totals[c] > topVal) { topVal = totals[c]; topCat = c; } });
+    $('#repTopCat').innerHTML = esc(catName(topCat)) + '<small>' + Math.round(topVal / sum * 100) + '%</small>';
+
+    var wd = ['일','월','화','수','목','금','토'];
+    var wSum = [0,0,0,0,0,0,0];
+    Object.keys(byDay).forEach(function(iso){
+      var p = iso.split('-').map(Number);
+      wSum[new Date(p[0], p[1]-1, p[2]).getDay()] += byDay[iso].out;
+    });
+    var bestW = 0;
+    for (var i = 1; i < 7; i++) if (wSum[i] > wSum[bestW]) bestW = i;
+    $('#repTopDay').innerHTML = wd[bestW] + '요일<small>' + fmt(wSum[bestW]) + '원</small>';
+
+    $('#repBig').innerHTML = esc(big.name || '내역') + '<small>-' + fmt(big.amount) + '원</small>';
+    $('#repNoSpend').innerHTML = (span ? Math.round(noSpend.count / span * 100) + '%' : '–') +
+      '<small>' + (span ? noSpend.count + '일 / ' + span + '일' : '기록 없음') + '</small>';
+
+    /* 한 줄 총평 */
+    var avg = span ? Math.round(sum / span) : sum;
+    var budget = getBudget(ym);
+    var rate = span ? noSpend.count / span : 0;
+    var line;
+    if (rate >= 0.34) {
+      line = '무지출 ' + noSpend.count + '일 · <b>알뜰하게 잘 아끼고 있어요!</b>';
+    } else if (budget > 0 && sum > budget) {
+      line = '예산보다 ' + fmt(sum - budget) + '원 더 썼어요 · 다음 달엔 조금만 줄여 봐요';
+    } else if (bestW === 6 || bestW === 0) {
+      line = '주말에 지출이 몰려요 · 하루 평균 ' + fmt(avg) + '원씩 썼어요';
+    } else if (bestW === 5) {
+      line = '금요일에 제일 많이 썼어요 · 하루 평균 ' + fmt(avg) + '원';
+    } else {
+      line = '하루 평균 ' + fmt(avg) + '원씩 썼어요 · ' + wd[bestW] + '요일에 많이 썼어요';
+    }
+    $('#repLine').innerHTML = line;
   }
 
   /* ---------------- render: 지난달 비교 · 월말 예상 · 카테고리 예산 ---------------- */
@@ -2856,10 +3360,412 @@
       return '<button class="cb cat-' + c + '" data-cat-jump="' + c + '">' +
         '<span class="cb-name"><span class="dot"></span><span class="t">' + esc(catName(c)) + '</span></span>' +
         '<span class="cb-bar"><i class="' + cls + '" style="width:' + w.toFixed(1) + '%"></i></span>' +
-        '<span class="cb-amt">' + fmt(spent) + ' / ' + fmt(bud) +
+        '<span class="cb-amt">' + mtxt(spent) + ' / ' + mtxt(bud) +
           '<span class="' + (left < 0 ? 'over' : '') + '">' + sub + '</span></span>' +
       '</button>';
     }).join('');
+    maskNow();
+  }
+
+  /* ---------------- 목표 저축통: 그리기 ---------------- */
+  function goalRowHTML(g, mode){
+    var saved = Number(g.saved) || 0, target = Number(g.target) || 0;
+    var pct = goalPct(g);
+    var done = target > 0 && saved >= target;
+    var left = Math.max(0, target - saved);
+    var sub = done ? '🎉 달성! 목표를 채웠어요'
+      : (target > 0 ? '남은 ' + fmt(left) + '원' : '목표 금액을 정해 주세요');
+    var tail = mode === 'home'
+      ? (done ? '<span class="goal-done-tag">🎉 달성</span>' : '<button class="goal-add" data-goal-put="' + esc(g.id) + '">+ 돈 넣기</button>')
+      : '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+    return '<div class="goal-row" data-goal-edit="' + esc(g.id) + '" style="--gc:' + esc(g.color || '#12945F') + '">' +
+      '<span class="goal-em">' + esc(g.emoji || '🏆') + '</span>' +
+      '<span class="goal-main">' +
+        '<span class="goal-top"><span class="goal-nm">' + esc(g.name) + '</span>' +
+          '<span class="goal-pct' + (done ? ' done' : '') + '">' + pct + '%</span></span>' +
+        '<span class="goal-bar"><i class="' + (done ? 'done' : '') + '" style="width:' + Math.min(100, Math.max(saved > 0 ? 3 : 0, pct)).toFixed(1) + '%"></i></span>' +
+        '<span class="goal-sub' + (done ? ' done' : '') + '"><b>' + fmt(saved) + '원</b> / ' + (target ? fmt(target) + '원' : '목표 미정') + ' · ' + sub + '</span>' +
+      '</span>' + tail +
+    '</div>';
+  }
+
+  function renderGoals(){
+    var list = allGoals();
+    var home = $('#goalListHome');
+    if (home) {
+      home.innerHTML = list.map(function(g){ return goalRowHTML(g, 'home'); }).join('');
+      var eh = $('#goalEmptyHome');
+      if (eh) eh.hidden = list.length > 0;
+    }
+    var box = $('#goalList');
+    if (box) {
+      box.innerHTML = list.map(function(g){ return goalRowHTML(g, 'sheet'); }).join('');
+      var e2 = $('#goalEmpty');
+      if (e2) e2.hidden = list.length > 0;
+    }
+    var mg = $('#menuGoals');
+    if (mg) mg.textContent = list.length + '개';
+    var ma = $('#menuAlias');
+    if (ma) ma.textContent = allAliases().length + '개';
+  }
+
+  function renderGoalForm(){
+    var em = $('#goalEmojis');
+    if (em) em.innerHTML = GOAL_EMOJIS.map(function(e){
+      return '<button type="button" class="em-pick' + (e === state.goalEmoji ? ' on' : '') + '" data-goal-em="' + e + '">' + e + '</button>';
+    }).join('');
+    var sw = $('#goalSwatches');
+    if (sw) sw.innerHTML = ACCT_COLORS.map(function(col, i){
+      var on = col.toLowerCase() === String(state.goalColor || '').toLowerCase();
+      return '<button type="button" class="sw' + (on ? ' on' : '') + '" data-goal-color="' + col + '" style="--ac:' + col + '" aria-label="' + (ACCT_COLOR_NAMES[i] || '색상') + '"></button>';
+    }).join('');
+  }
+
+  function openGoalForm(id){
+    var g = id ? goalById(id) : null;
+    state.goalEditingId = g ? g.id : null;
+    state.goalEmoji = g ? (g.emoji || '🏆') : '🏆';
+    state.goalColor = g ? (g.color || '#12945F') : '#12945F';
+    $('#goalSheetTitle').textContent = g ? '목표 수정' : '새 목표';
+    $('#goalName').value = g ? g.name : '';
+    $('#goalTarget').value = g && g.target ? fmt(g.target) : '';
+    $('#goalSaved').value = g && g.saved ? fmt(g.saved) : '';
+    $('#goalError').hidden = true;
+    var del = $('#goalDelete');
+    del.hidden = !g;
+    del.dataset.armed = '';
+    del.classList.remove('armed');
+    del.textContent = '삭제';
+    renderGoalForm();
+    openSheet('goal');
+  }
+
+  function showGoalError(msg){
+    var el = $('#goalError');
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || '';
+  }
+
+  function saveGoalForm(){
+    showGoalError('');
+    var name = String($('#goalName').value || '').trim().replace(/\s+/g, ' ');
+    if (!name) {
+      showGoalError('무엇을 모을지 적어 주세요 (예: 아이패드)');
+      try { $('#goalName').focus(); } catch (e) {}
+      return;
+    }
+    var target = parseMoney($('#goalTarget').value);
+    if (!(target > 0)) {
+      showGoalError('목표 금액을 적어 주세요 (예: 80만)');
+      try { $('#goalTarget').focus(); } catch (e) {}
+      return;
+    }
+    var saved = parseMoney($('#goalSaved').value);
+    if (!isFinite(saved) || saved < 0) saved = 0;
+    var old = state.goalEditingId ? goalById(state.goalEditingId) : null;
+    snapshot(old ? '목표 수정' : '목표 추가');
+    storeGoal({
+      id: old ? old.id : uid(),
+      name: name,
+      target: Math.round(target),
+      saved: Math.round(saved),
+      emoji: state.goalEmoji || '🏆',
+      color: state.goalColor || '#12945F',
+      created: (old && old.created) || Date.now()
+    });
+    closeSheet();
+    render();
+    toast(old ? '목표를 고쳤어요' : '목표를 만들었어요 · 돈 모을 때마다 채워 보세요');
+  }
+
+  function deleteGoalForm(){
+    var b = $('#goalDelete');
+    if (b.dataset.armed !== '1') {
+      b.dataset.armed = '1';
+      b.classList.add('armed');
+      b.textContent = '정말 삭제?';
+      return;
+    }
+    if (!state.goalEditingId) return;
+    snapshot('목표 삭제');
+    removeGoal(state.goalEditingId);
+    closeSheet();
+    render();
+    toast('목표를 지웠어요');
+  }
+
+  function openGoalAdd(id){
+    var g = goalById(id);
+    if (!g) return;
+    state.goalAddId = g.id;
+    $('#goalAddTitle').textContent = g.emoji + ' ' + g.name + '에 돈 넣기';
+    $('#goalAddDesc').textContent = '목표 ' + fmt(g.target) + '원 중 ' + fmt(g.saved || 0) + '원을 모았어요.';
+    $('#goalAddAmount').value = '';
+    $('#goalAddNote').textContent = '넣은 돈은 목표 저축통에만 쌓이고, 자산 잔액은 바뀌지 않아요.';
+    openSheet('goaladd');
+  }
+
+  function saveGoalAdd(){
+    var g = goalById(state.goalAddId);
+    if (!g) { closeSheet(); return; }
+    var amt = parseMoney($('#goalAddAmount').value);
+    if (!(amt > 0)) { toast('넣을 금액을 적어 주세요'); return; }
+    snapshot('목표에 돈 넣기');
+    var saved = (Number(g.saved) || 0) + Math.round(amt);
+    g.saved = saved;
+    storeGoal(g);
+    closeSheet();
+    render();
+    var done = g.target > 0 && saved >= g.target;
+    toast(done ? '🎉 목표 달성! ' + g.name + ' ' + fmt(saved) + '원 모았어요'
+      : g.name + '에 ' + fmt(Math.round(amt)) + '원 넣었어요 · ' + goalPct(g) + '%');
+  }
+
+  /* ---------------- 나만의 단축어 ---------------- */
+  function renderAliasList(){
+    var box = $('#aliasList');
+    if (!box) return;
+    var list = allAliases();
+    box.innerHTML = list.map(function(a){
+      return '<div class="alias-row">' +
+        '<span class="alias-key">' + esc(a.key) + '</span>' +
+        '<span class="alias-arr">→</span>' +
+        '<span class="alias-text">' + esc(a.text) + '</span>' +
+        '<button class="alias-x" data-alias-del="' + esc(a.id) + '" aria-label="삭제">✕</button>' +
+      '</div>';
+    }).join('');
+    var empty = $('#aliasEmpty');
+    if (empty) empty.hidden = list.length > 0;
+    var ma = $('#menuAlias');
+    if (ma) ma.textContent = list.length + '개';
+  }
+
+  function showAliasError(msg){
+    var el = $('#aliasError');
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || '';
+  }
+
+  function addAlias(){
+    showAliasError('');
+    var key = String($('#aliasKey').value || '').trim().replace(/\s+/g, ' ');
+    var text = String($('#aliasText').value || '').trim().replace(/\s+/g, ' ');
+    if (!key) {
+      showAliasError('줄임말을 적어 주세요 (예: 학식)');
+      try { $('#aliasKey').focus(); } catch (e) {}
+      return;
+    }
+    if (key.length > 12) {
+      showAliasError('줄임말은 12자 안으로 짧게 적어 주세요');
+      return;
+    }
+    if (!text) {
+      showAliasError('펼칠 한 줄을 적어 주세요 (예: 학식 4500 식비)');
+      try { $('#aliasText').focus(); } catch (e) {}
+      return;
+    }
+    if (!parseEntries(splitPeople(text).text).length) {
+      showAliasError('금액이 들어가게 적어 주세요 (예: 학식 4500 식비)');
+      try { $('#aliasText').focus(); } catch (e) {}
+      return;
+    }
+    var list = allAliases();
+    var same = null;
+    list.forEach(function(a){ if (aliasKeyOf(a.key) === aliasKeyOf(key)) same = a; });
+    snapshot(same ? '단축어 수정' : '단축어 추가');
+    storeAlias({
+      id: same ? same.id : uid(),
+      key: key,
+      text: text,
+      created: (same && same.created) || Date.now()
+    });
+    $('#aliasKey').value = '';
+    $('#aliasText').value = '';
+    renderAliasList();
+    renderPreview();
+    toast(same ? '단축어를 바꿨어요' : '⚡ ' + key + ' → ' + text);
+  }
+
+  function deleteAlias(id){
+    var a = null;
+    allAliases().forEach(function(x){ if (x.id === id) a = x; });
+    if (!a) return;
+    snapshot('단축어 삭제');
+    removeAlias(id);
+    renderAliasList();
+    renderPreview();
+    toast('단축어를 지웠어요');
+  }
+
+  /* ---------------- ✨ 맞춤 예산 추천기 ---------------- */
+  var WIZ_PROFILES = {
+    student: { label: '🎒 10대 학생', ratios: { food: 0.35, fun: 0.25, shop: 0.15, transport: 0.10, life: 0.10 } },
+    college: { label: '🎓 대학생', ratios: { food: 0.32, fun: 0.22, shop: 0.14, transport: 0.12, life: 0.15 } },
+    worker: { label: '💼 직장인', ratios: { food: 0.28, fun: 0.16, shop: 0.14, transport: 0.13, life: 0.24 } }
+  };
+  var WIZ_STYLES = {
+    saver: { label: '🐢 알뜰형', rate: 0.5 },
+    balanced: { label: '⚖️ 균형형', rate: 0.3 },
+    free: { label: '😎 여유형', rate: 0.15 }
+  };
+  var wizProfileTouched = false;
+
+  function renderWizInputs(){
+    var box = $('#wizProfiles');
+    if (box) box.innerHTML = Object.keys(WIZ_PROFILES).map(function(k){
+      return '<button type="button" class="chip' + (state.wizProfile === k ? ' on' : '') + '" data-wiz-profile="' + k + '">' + WIZ_PROFILES[k].label + '</button>';
+    }).join('');
+    var seg = $('#wizStyles');
+    if (seg) seg.innerHTML = Object.keys(WIZ_STYLES).map(function(k){
+      var rate = Math.round(WIZ_STYLES[k].rate * 100);
+      return '<button type="button" class="' + (state.wizStyle === k ? 'on' : '') + '" data-wiz-style="' + k + '">' + WIZ_STYLES[k].label + ' ' + rate + '%</button>';
+    }).join('');
+  }
+
+  function recurringSum(ym){
+    var s = 0;
+    allRecur().forEach(function(r){ if (r && r.type !== 'in') s += Number(r.amount) || 0; });
+    return s;
+  }
+
+  function openWiz(){
+    state.wizPlan = null;
+    wizProfileTouched = false;
+    var fixed = recurringSum(state.view);
+    $('#wizFixed').value = fixed > 0 ? fmt(fixed) : '';
+    $('#wizFixedNote').textContent = fixed > 0
+      ? '매달 고정 내역 ' + fmt(fixed) + '원을 채워 뒀어요 · 다르면 고쳐 주세요'
+      : '매달 꼭 나가는 돈이 없으면 비워 두세요';
+    var inc = $('#wizIncome');
+    if (inc && !inc.value) inc.value = '';
+    $('#wizError').hidden = true;
+    $('#wizResult').hidden = true;
+    renderWizInputs();
+    openSheet('budgetwiz');
+  }
+
+  function calcWiz(){
+    var err = $('#wizError');
+    err.hidden = true;
+    var income = parseMoney($('#wizIncome').value);
+    var fixed = parseMoney($('#wizFixed').value);
+    if (!isFinite(fixed) || fixed < 0) fixed = 0;
+    var age = parseInt(String($('#wizAge').value || '').replace(/[^\d]/g, ''), 10) || 0;
+    if (age && !wizProfileTouched) {
+      state.wizProfile = age <= 19 ? 'student' : (age <= 24 ? 'college' : 'worker');
+      renderWizInputs();
+    }
+    if (!(income > 0)) {
+      err.hidden = false;
+      err.textContent = '이번 달 수입을 적어 주세요 · 알바비와 용돈을 합쳐서 (예: 50만)';
+      try { $('#wizIncome').focus(); } catch (e) {}
+      return;
+    }
+    var st = WIZ_STYLES[state.wizStyle] || WIZ_STYLES.balanced;
+    var pr = WIZ_PROFILES[state.wizProfile] || WIZ_PROFILES.student;
+    var saveAmt = Math.round(income * st.rate / 1000) * 1000;
+    var avail = Math.round((income - fixed - saveAmt) / 1000) * 1000;
+    if (avail < 1000) {
+      err.hidden = false;
+      err.textContent = '고정 지출과 저축을 빼면 남는 돈이 없어요 · 저축 성향을 낮추거나 수입을 다시 확인해 주세요';
+      return;
+    }
+    var cats = {};
+    var used = 0;
+    ['food', 'fun', 'shop', 'transport', 'life'].forEach(function(c){
+      var v = Math.max(1000, Math.round(avail * pr.ratios[c] / 1000) * 1000);
+      cats[c] = v;
+      used += v;
+    });
+    if (used > avail) {
+      /* 천 원 단위로 올리다 넘치면 식비에서 깎는다 */
+      cats.food = Math.max(1000, cats.food - (used - avail));
+      used = 0;
+      Object.keys(cats).forEach(function(c){ used += cats[c]; });
+    }
+    cats.etc = Math.max(0, avail - used);
+
+    state.wizPlan = { budget: avail, cats: cats, save: saveAmt, income: income, fixed: fixed, profile: state.wizProfile, style: state.wizStyle };
+
+    $('#wizBudget').textContent = fmt(avail) + '원';
+    $('#wizSave').textContent = fmt(saveAmt) + '원';
+    $('#wizFree').textContent = fmt(income - fixed) + '원';
+
+    var order = ['food', 'fun', 'shop', 'transport', 'life', 'etc'];
+    $('#wizCats').innerHTML = order.map(function(c){
+      var pct = avail ? Math.round(cats[c] / avail * 100) : 0;
+      return '<div class="bud-row cat-' + c + '">' +
+        '<span class="dot"></span><span class="nm">' + esc(catName(c)) + '</span>' +
+        '<span class="sp">' + pct + '%</span>' +
+        '<span class="cb-amt">' + fmt(cats[c]) + '원</span>' +
+      '</div>';
+    }).join('');
+
+    var days = monthDays(currentYM());
+    var daily = Math.round(avail / days / 100) * 100;
+    var who = age ? age + '살 ' : '';
+    $('#wizComment').innerHTML = '이번 달은 하루 평균 <b>' + fmt(daily) + '원</b>씩 쓰고, 목표 <b>' + fmt(saveAmt) + '원</b>을 모을 수 있어요!' +
+      (who ? ' <span style="opacity:.75">(' + who + WIZ_PROFILES[state.wizProfile].label.replace(/^\S+\s/, '') + ' 기준)</span>' : '');
+
+    $('#wizResult').hidden = false;
+    maskNow();
+  }
+
+  function applyWiz(){
+    var p = state.wizPlan;
+    if (!p) { toast('먼저 추천을 계산해 주세요'); return; }
+    snapshot('추천 예산 적용');
+    setBudget(state.view, p.budget);
+    ['food', 'fun', 'shop', 'transport', 'life', 'etc'].forEach(function(c){
+      if (CATS[c] && !isIncomeCat(c)) setCatBudget(state.view, c, p.cats[c] || 0);
+    });
+    closeSheet();
+    render();
+    toast('추천 예산을 넣었어요 · ' + fmt(p.budget) + '원');
+  }
+
+  /* ---------------- 금액 숨기기 (👁️) ---------------- */
+  var MASK_INLINE = /\d[\d,]*(?:\.\d+)?(?=\s*(?:원|만|천|억))/g;
+  var MASK_WHOLE = /^\s*([+\-−]?)\s*\d[\d,]*(?:\.\d+)?\s*$/;
+  function maskNode(root){
+    if (!root || !document.createTreeWalker) return;
+    var nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = w.nextNode())) nodes.push(n);
+    nodes.forEach(function(t){
+      var v = t.nodeValue;
+      if (!v || !/\d/.test(v)) return;
+      var nv = v.replace(MASK_INLINE, '•••');
+      if (nv === v) {
+        var m = MASK_WHOLE.exec(v);
+        if (m) {
+          var nx = t.nextSibling;
+          var after = nx ? (nx.nodeValue || nx.textContent || '') : '';
+          if (/^\s*원/.test(after)) nv = v.replace(/\d[\d,]*(?:\.\d+)?/, '•••');
+        }
+      }
+      if (nv !== v) t.nodeValue = nv;
+    });
+  }
+  function maskNow(root){
+    if (!state.hideAmt) return;
+    maskNode(root || document.body);
+  }
+  function renderHideBtn(){
+    var b = $('#hideBtn');
+    if (!b) return;
+    b.classList.toggle('on', !!state.hideAmt);
+    b.setAttribute('aria-pressed', state.hideAmt ? 'true' : 'false');
+    b.setAttribute('aria-label', state.hideAmt ? '금액 보이기' : '금액 숨기기');
+    b.title = state.hideAmt ? '금액 보이기' : '금액 가리기';
+  }
+  function setHide(on){
+    state.hideAmt = !!on;
+    try { if (state.hideAmt) lsSet('meta.hideAmt', '1'); else lsSet('meta.hideAmt', ''); } catch (e) {}
+    renderHideBtn();
+    render();
   }
 
   /* ---------------- render: fixed view ---------------- */
@@ -2886,6 +3792,7 @@
       els.fixedBar.className = '';
       els.fixedBudgetSub.textContent = m + '월 예산을 정하면 남은 금액을 알려드려요';
     }
+    maskNow();
   }
 
   /* ---------------- render: accounts ---------------- */
@@ -2937,6 +3844,7 @@
     $('#menuAcct').textContent = list.length + '개';
 
     renderReadyCard();
+    maskNow();
   }
 
   function renderAcctPill(){
@@ -3013,6 +3921,7 @@
     settled.innerHTML = settled.hidden ? '' : done.map(loanRowHTML).join('');
 
     $('#menuLoan').textContent = (open.length ? open.length + '건' : '0건');
+    maskNow();
   }
 
   /* ---------------- loans UI ---------------- */
@@ -3262,17 +4171,71 @@
     return '<span class="pv-chip cat cat-' + c + '"><span class="dot"></span>' + catName(c) + '</span>';
   }
 
+  /* "3명" · "4인" 같은 인원수를 떼어 낸다 (더치페이) */
+  function splitPeople(text){
+    var s = String(text || '');
+    var re = /(^|\s)(\d{1,2})\s*(명|인)(?=$|\s|[,.!?~)]|이서|끼리|으로|이랑|모두)/;
+    var m = re.exec(s);
+    if (!m) return { text: s, people: 0 };
+    var people = parseInt(m[2], 10) || 0;
+    var cut = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+    return { text: cut, people: people };
+  }
+
+  /* 맨 끝에 붙은 분류 이름(“치킨 24000 식비”, “학식 4500 식비”)을 분류로 받아 준다 */
+  function catWordAt(text){
+    var t = String(text || '').trim();
+    var m = /(^|\s)(\S+)$/.exec(t);
+    if (!m) return null;
+    var word = m[2];
+    var found = null;
+    allCats().forEach(function(c){ if (catName(c) === word) found = c; });
+    if (!found) return null;
+    var rest = t.slice(0, t.length - word.length).trim();
+    if (!rest) return null;
+    return { cat: found, text: rest };
+  }
+
   function entryParse(){
-    var text = (els.input.value || '').trim();
+    var rawText = (els.input.value || '').trim();
+    var ex = expandAlias(rawText);
+    var sp = splitPeople(ex.text);
+    var text = sp.text;
+    var catHint = null;
+    var cw = catWordAt(text);
+    if (cw) { text = cw.text; catHint = cw.cat; }
     var m = matchAcct(text);
     var clean = text;
     if (m) clean = (text.slice(0, m.index) + ' ' + text.slice(m.index + m.len)).replace(/\s+/g, ' ').trim();
+    var entries = parseEntries(clean);
+
+    if (catHint && entries.length === 1) {
+      var inc = isIncomeCat(catHint);
+      entries[0].type = inc ? 'in' : 'out';
+      entries[0].cat = normalizeCat(entries[0].type, catHint);
+    }
+
+    /* 내가 먼저 전액 결제하고 나누는 경우: 내 몫만 지출, 나머지는 받을 돈으로 */
+    var dutch = null;
+    if (sp.people >= 2 && entries.length === 1 && entries[0].type === 'out' && entries[0].amount >= sp.people) {
+      var total = entries[0].amount;
+      var per = Math.round(total / sp.people);
+      if (per >= 1000) per = Math.round(per / 100) * 100;
+      per = Math.max(1, Math.min(total - 1, per));
+      var rest = total - per;
+      if (rest > 0) dutch = { people: sp.people, total: total, per: per, rest: rest, friends: sp.people - 1 };
+    }
+
     return {
-      text: text,
+      text: rawText,
+      alias: ex.alias,
+      expanded: ex.alias ? ex.text : '',
+      people: sp.people,
+      dutch: dutch,
       clean: clean,
       matched: !!m,
       acct: m ? m.acct : entryAcct(),
-      entries: parseEntries(clean)
+      entries: entries
     };
   }
 
@@ -3281,6 +4244,7 @@
     if (text !== state.entryText) { state.entryText = text; state.override = null; }
     els.dateBtn.classList.toggle('on', state.entryDate !== todayISO());
     renderAcctPill();
+    if (els.dutchLine) { els.dutchLine.hidden = true; els.dutchLine.innerHTML = ''; }
 
     if (!text) {
       state.entries = [];
@@ -3306,17 +4270,27 @@
     els.submitBtn.disabled = false;
     els.preview.className = 'pv';
 
+    var badge = ctx.alias ? '<span class="pv-badge">⚡ ' + esc(ctx.alias.key) + '</span><span class="sep">·</span>' : '';
+
     if (entries.length === 1) {
       var p = applyOverride(entries[0]);
       var c = catOf(p);
-      els.preview.innerHTML =
-        '<span class="spark">✦</span><span class="lab">자동 분류:</span>' +
+      els.preview.innerHTML = badge +
+        '<span class="spark">✦</span><span class="lab">' + (ctx.alias ? '단축어 적용 →' : '자동 분류:') + '</span>' +
         '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + catName(c) + '</button>' +
         '<span class="sep">·</span>' +
         '<span class="pv-chip name">' + esc(p.name) + '</span>' +
         '<span class="sep">·</span>' +
-        '<button class="pv-chip amt' + (p.type === 'in' ? ' in' : '') + '" data-pvtype="1">' + (p.type === 'in' ? '+' : '-') + fmt(p.amount) + '원</button>';
+        '<button class="pv-chip amt' + (p.type === 'in' ? ' in' : '') + '" data-pvtype="1">' + (p.type === 'in' ? '+' : '-') + fmt((ctx.dutch && p.type === 'out') ? ctx.dutch.per : p.amount) + '원</button>';
       els.submitBtn.textContent = '기록하기';
+
+      if (ctx.dutch && p.type === 'out') {
+        var dd = ctx.dutch;
+        els.dutchLine.hidden = false;
+        els.dutchLine.innerHTML = '<span>🍕</span><span>' + dd.people + '명 더치페이 · 1인 ' + fmt(dd.per) +
+          '원 · 받을 돈 <b>' + fmt(dd.rest) + '원</b> 자동 등록</span>';
+      }
+      maskNow(els.preview.parentElement);
       return;
     }
 
@@ -3325,10 +4299,11 @@
       return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' +
         esc(e.name) + ' ' + (e.type === 'in' ? '+' : '-') + chipFmt(e.amount) + '</button>';
     }).join('<span class="sep">·</span>');
-    els.preview.innerHTML =
+    els.preview.innerHTML = badge +
       '<span class="spark">✦</span><span class="lab">' + entries.length + '건 감지:</span>' + shown +
       (entries.length > 2 ? '<span class="sep">·</span><span class="pv-chip name">+' + (entries.length - 2) + '</span>' : '');
     els.submitBtn.textContent = '모두 기록';
+    maskNow(els.preview.parentElement);
   }
 
   function renderTab(){
@@ -3359,12 +4334,15 @@
     renderCompare();
     renderCatBudget();
     renderFixed();
+    renderGoals();
     renderPreview();
     renderTab();
     renderSync();
+    renderHideBtn();
     els.dateText.textContent = dayLabel(state.entryDate);
     $('#qiMeta').hidden = state.entryDate === todayISO();
     state.lastAdded = null;
+    maskNow();
   }
 
   function setView(ym){
@@ -3380,6 +4358,7 @@
     if (tab === 'analysis') renderCalendar();
     if (tab === 'list') renderList();
     if (tab === 'fixed') { renderAccounts(); renderLoans(); renderFixed(); }
+    maskNow();
   }
 
   /* ---------------- sheets ---------------- */
@@ -3472,6 +4451,7 @@
     var el = els.toast;
     var undoable = toastUndo && undoStack.length > 0;
     toastUndo = false;
+    if (state.hideAmt) msg = String(msg).replace(/\d[\d,]*(?=\s*원)/g, '•••');
     el.innerHTML = esc(msg) + (undoable ? '<button type="button" class="toast-undo" data-undo>↩ 되돌리기</button>' : '');
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
@@ -4221,12 +5201,16 @@
     var entries = ctx.entries;
     if (!entries.length) { toast('금액을 찾지 못했어요'); return; }
     var toSave = entries.length > 1 ? entries : [applyOverride(entries[0])];
-    var res = plansFor(toSave, ctx.matched ? ctx.acct : null);
+    var dutch = (ctx.dutch && toSave.length === 1 && toSave[0].type !== 'in') ? ctx.dutch : null;
+    if (dutch) toSave[0].amount = dutch.per; /* 지출에는 내 몫만 */
+    /* 더치페이는 내 통장에서 전액이 나가므로, 자산은 전체 금액 기준으로 고른다 */
+    var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out' }] : toSave;
+    var res = plansFor(planEntries, ctx.matched ? ctx.acct : null);
     snapshot('기록');
     var firstId = null;
     var base = Date.now();
     res.plans.forEach(function(plan, i){
-      var p = plan.p;
+      var p = toSave[i] || toSave[0];
       var tx = {
         id: uid(), name: p.name, amount: p.amount, type: p.type,
         cat: normalizeCat(p.type, p.cat),
@@ -4236,6 +5220,21 @@
       saveTx(tx);
       if (!firstId) firstId = tx.id;
     });
+    /* 받을 돈(빌려준 돈)으로 자동 등록 → 나중에 '받았어요'로 정산 */
+    if (dutch) {
+      var acc = res.plans[0] ? res.plans[0].acct : null;
+      storeLoan({
+        id: uid(),
+        dir: 'lend',
+        name: toSave[0].name + ' 더치페이',
+        amount: dutch.rest,
+        memo: dutch.people + '명 중 ' + dutch.friends + '명 · 1인 ' + fmt(dutch.per) + '원',
+        date: state.entryDate,
+        accountId: acc ? acc.id : '',
+        settled: false,
+        created: base + 90
+      });
+    }
 
     state.lastAdded = firstId;
     state.view = ymOf(state.entryDate);
@@ -4243,7 +5242,12 @@
     els.input.value = '';
     render();
 
-    if (res.plans.length === 1) {
+    if (dutch) {
+      var dp = toSave[0], dacc = res.plans[0] ? res.plans[0].acct : null;
+      var dmsg = dp.name + ' -' + fmt(dutch.per) + '원 · 받을 돈 ' + fmt(dutch.rest) + '원 등록';
+      if (dacc) dmsg += ' · ' + dacc.name + '에서 ' + fmt(dutch.total) + '원 나감';
+      toast(dmsg);
+    } else if (res.plans.length === 1) {
       var t = res.plans[0].p, used = res.plans[0].acct;
       var msg = t.name + ' ' + (t.type === 'in' ? '+' : '-') + fmt(t.amount) + '원';
       if (used) {
@@ -4395,10 +5399,120 @@
       else if (m === 'fixed') { setTimeout(function(){ renderRecur(); openSheet('recur'); }, 140); }
       else if (m === 'fav') { setTimeout(function(){ renderFavs(); openSheet('favlist'); }, 140); }
       else if (m === 'catmgr') { setTimeout(function(){ openCatMgr(null); }, 140); }
+      else if (m === 'goal') { setTimeout(function(){ renderGoals(); openSheet('goals'); }, 140); }
+      else if (m === 'alias') { setTimeout(function(){ renderAliasList(); openSheet('alias'); }, 140); }
       else if (m === 'date') { $('#entryDate').value = state.entryDate; setTimeout(function(){ openSheet('date'); }, 120); }
       else if (m === 'month') { setTimeout(openMonth, 120); }
     });
   });
+
+  /* 👁️ 금액 숨기기 (눈알) */
+  var hideBtnEl = $('#hideBtn');
+  if (hideBtnEl) hideBtnEl.addEventListener('click', function(){ setHide(!state.hideAmt); });
+
+  /* 🏆 목표 저축통 */
+  function goalTap(e){
+    var put = e.target.closest('[data-goal-put]');
+    if (put) { openGoalAdd(put.getAttribute('data-goal-put')); return; }
+    var row = e.target.closest('[data-goal-edit]');
+    if (row) openGoalForm(row.getAttribute('data-goal-edit'));
+  }
+  var goalHomeEl = $('#goalListHome');
+  if (goalHomeEl) goalHomeEl.addEventListener('click', goalTap);
+  var goalSheetListEl = $('#goalList');
+  if (goalSheetListEl) goalSheetListEl.addEventListener('click', goalTap);
+  var goalOpenAllEl = $('#goalOpenAll');
+  if (goalOpenAllEl) goalOpenAllEl.addEventListener('click', function(){ renderGoals(); openSheet('goals'); });
+  var goalNewEl = $('#goalNew');
+  if (goalNewEl) goalNewEl.addEventListener('click', function(){ openGoalForm(null); });
+  var goalAddHomeEl = $('#goalAddHome');
+  if (goalAddHomeEl) goalAddHomeEl.addEventListener('click', function(){ openGoalForm(null); });
+  $('#goalSave').addEventListener('click', saveGoalForm);
+  $('#goalDelete').addEventListener('click', deleteGoalForm);
+  $$('[data-goal-target]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var inp = $('#goalTarget');
+      var add = b.getAttribute('data-goal-target');
+      if (add === 'clear') { inp.value = ''; return; }
+      inp.value = fmt(parseMoney(inp.value) + parseInt(add, 10));
+    });
+  });
+  $('#goalEmojis').addEventListener('click', function(e){
+    var b = e.target.closest('[data-goal-em]');
+    if (!b) return;
+    state.goalEmoji = b.getAttribute('data-goal-em');
+    renderGoalForm();
+  });
+  $('#goalSwatches').addEventListener('click', function(e){
+    var b = e.target.closest('[data-goal-color]');
+    if (!b) return;
+    state.goalColor = b.getAttribute('data-goal-color');
+    renderGoalForm();
+  });
+  $$('[data-goal-add]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var inp = $('#goalAddAmount');
+      var add = b.getAttribute('data-goal-add');
+      if (add === 'clear') { inp.value = ''; return; }
+      inp.value = fmt(parseMoney(inp.value) + parseInt(add, 10));
+    });
+  });
+  $('#goalAddSave').addEventListener('click', saveGoalAdd);
+  ['#goalTarget', '#goalSaved', '#goalAddAmount'].forEach(function(sel){
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', function(){ formatMoneyInput(this); });
+    el.addEventListener('blur', function(){ normalizeMoneyInput(this); });
+  });
+
+  /* ⚡ 나만의 단축어 */
+  $('#aliasAdd').addEventListener('click', addAlias);
+  $('#aliasList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-alias-del]');
+    if (!b) return;
+    deleteAlias(b.getAttribute('data-alias-del'));
+  });
+  $('#aliasKey').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); $('#aliasText').focus(); }
+  });
+  $('#aliasText').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); addAlias(); }
+  });
+
+  /* ✨ 맞춤 예산 추천기 */
+  var budgetWizBtnEl = $('#budgetWizBtn');
+  if (budgetWizBtnEl) budgetWizBtnEl.addEventListener('click', function(){ closeSheet(); setTimeout(openWiz, 160); });
+  var wizLinkEl = $('#wizLink');
+  if (wizLinkEl) wizLinkEl.addEventListener('click', openWiz);
+  $('#wizProfiles').addEventListener('click', function(e){
+    var b = e.target.closest('[data-wiz-profile]');
+    if (!b) return;
+    state.wizProfile = b.getAttribute('data-wiz-profile');
+    wizProfileTouched = true;
+    renderWizInputs();
+  });
+  $('#wizStyles').addEventListener('click', function(e){
+    var b = e.target.closest('[data-wiz-style]');
+    if (!b) return;
+    state.wizStyle = b.getAttribute('data-wiz-style');
+    renderWizInputs();
+  });
+  $$('[data-wiz-income]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var inp = $('#wizIncome');
+      var add = b.getAttribute('data-wiz-income');
+      if (add === 'clear') { inp.value = ''; return; }
+      inp.value = fmt(parseMoney(inp.value) + parseInt(add, 10));
+    });
+  });
+  ['#wizIncome', '#wizFixed'].forEach(function(sel){
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', function(){ formatMoneyInput(this); });
+    el.addEventListener('blur', function(){ normalizeMoneyInput(this); });
+  });
+  $('#wizCalc').addEventListener('click', calcWiz);
+  $('#wizApply').addEventListener('click', applyWiz);
 
   /* ☰ 메뉴 맨 아래 · 홈의 연결 안내 줄 → 전용 링크/열쇠 붙여넣기 */
   $('#menuVaultBtn').addEventListener('click', function(){
@@ -4962,7 +6076,7 @@
   var KEY_VAULT = 'meta.vaultKey';
   var KEY_PUSHED = 'meta.pushedAt';
   var VAULT_RE = /^[A-Za-z0-9_-]{12,80}$/;
-  var DATA_PREFIX = ['tx:', 'acct:', 'trf:', 'fav:', 'recur:', 'budget:', 'loan:', 'cats:', 'catbud:', 'learn:'];
+  var DATA_PREFIX = ['tx:', 'acct:', 'trf:', 'fav:', 'recur:', 'budget:', 'loan:', 'cats:', 'catbud:', 'learn:', 'goal:', 'alias:'];
 
   var sync = { ready: false, saving: false, error: '', at: 0, dirty: false, applying: false, timer: 0, tries: 0, pullTimer: 0, merge: false };
 
@@ -5323,7 +6437,13 @@
   state.view = currentYM();
   state.entryDate = todayISO();
   state.calSel = todayISO();
+  /* 금액 숨기기 상태 복원 · 가계부를 시작한 날 기록 (그 전 날은 무지출로 세지 않는다) */
+  try {
+    state.hideAmt = lsGet('meta.hideAmt') === '1';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lsGet('meta.startedAt') || '')) lsSet('meta.startedAt', todayISO());
+  } catch (e) {}
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+  renderHideBtn();
   render();
   initSync();
 })();
