@@ -5372,16 +5372,33 @@
     b.addEventListener('click', function(){
       var t = b.getAttribute('data-tab');
       if (t === 'add') {
+        /* 아이폰 사파리·PWA는 click 처리 흐름(setTimeout 밖)에서 곧바로 focus()를 불러야
+           가상 키보드가 바로 올라온다. goTab('home')이 홈 화면을 같은 틱에서 보이게
+           (.view[hidden] 해제) 하므로 그 바로 다음 줄에서 동기적으로 포커스한다. */
         goTab('home');
-        setTimeout(function(){
-          els.input.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          els.input.focus();
-        }, 60);
+        focusQuickInput();
         return;
       }
       goTab(t);
     });
   });
+
+  /* + 입력: 홈 빠른 입력칸에 커서를 넣고 키보드를 바로 연다 */
+  function focusQuickInput(){
+    var el = els.input;
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    try {
+      var r = el.getBoundingClientRect();
+      var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+      /* 키보드에 가릴 자리면 지금 위치로 끌어 올린다 (smooth는 키보드 애니메이션과 겹쳐 흔들린다) */
+      if (r.top < 4 || r.bottom > vh * 0.62) el.scrollIntoView({ block: 'center' });
+    } catch (e3) {}
+    if (document.activeElement !== el) {
+      /* 브라우저가 첫 포커스를 무시했을 때만 한 번 더 시도 */
+      setTimeout(function(){ try { el.focus({ preventScroll: true }); } catch (e4) {} }, 0);
+    }
+  }
 
   $('#menuBtn').addEventListener('click', function(){ renderFixed(); openSheet('menu'); });
   $('#undoBtn').addEventListener('click', undoLast);
