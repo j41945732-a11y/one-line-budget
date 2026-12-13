@@ -163,6 +163,9 @@
   .sum-amt{margin-top:1px;font-size:clamp(26px,8.5vw,34px);font-weight:800;letter-spacing:-1.1px;line-height:1.18;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sum-amt .won{font-size:.53em;font-weight:700;letter-spacing:-.4px;margin-left:1px}
   .sum-amt.in{color:var(--blue)}
+  .sum-amt.neg,.sum-amt.in.neg{color:var(--danger)}
+  /* 왼쪽 카드: 내 통장·현금 (바로 쓸 돈) */
+  .sum-label .sub{margin-left:4px;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px}
   .sum-amt.small{font-size:clamp(19px,5.9vw,23px);letter-spacing:-.9px}
   .sum-amt.tiny{font-size:clamp(16px,5vw,20px);letter-spacing:-.7px}
   .budget-pill{
@@ -178,9 +181,9 @@
   .bar i.over{background:var(--danger)}
   .bar-hint{margin-top:8px;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bal-pill{
-    display:inline-block;max-width:100%;margin-top:11px;padding:6px 10px;border-radius:999px;
+    display:inline-block;max-width:100%;margin-top:11px;padding:5px 10px;border-radius:13px;
     background:var(--blue-soft);color:var(--blue);font-size:11.5px;font-weight:800;letter-spacing:-.4px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:1.32;text-align:center;white-space:normal;word-break:keep-all;
   }
   .bal-pill.neg{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
   /* 서버 저장 상태 */
@@ -495,6 +498,9 @@
   }
   .acct-sum-pill .em{font-size:11px;flex:none}
   .acct-sum-pill span{overflow:hidden;text-overflow:ellipsis}
+  .acct-sum-pill.saved{background:var(--fill);color:var(--ink-2)}
+  .acct-sum-pill.add{background:var(--green-soft);color:var(--green-ink)}
+  .acct-sum-pill.neg{background:color-mix(in srgb,var(--danger) 11%,transparent);color:var(--danger)}
   .qi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 9px}
   .qi-top .qi-label{margin:0}
   .acct-pick{
@@ -759,18 +765,18 @@
     <div class="sync-line" id="syncLine" hidden><span class="dot"></span><span id="syncText">서버 저장됨</span></div>
     <div class="summary">
       <div>
+        <div class="sum-label" id="readyLabel">내 통장·현금</div>
+        <div class="sum-amt in"><span id="totalIn" class="num">0</span><span class="won">원</span></div>
+        <div class="bal-pill" id="balancePill">이번 달 수입 +0원</div>
+        <button class="acct-sum-pill" id="acctSumPill" hidden><span class="em" id="acctSumEm">🏦</span><span id="acctSumText">모은 돈 0원</span></button>
+      </div>
+      <div class="vr"></div>
+      <div>
         <div class="sum-label">총 지출</div>
         <div class="sum-amt"><span id="totalOut" class="num">0</span><span class="won">원</span></div>
         <button class="budget-pill" id="budgetPill"><span id="budgetPillText">예산 설정</span><span class="chev">›</span></button>
         <div class="bar"><i id="budgetBar"></i></div>
         <div class="bar-hint" id="budgetHint">예산을 정해 보세요</div>
-      </div>
-      <div class="vr"></div>
-      <div>
-        <div class="sum-label">총 수입</div>
-        <div class="sum-amt in"><span id="totalIn" class="num">0</span><span class="won">원</span></div>
-        <div class="bal-pill" id="balancePill">이번 달 잔액 0원</div>
-        <button class="acct-sum-pill" id="acctSumPill" hidden><span class="em">💰</span><span id="acctSumText">자산 0개</span></button>
       </div>
     </div>
 
@@ -1926,6 +1932,10 @@
     budgetBar: $('#budgetBar'),
     budgetHint: $('#budgetHint'),
     balancePill: $('#balancePill'),
+    readyLabel: $('#readyLabel'),
+    acctSumPill: $('#acctSumPill'),
+    acctSumEm: $('#acctSumEm'),
+    acctSumText: $('#acctSumText'),
     input: $('#entryInput'),
     preview: $('#preview'),
     submitBtn: $('#submitBtn'),
@@ -1969,7 +1979,7 @@
     toast: $('#toast')
   };
 
-  var shownTotals = { out: null, inc: null };
+  var shownTotals = { out: null, inc: null, ready: null };
 
   function setCount(el, value, key){
     var prev = shownTotals[key];
@@ -2024,9 +2034,9 @@
   function renderSummary(){
     var s = monthSums(state.view);
     setCount(els.totalOut, s.out, 'out');
-    setCount(els.totalIn, s.inc, 'inc');
     fitSum(els.totalOut.parentElement, s.out);
-    fitSum(els.totalIn.parentElement, s.inc);
+
+    renderReadyCard();
 
     var budget = getBudget(state.view);
     if (budget > 0) {
@@ -2045,10 +2055,51 @@
       els.budgetBar.className = '';
       els.budgetHint.textContent = '예산을 정해 보세요';
     }
+  }
 
-    var bal = s.inc - s.out;
-    els.balancePill.textContent = '이번 달 잔액 ' + (bal < 0 ? '-' : '') + fmt(Math.abs(bal)) + '원';
-    els.balancePill.classList.toggle('neg', bal < 0);
+  /* 홈 요약 왼쪽 칸 — 자산이 있으면 '내 통장·현금' 잔액, 없으면 '총 수입'
+     (예전의 '이번 달 잔액'은 오른쪽 총 지출과 헷갈려서 없앴다) */
+  var readyMode = null;
+  function renderReadyCard(){
+    var hasAcct = acctCache.list.length > 0;
+    var s = monthSums(state.view);
+    var g = hasAcct ? acctGroupSums(acctBalances()) : { ready: 0, saved: 0 };
+    var mode = hasAcct ? 'acct' : 'income';
+    if (mode !== readyMode) { readyMode = mode; shownTotals.ready = null; }
+
+    els.readyLabel.textContent = hasAcct ? '내 통장·현금' : '총 수입';
+    var big = hasAcct ? g.ready : s.inc;
+    setCount(els.totalIn, big, 'ready');
+    fitSum(els.totalIn.parentElement, big);
+    els.totalIn.parentElement.classList.toggle('neg', big < 0);
+
+    var monthBal = s.inc - s.out;
+    if (hasAcct) {
+      els.balancePill.textContent = '이번 달 수입 ' + (s.inc < 0 ? '-' : '+') + fmt(Math.abs(s.inc)) + '원';
+      els.balancePill.classList.toggle('neg', s.inc < 0);
+    } else {
+      els.balancePill.textContent = '이번 달 수입-지출 ' + (monthBal < 0 ? '-' : '') + fmt(Math.abs(monthBal)) + '원';
+      els.balancePill.classList.toggle('neg', monthBal < 0);
+    }
+
+    var pill = els.acctSumPill;
+    if (hasAcct) {
+      if (g.saved !== 0) {
+        pill.hidden = false;
+        els.acctSumEm.textContent = '🏦';
+        els.acctSumText.textContent = '모은 돈 ' + (g.saved < 0 ? '-' : '') + fmt(Math.abs(g.saved)) + '원';
+        pill.className = 'acct-sum-pill saved' + (Math.round(g.saved) !== 0 && g.saved < 0 ? ' neg' : '');
+        pill.title = '적금·투자에 모아둔 돈 · 자산 탭에서 보기';
+      } else {
+        pill.hidden = true;
+      }
+    } else {
+      pill.hidden = false;
+      els.acctSumEm.textContent = '＋';
+      els.acctSumText.textContent = '자산 추가';
+      pill.className = 'acct-sum-pill add';
+      pill.title = '통장·현금을 등록하면 실제 잔액이 여기에 보여요';
+    }
   }
 
   /* ---------------- render: rows ---------------- */
@@ -2385,13 +2436,7 @@
 
     $('#menuAcct').textContent = list.length + '개';
 
-    var pill = $('#acctSumPill');
-    if (list.length) {
-      pill.hidden = false;
-      $('#acctSumText').textContent = '자산 ' + list.length + '개 · ' + (total < 0 ? '-' : '') + fmt(Math.abs(total)) + '원';
-    } else {
-      pill.hidden = true;
-    }
+    renderReadyCard();
   }
 
   function renderAcctPill(){
@@ -3819,7 +3864,10 @@
 
   /* ---------------- account events ---------------- */
   $('#acctPill').addEventListener('click', openAcctPicker);
-  $('#acctSumPill').addEventListener('click', function(){ goTab('fixed'); });
+  $('#acctSumPill').addEventListener('click', function(){
+    if (!acctCache.list.length) { openAcctForm(null); return; }
+    goTab('fixed');
+  });
   $('#acctAddTop').addEventListener('click', function(){ openAcctForm(null); });
   $('#acctEmptyAdd').addEventListener('click', function(){ openAcctForm(null); });
   $('#acctRows').addEventListener('click', function(e){
