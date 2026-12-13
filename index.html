@@ -2,13 +2,27 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>한 줄 가계부</title>
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0F16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
+<script>
+  /* 저장된 테마를 첫 화면 전에 먼저 적용해 깜박임을 막는다 (기본값: 라이트) */
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      var m = document.querySelector('meta[name="color-scheme"]');
+      if (m) m.setAttribute('content', 'dark');
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute('content', '#0B0F16');
+    }
+  })();
+</script>
 <style>
   :root{
-    color-scheme: light dark;
+    color-scheme: light; /* 기기 다크 모드와 무관하게 항상 라이트 */
     --bg:#FDFDFE;
     --surface:#FFFFFF;
     --fill:#F4F6F9;
@@ -31,29 +45,30 @@
     --shadow-up:0 -8px 24px rgba(16,32,64,.06);
     --font-sans:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0A0E15;
-      --surface:#141A24;
-      --fill:#1B222E;
-      --fill-2:#232C3A;
-      --ink:#EDF1F8;
-      --ink-2:#A2ADC1;
-      --ink-3:#6D7788;
-      --line:#212936;
-      --line-2:#2A3341;
-      --navy:#C9D8F5;
-      --navy-deep:#E7EEFB;
-      --frame:#93AEE0;
-      --green:#2FD492;
-      --green-soft:#0F2A20;
-      --green-ink:#5AE3AC;
-      --blue:#7CA5FF;
-      --blue-soft:#16223C;
-      --danger:#FF6B5C;
-      --shadow-card:0 1px 2px rgba(0,0,0,.3), 0 10px 26px rgba(0,0,0,.35);
-      --shadow-up:0 -8px 24px rgba(0,0,0,.45);
-    }
+  /* 기기 다크 모드를 따라가지 않고, 사용자가 고른 테마만 따른다 (기본 라이트) */
+  html{color-scheme:light}
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0A0E15;
+    --surface:#141A24;
+    --fill:#1B222E;
+    --fill-2:#232C3A;
+    --ink:#EDF1F8;
+    --ink-2:#A2ADC1;
+    --ink-3:#6D7788;
+    --line:#212936;
+    --line-2:#2A3341;
+    --navy:#C9D8F5;
+    --navy-deep:#E7EEFB;
+    --frame:#93AEE0;
+    --green:#2FD492;
+    --green-soft:#0F2A20;
+    --green-ink:#5AE3AC;
+    --blue:#7CA5FF;
+    --blue-soft:#16223C;
+    --danger:#FF6B5C;
+    --shadow-card:0 1px 2px rgba(0,0,0,.3), 0 10px 26px rgba(0,0,0,.35);
+    --shadow-up:0 -8px 24px rgba(0,0,0,.45);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -68,11 +83,16 @@
     -webkit-font-smoothing:antialiased;
     min-height:100vh;
     padding-bottom:calc(86px + env(safe-area-inset-bottom));
+    transition:background-color .18s ease,color .18s ease;
   }
   button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
   button:focus{outline:none}
   button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
   input{font:inherit;color:inherit}
+  /* iOS Safari 더블탭 확대 방지 */
+  html,body,button,a,input,select,textarea,[role="button"]{touch-action:manipulation}
+  /* iOS Safari 입력창 포커스 자동 확대 방지: 폼 컨트롤 글자를 16px 이상으로 */
+  input,select,textarea{font-size:16px}
   h1,h2,h3,p,ul,li{margin:0;padding:0}
   ul{list-style:none}
   [hidden]{display:none !important}
@@ -86,15 +106,14 @@
   .cat-life{--c:#16A97A;--cbg:#E4F6F0}
   .cat-income{--c:#0E8A57;--cbg:#E4F7EE}
   .cat-etc{--c:#8B93A7;--cbg:#EFF2F6}
-  @media (prefers-color-scheme: dark){
-    .cat-food{--c:#FFA062;--cbg:#2E1D10}
-    .cat-transport{--c:#7EA2FF;--cbg:#131F3A}
-    .cat-fun{--c:#4ADE80;--cbg:#0E2A18}
-    .cat-shop{--c:#F472B6;--cbg:#2E1420}
-    .cat-life{--c:#B49CFF;--cbg:#211834}
-    .cat-income{--c:#43DDA0;--cbg:#0F2A20}
-    .cat-etc{--c:#A8B0C2;--cbg:#1F2634}
-  }
+  html[data-theme="dark"] .cat-food{--c:#FFA062;--cbg:#2E1D10}
+  html[data-theme="dark"] .cat-transport{--c:#7EA2FF;--cbg:#131F3A}
+  html[data-theme="dark"] .cat-fun{--c:#4ADE80;--cbg:#0E2A18}
+  html[data-theme="dark"] .cat-shop{--c:#F472B6;--cbg:#2E1420}
+  html[data-theme="dark"] .cat-life{--c:#B49CFF;--cbg:#211834}
+  html[data-theme="dark"] .cat-income{--c:#43DDA0;--cbg:#0F2A20}
+  html[data-theme="dark"] .cat-etc{--c:#A8B0C2;--cbg:#1F2634}
+
 
   /* ---------- shell ---------- */
   .app{max-width:520px;margin:0 auto;padding:0 0 6px}
@@ -162,7 +181,7 @@
   .qi-box:focus-within{box-shadow:0 0 0 4px color-mix(in srgb,var(--frame) 10%,transparent)}
   .qi-pen{width:28px;height:28px;border-radius:999px;background:var(--fill);display:grid;place-items:center;color:var(--ink-2);flex:none}
   .qi-pen svg{width:16px;height:16px}
-  .qi-box input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:15.5px;font-weight:600;letter-spacing:-.4px;padding:0}
+  .qi-box input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:16px;font-weight:600;letter-spacing:-.45px;padding:0}
   .qi-box input::placeholder{color:var(--ink-3);font-weight:500;letter-spacing:-.5px}
   .qi-date{width:28px;height:28px;border-radius:999px;display:grid;place-items:center;color:var(--ink-3);flex:none}
   .qi-date:active{background:var(--fill)}
@@ -314,7 +333,9 @@
   .tab-plus .plus-btn svg{width:22px;height:22px}
   .tab-plus small{font-size:10px;font-weight:700;color:#9AA3B5;letter-spacing:-.3px}
   .tab[data-tab="home"].on svg path{fill:currentColor}
-  @media (prefers-color-scheme: dark){ .tab{color:#707B8D} .tab.on{color:var(--navy)} .tab-plus .plus-btn{color:#0A0E15} }
+  html[data-theme="dark"] .tab{color:#707B8D}
+  html[data-theme="dark"] .tab.on{color:var(--navy)}
+  html[data-theme="dark"] .tab-plus .plus-btn{color:#0A0E15}
 
   /* ---------- views ---------- */
   .view[hidden]{display:none}
@@ -325,7 +346,7 @@
     background:var(--fill);border-radius:13px;color:var(--ink-3);
   }
   .search svg{width:18px;height:18px;flex:none}
-  .search input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:14.5px;font-weight:600;color:var(--ink)}
+  .search input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:16px;font-weight:600;letter-spacing:-.45px;color:var(--ink)}
   .search input::placeholder{color:var(--ink-3);font-weight:600}
   .filters{display:flex;gap:6px;overflow-x:auto;padding:11px 16px 3px;scrollbar-width:none}
   .filters::-webkit-scrollbar{display:none}
@@ -435,7 +456,7 @@
   .sheet-actions{display:flex;gap:8px;margin-top:16px}
   .sheet-actions .btn-primary{flex:1}
   .field-label{display:block;font-size:12px;font-weight:800;color:var(--ink-2);margin:14px 2px 6px}
-  .text-input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--fill);outline:none;font-size:15px;font-weight:700}
+  .text-input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--fill);outline:none;font-size:16px;font-weight:700}
   .text-input:focus{border-color:var(--frame);background:var(--surface)}
   .seg{display:flex;gap:6px;background:var(--fill);border-radius:12px;padding:4px}
   .seg button{flex:1;height:36px;border-radius:9px;font-size:13px;font-weight:800;color:var(--ink-3)}
@@ -453,7 +474,7 @@
   .month-grid button.on{background:var(--navy);color:#fff;font-weight:800}
   .month-grid button.today{box-shadow:inset 0 0 0 1.5px var(--navy)}
   .date-wrap{margin-top:10px}
-  .date-wrap input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--fill);font-size:15px;font-weight:700;outline:none}
+  .date-wrap input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--fill);font-size:16px;font-weight:700;outline:none}
   .sheet-note{font-size:11.5px;font-weight:600;color:var(--ink-3);margin-top:9px;text-align:center}
   .menu-list{display:flex;flex-direction:column;margin:6px -4px 0}
   .menu-item{display:flex;align-items:center;gap:11px;padding:13px 6px;text-align:left;font-size:14.5px;font-weight:700;color:var(--ink)}
@@ -461,6 +482,9 @@
   .menu-item .row-ico{width:34px;height:34px;border-radius:11px;background:var(--fill);color:var(--ink-2)}
   .menu-item .row-ico svg{width:17px;height:17px}
   .menu-item .meta{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink-3)}
+  .menu-theme{margin-top:13px}
+  .menu-theme-head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px;font-size:12px;font-weight:800;color:var(--ink-2)}
+  .menu-theme-head b{font-weight:800;color:var(--ink-3)}
   .recur-list{margin-top:4px}
   .toast{
     position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
@@ -470,7 +494,7 @@
     box-shadow:0 8px 24px rgba(11,18,38,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (prefers-color-scheme: dark){ .toast{background:#E9EEF7;color:#0B1220} }
+  html[data-theme="dark"] .toast{background:#E9EEF7;color:#0B1220}
 
   @media (min-width:720px){
     .app{max-width:560px}
@@ -669,6 +693,20 @@
       <div class="rows" id="favRows"></div>
       <div class="vacant" id="favEmpty" style="padding:14px 8px 4px"><span>자주 쓰는 내역을 추가해 두면 탭 한 번에 기록돼요</span></div>
     </section>
+
+    <hr class="rule">
+
+    <section class="block" style="padding-bottom:22px">
+      <div class="sec-head">
+        <h2><span class="em">🎨</span>화면 테마</h2>
+        <span class="more" id="themeNow">라이트</span>
+      </div>
+      <p class="qi-meta" style="margin:0 2px 8px">처음에는 항상 흰 화면으로 열려요. 눈이 편한 쪽으로 골라 두세요.</p>
+      <div class="seg" data-theme-seg>
+        <button data-theme-set="light">☀️ 라이트</button>
+        <button data-theme-set="dark">🌙 다크</button>
+      </div>
+    </section>
   </section>
 </div>
 
@@ -730,6 +768,13 @@
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M17 3v3"/><rect x="3.5" y="6" width="17" height="15" rx="3.5"/><path d="M3.5 10.5h17M8.5 14.5h3M8.5 17.5h6"/></svg></span>
         다른 달 보기<span class="meta" id="menuMonth">12월</span>
       </button>
+    </div>
+    <div class="menu-theme">
+      <div class="menu-theme-head"><span>화면 테마</span><b id="menuThemeNow">라이트</b></div>
+      <div class="seg" data-theme-seg>
+        <button data-theme-set="light">☀️ 라이트</button>
+        <button data-theme-set="dark">🌙 다크</button>
+      </div>
     </div>
     <p class="sheet-note">기록은 이 기기에만 저장돼요</p>
   </section>
@@ -2208,10 +2253,41 @@
   $('#editSave').addEventListener('click', saveEdit);
   $('#editDelete').addEventListener('click', deleteEdit);
 
+  /* ---------------- theme ---------------- */
+  var THEME_KEY = 'theme';
+  function syncThemeUI(t){
+    $$('[data-theme-set]').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-theme-set') === t);
+    });
+    var label = (t === 'dark') ? '다크' : '라이트';
+    ['menuThemeNow', 'themeNow'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.textContent = label;
+    });
+  }
+  function applyTheme(t, persist){
+    var dark = (t === 'dark');
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var m = document.querySelector('meta[name="color-scheme"]');
+    if (m) m.setAttribute('content', dark ? 'dark' : 'light');
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', dark ? '#0B0F16' : '#FFFFFF');
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+    }
+    syncThemeUI(dark ? 'dark' : 'light');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-theme-set]');
+    if (!b) return;
+    applyTheme(b.getAttribute('data-theme-set'), true);
+  });
+
   /* ---------------- boot ---------------- */
   state.view = currentYM();
   state.entryDate = todayISO();
   state.calSel = todayISO();
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
   render();
 })();
 </script>
