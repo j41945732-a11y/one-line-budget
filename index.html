@@ -505,6 +505,10 @@
   .acct-pick:active{background:var(--fill-2)}
   .acct-pick .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3));flex:none}
   .acct-pick #acctPillText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct-pick .auto-tag{
+    flex:none;font-size:9px;font-weight:800;letter-spacing:-.2px;line-height:1;padding:2px 4px;border-radius:5px;
+    color:var(--ink-3);background:color-mix(in srgb,var(--ink-3) 14%,transparent);
+  }
   .acct-pick .chev{color:var(--ink-3);font-size:11px;line-height:1;flex:none}
   .acct-pick.on{background:var(--blue-soft);color:var(--blue)}
   .row-acct{
@@ -773,7 +777,7 @@
     <div class="qi">
       <div class="qi-top">
         <div class="qi-label">빠른 입력</div>
-        <button class="acct-pick" id="acctPill" hidden><span class="dot"></span><span id="acctPillText">자산 선택</span><span class="chev">›</span></button>
+        <button class="acct-pick" id="acctPill" hidden><span class="dot"></span><span id="acctPillText">자산 선택</span><span class="auto-tag" id="acctPillAuto" hidden>자동</span><span class="chev">›</span></button>
       </div>
       <div class="qi-box">
         <span class="qi-pen">
@@ -1068,8 +1072,9 @@
   <section class="sheet" data-sheet="acctpick" hidden>
     <div class="grab"></div>
     <div class="sheet-head"><h3>어느 자산에 기록할까요?</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
-    <p class="sheet-desc">여기서 고른 자산으로 기록돼요. 입력창에 자산 이름을 같이 써도 바로 잡혀요.</p>
+    <p class="sheet-desc">고른 자산으로 기록돼요. 입력창에 자산 이름을 같이 써도 바로 잡혀요. 고르지 않으면 잔액이 넉넉한 통장·현금에서 알아서 빼요.</p>
     <div class="acct-rows" id="acctPickRows"></div>
+    <button class="add-line" id="acctPickAuto">잔액 보고 자동으로 빼기</button>
     <button class="add-line" id="acctPickNone">자산 없이 기록하기</button>
   </section>
 
@@ -1756,8 +1761,41 @@
     }
     return null;
   }
+  /* 바로 쓸 돈(통장·현금) 자산만 */
+  function readyAccts(){
+    return acctCache.list.filter(function(a){ return ACCT_KINDS[acctKind(a)].group === 'ready'; });
+  }
+  /* '바로 쓸 돈' 중 잔액이 가장 많은 자산 — 자동 모드의 기본 자산 */
+  function richestReadyAcct(bal){
+    var pool = readyAccts();
+    if (!pool.length) return null;
+    var best = pool[0];
+    for (var i = 1; i < pool.length; i++) {
+      if (aBal(bal, pool[i]) > aBal(bal, best)) best = pool[i];
+    }
+    return best;
+  }
+  function aBal(bal, a){ return (bal && a) ? (Number(bal[a.id]) || 0) : 0; }
+  /* 지출 금액을 낼 자산을 잔액 보고 고른다.
+     - 통장·현금('바로 쓸 돈')만 대상으로 하고, 적금·투자에서는 자동으로 빼지 않는다.
+     - 금액 이상 잔액이 있는 자산이 여럿이면 그중 잔액이 가장 많은 곳.
+     - 그런 자산이 없으면 잔액이 가장 많은 통장·현금에서 빼고 short=true로 알린다. */
+  function payAcctFor(amount, bal){
+    var ready = readyAccts();
+    var pool = ready;
+    if (!pool.length) pool = acctCache.list.slice(); /* 통장·현금이 하나도 없을 때만 전체에서 */
+    if (!pool.length) return null;
+    var sorted = pool.slice().sort(function(a, b){ return aBal(bal, b) - aBal(bal, a); });
+    var pick = sorted[0];
+    for (var i = 0; i < sorted.length; i++) {
+      if (aBal(bal, sorted[i]) >= amount) { pick = sorted[i]; break; }
+    }
+    return { acct: pick, short: aBal(bal, pick) < amount, noReady: !ready.length };
+  }
 
-  /* 빠른 입력에 쓸 기본 자산 ('' = 자산 없이) */
+  /* 빠른 입력에 쓸 기본 자산 ('' = 자산 없이)
+     사용자가 직접 고른 자산이 없으면, 잔액 0원짜리 첫 자산이 아니라
+     바로 쓸 돈(통장·현금) 중 잔액이 가장 많은 자산을 기본으로 보여 준다. */
   function entryAcct(){
     var list = acctCache.list;
     if (!list.length) return null;
@@ -1767,7 +1805,7 @@
       if (a) return a;
     }
     /* 적금·투자보다는 바로 쓸 수 있는 통장·현금을 먼저 고른다 */
-    return firstReadyAcct(list) || list[0];
+    return richestReadyAcct(acctBalances()) || firstReadyAcct(list) || list[0];
   }
 
   function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -1891,6 +1929,7 @@
     input: $('#entryInput'),
     preview: $('#preview'),
     submitBtn: $('#submitBtn'),
+    acctPillAuto: $('#acctPillAuto'),
     dateBtn: $('#dateBtn'),
     dateText: $('#dateText'),
     favRow: $('#favRow'),
@@ -2364,6 +2403,11 @@
     pill.style.setProperty('--ac', a ? (a.color || kindInfo(a).color) : 'var(--ink-3)');
     pill.classList.toggle('on', !!m);
     $('#acctPillText').textContent = a ? a.name : '자산 없음';
+    /* 직접 고른 자산이 없으면 '자동' 표시 — 잔액 보고 알아서 고른다는 뜻 */
+    var auto = !m && (state.entryAccountId === null || (!!state.entryAccountId && !acctBy(state.entryAccountId)));
+    if (els.acctPillAuto) els.acctPillAuto.hidden = !auto;
+    pill.title = m ? '입력한 이름의 자산으로 기록해요'
+      : (auto ? '잔액이 넉넉한 통장·현금에서 알아서 빼요' : '');
   }
 
   /* ---------------- render: loans ---------------- */
@@ -3285,12 +3329,16 @@
   function openAcctPicker(){
     if (!acctCache.list.length) { openAcctForm(null); return; }
     var cur = entryAcct();
-    var curId = cur ? cur.id : '';
+    var autoOn = state.entryAccountId === null || (!!state.entryAccountId && !acctBy(state.entryAccountId));
+    var curId = (cur && !autoOn) ? cur.id : '';
     var bal = acctBalances();
     $('#acctPickRows').innerHTML = acctCache.list.map(function(a){
       return acctRowHTML(a, bal, 'data-acct-pick', a.id === curId, false);
     }).join('');
-    $('#acctPickNone').textContent = curId ? '자산 없이 기록하기' : '자산 없이 기록 중 · 그대로 쓰기';
+    var autoBtn = $('#acctPickAuto');
+    if (autoBtn) autoBtn.textContent = (autoOn ? '✓ ' : '') + '잔액 보고 자동으로 빼기' +
+      (autoOn && cur ? ' (' + cur.name + ')' : '');
+    $('#acctPickNone').textContent = state.entryAccountId === '' ? '✓ 자산 없이 기록 중' : '자산 없이 기록하기';
     openSheet('acctpick');
   }
 
@@ -3358,25 +3406,55 @@
   }
 
   /* ---------------- recording ---------------- */
+  /* 지출은 잔액 있는 통장·현금에서 알아서, 직접 고른 자산·이름으로 적은 자산은 그대로 */
+  function plansFor(entries, matched){
+    var m = matched || null; /* 입력창에 자산 이름을 적었으면 그 자산 */
+    var pinned = m ? m : (state.entryAccountId ? acctBy(state.entryAccountId) : null);
+    var auto = !m && (state.entryAccountId === null || (!!state.entryAccountId && !pinned));
+    var fixed = auto ? null : pinned; /* ''로 비웠으면 null → 자산 없이 */
+    var bal = acctBalances(); /* 한 번에 여러 건이면 앞 건부터 차례로 깎아 가며 고른다 */
+    var picked = [], shortAuto = false, shortForced = false, fallback = false;
+    var plans = entries.map(function(p){
+      var acct = fixed;
+      var exp = p.type !== 'in';
+      if (auto && exp) {
+        var r = payAcctFor(p.amount, bal);
+        if (r) {
+          acct = r.acct;
+          if (r.short) shortAuto = true;
+          if (r.noReady) fallback = true;
+          if (picked.indexOf(acct.name) < 0) picked.push(acct.name);
+        }
+      } else if (auto) {
+        acct = entryAcct(); /* 수입은 기존처럼 기본 자산으로 */
+      } else if (exp && acct && aBal(bal, acct) < p.amount) {
+        shortForced = true;
+      }
+      if (acct) bal[acct.id] = aBal(bal, acct) + (exp ? -p.amount : p.amount);
+      return { p: p, acct: acct };
+    });
+    return { plans: plans, auto: auto, picked: picked, shortAuto: shortAuto, shortForced: shortForced, fallback: fallback };
+  }
+
   function record(){
     var text = els.input.value.trim();
     if (!text) return;
     var ctx = entryParse();
     var entries = ctx.entries;
     if (!entries.length) { toast('금액을 찾지 못했어요'); return; }
-    var acctId = ctx.acct ? ctx.acct.id : null;
-
     var toSave = entries.length > 1 ? entries : [applyOverride(entries[0])];
+    var res = plansFor(toSave, ctx.matched ? ctx.acct : null);
     snapshot('기록');
     var firstId = null;
     var base = Date.now();
-    toSave.forEach(function(p, i){
+    res.plans.forEach(function(plan, i){
+      var p = plan.p;
       var tx = {
         id: uid(), name: p.name, amount: p.amount, type: p.type,
         cat: p.type === 'in' ? 'income' : p.cat,
         date: state.entryDate, time: nowHM(), created: base + i
       };
-      if (acctId) tx.accountId = acctId;
+      if (plan.acct) tx.accountId = plan.acct.id;
       saveTx(tx);
       if (!firstId) firstId = tx.id;
     });
@@ -3386,13 +3464,27 @@
     state.calSel = state.entryDate;
     els.input.value = '';
     render();
-    var acctTag = acctId ? ' · ' + acctBy(acctId).name : '';
-    if (toSave.length === 1) {
-      var t = toSave[0];
-      toast((t.type === 'in' ? '+' : '-') + fmt(t.amount) + '원 · ' + CATS[t.type === 'in' ? 'income' : t.cat].name + acctTag + ' 기록');
+
+    if (res.plans.length === 1) {
+      var t = res.plans[0].p, used = res.plans[0].acct;
+      var msg = t.name + ' ' + (t.type === 'in' ? '+' : '-') + fmt(t.amount) + '원';
+      if (used) {
+        if (!res.auto) msg += ' · ' + used.name + (res.shortForced ? ' (잔액 부족)' : '');
+        else if (t.type === 'in') msg += ' · ' + used.name + '에 넣었어요';
+        else if (res.fallback) msg += ' · 통장·현금 자산이 없어 ' + used.name + '에서 뺐어요';
+        else if (res.shortAuto) msg += ' · 잔액이 충분한 계좌가 없어 가장 잔액이 많은 ' + used.name + '에서 뺐어요';
+        else msg += ' · 돈 있는 ' + used.name + '에서 뺐어요';
+      }
+      toast(msg);
     } else {
-      var total = toSave.reduce(function(a, x){ return a + (x.type === 'in' ? x.amount : -x.amount); }, 0);
-      toast(toSave.length + '건 기록 · 합계 ' + (total < 0 ? '-' : '+') + fmt(Math.abs(total)) + '원');
+      var total = res.plans.reduce(function(a, x){ return a + (x.p.type === 'in' ? x.p.amount : -x.p.amount); }, 0);
+      var msg2 = res.plans.length + '건 기록 · 합계 ' + (total < 0 ? '-' : '+') + fmt(Math.abs(total)) + '원';
+      if (res.picked.length) {
+        msg2 += ' · ' + res.picked.slice(0, 2).join('·') +
+          (res.picked.length > 2 ? ' 외 ' + (res.picked.length - 2) : '') + '에서';
+      }
+      if (res.shortAuto || res.shortForced) msg2 += ' (일부 잔액 부족)';
+      toast(msg2);
     }
     els.input.focus();
   }
@@ -3745,6 +3837,12 @@
     state.entryAccountId = b.getAttribute('data-acct-pick');
     closeSheet();
     renderPreview();
+  });
+  $('#acctPickAuto').addEventListener('click', function(){
+    state.entryAccountId = null;
+    closeSheet();
+    renderPreview();
+    toast('잔액이 넉넉한 통장·현금에서 알아서 빼요');
   });
   $('#acctPickNone').addEventListener('click', function(){
     state.entryAccountId = '';
