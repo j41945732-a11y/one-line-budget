@@ -421,6 +421,71 @@
     border-radius:12px;border:1px dashed var(--line-2);color:var(--ink-3);font-size:12.5px;font-weight:800;
   }
 
+  /* ---------- accounts ---------- */
+  .block .mini-card{margin-left:0;margin-right:0}
+  .acct-card .acct-total{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:4px}
+  .acct-card .acct-total .k{font-size:12px;font-weight:800;color:var(--ink-3);letter-spacing:-.3px}
+  .acct-rows{margin-top:9px}
+  .acct-rows[hidden]{display:none}
+  .acct-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 2px;border-radius:11px}
+  .acct-row + .acct-row{border-top:1px solid var(--line)}
+  .acct-row:active{background:var(--fill)}
+  .acct-row.on{background:var(--fill);border-radius:11px}
+  .acct-dot{width:9px;height:9px;border-radius:999px;flex:none;background:var(--ac,var(--ink-3))}
+  .acct-name{flex:1;min-width:0;font-size:14px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .acct-name small{font-size:10.5px;font-weight:700;color:var(--ink-3);margin-left:5px}
+  .acct-bal{flex:none;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px;color:var(--ink)}
+  .acct-bal.neg{color:var(--danger)}
+  .acct-empty{padding:12px 2px 2px;text-align:center;color:var(--ink-3);font-size:12.5px;font-weight:600;line-height:1.55}
+  .acct-sum-pill{
+    display:inline-flex;align-items:center;gap:4px;max-width:100%;margin-top:7px;padding:5px 9px;border-radius:999px;
+    background:var(--fill);color:var(--ink-2);font-size:11px;font-weight:800;letter-spacing:-.3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .acct-sum-pill .em{font-size:11px;flex:none}
+  .acct-sum-pill span{overflow:hidden;text-overflow:ellipsis}
+  .qi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 9px}
+  .qi-top .qi-label{margin:0}
+  .acct-pick{
+    display:inline-flex;align-items:center;gap:5px;flex:none;max-width:56%;height:26px;padding:0 9px;border-radius:999px;
+    background:var(--fill);font-size:11.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.3px;
+    transition:.15s;
+  }
+  .acct-pick:active{background:var(--fill-2)}
+  .acct-pick .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3));flex:none}
+  .acct-pick #acctPillText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct-pick .chev{color:var(--ink-3);font-size:11px;line-height:1;flex:none}
+  .acct-pick.on{background:var(--blue-soft);color:var(--blue)}
+  .pv-chip.acct{background:var(--surface);color:var(--ink-2)}
+  .pv-chip.acct .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3));flex:none}
+  .row-acct{
+    flex:none;height:17px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;
+    font-size:9.5px;font-weight:800;letter-spacing:-.2px;
+    color:var(--ac,var(--ink-3));background:color-mix(in srgb,var(--ac,var(--ink-3)) 13%,transparent);
+  }
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{height:30px;padding:0 11px;border-radius:999px;background:var(--fill);font-size:12px;font-weight:800;color:var(--ink-2)}
+  .chip:active{background:var(--fill-2)}
+  .swatches{display:flex;gap:11px;margin-top:10px;flex-wrap:wrap;padding:1px 2px}
+  .sw{width:28px;height:28px;border-radius:999px;background:var(--ac);opacity:.85}
+  .sw.on{opacity:1;box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--ac)}
+  .acct-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .acct-chips::-webkit-scrollbar{display:none}
+  .acct-chip{
+    flex:none;height:32px;padding:0 12px;border-radius:999px;background:var(--fill);
+    font-size:12px;font-weight:800;color:var(--ink-2);display:inline-flex;align-items:center;gap:5px;
+  }
+  .acct-chip .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3))}
+  .acct-chip.on{background:var(--green-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 35%,transparent)}
+  .transfer-box{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:6px}
+  .transfer-box select{
+    width:100%;height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--line-2);
+    background:var(--fill);font-size:15px;font-weight:800;color:var(--ink);outline:none;
+    appearance:none;-webkit-appearance:none;text-overflow:ellipsis;
+  }
+  .transfer-box select:focus{border-color:var(--frame);background:var(--surface)}
+  .transfer-box .arrow{text-align:center;color:var(--ink-3);font-size:15px;font-weight:800}
+
   /* ---------- sheets ---------- */
   .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
   .overlay-bg{position:absolute;inset:0;background:rgba(11,18,38,.42);backdrop-filter:blur(2px)}
@@ -538,11 +603,15 @@
         <div class="sum-label">총 수입</div>
         <div class="sum-amt in"><span id="totalIn" class="num">0</span><span class="won">원</span></div>
         <div class="bal-pill" id="balancePill">이번 달 잔액 0원</div>
+        <button class="acct-sum-pill" id="acctSumPill" hidden><span class="em">🏦</span><span id="acctSumText">계좌 0개</span></button>
       </div>
     </div>
 
     <div class="qi">
-      <div class="qi-label">빠른 입력</div>
+      <div class="qi-top">
+        <div class="qi-label">빠른 입력</div>
+        <button class="acct-pick" id="acctPill" hidden><span class="dot"></span><span id="acctPillText">계좌 선택</span><span class="chev">›</span></button>
+      </div>
       <div class="qi-box">
         <span class="qi-pen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.4-10.4a2.05 2.05 0 0 0-2.9-2.9L5.1 17.1 4 20Z"/><path d="M14.4 6.6l2.9 2.9"/></svg>
@@ -664,6 +733,27 @@
 
   <!-- ======= FIXED ======= -->
   <section class="view" id="viewFixed" hidden>
+    <section class="block" style="padding-bottom:2px">
+      <div class="sec-head">
+        <h2><span class="em">🏦</span>내 계좌</h2>
+        <button class="more" id="acctAddTop">＋ 추가</button>
+      </div>
+      <div class="mini-card acct-card" id="acctCard">
+        <div class="acct-total">
+          <div>
+            <div class="k">계좌 총 잔액</div>
+            <div class="big" id="acctTotal">0<small>원</small></div>
+          </div>
+          <button class="btn-ghost sm" id="acctTransferBtn">⇄ 이체</button>
+        </div>
+        <div class="acct-rows" id="acctRows"></div>
+        <div class="acct-empty" id="acctEmpty">
+          통장·현금을 등록하면<br>내역을 적을 때 잔액이 자동으로 맞춰져요
+          <button class="btn-solid" id="acctEmptyAdd" style="margin-top:11px">＋ 첫 계좌 추가</button>
+        </div>
+      </div>
+    </section>
+
     <div class="mini-card">
       <h3><span>이번 달 예산</span><button class="btn-ghost sm" id="budgetEdit">예산 바꾸기</button></h3>
       <div class="big" id="fixedBudget">0<small>원</small></div>
@@ -753,6 +843,10 @@
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>
         이번 달 예산<span class="meta" id="menuBudget">설정 안 함</span>
       </button>
+      <button class="menu-item" data-menu="acct">
+        <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.2 12 4.5l8.5 4.7"/><path d="M5.5 9.5V19M18.5 9.5V19M9.4 9.5V19M14.6 9.5V19"/><path d="M3.5 19.5h17"/></svg></span>
+        내 계좌·잔액<span class="meta" id="menuAcct">0개</span>
+      </button>
       <button class="menu-item" data-menu="fixed">
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5C4 6.6 8 5 12 5s8 1.6 8 3.5S16 12 12 12 4 10.4 4 8.5Z"/><path d="M4 8.5v7C4 17.4 8 19 12 19s8-1.6 8-3.5v-7"/></svg></span>
         매달 고정 내역<span class="meta" id="menuRecur">0건</span>
@@ -778,6 +872,70 @@
       </div>
     </div>
     <p class="sheet-note">기록은 이 기기에만 저장돼요</p>
+  </section>
+
+  <section class="sheet" data-sheet="acct" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="acctSheetTitle">계좌 추가</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">통장·현금처럼 돈이 들어 있는 곳을 등록해 두면, 내역을 적을 때 잔액이 자동으로 맞춰져요.</p>
+
+    <label class="field-label" for="acctName">계좌 이름</label>
+    <input class="text-input" id="acctName" type="text" autocomplete="off" placeholder="예: 토스뱅크">
+    <div class="chip-row" id="acctPresets"></div>
+
+    <label class="field-label" for="acctAlias">짧은 이름 (선택)</label>
+    <input class="text-input" id="acctAlias" type="text" autocomplete="off" placeholder="예: 토스, 카뱅">
+    <p class="sheet-note" style="text-align:left;margin-top:7px">입력창에 이 이름을 같이 쓰면(“토스 치킨 2만”) 그 계좌로 자동 기록돼요.</p>
+
+    <label class="field-label" for="acctOpening">초기 잔액</label>
+    <div class="money-input" style="margin-top:0"><input id="acctOpening" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button class="qbtn" data-acct-open="100000">+10만</button>
+      <button class="qbtn" data-acct-open="50000">+5만</button>
+      <button class="qbtn" data-acct-open="10000">+1만</button>
+      <button class="qbtn ghost" data-acct-open="clear">지우기</button>
+    </div>
+    <p class="sheet-note" id="acctNowNote" hidden></p>
+
+    <span class="field-label">색상</span>
+    <div class="swatches" id="acctSwatches"></div>
+
+    <div class="sheet-actions">
+      <button class="btn-danger" id="acctDelete" hidden>삭제</button>
+      <button class="btn-primary" id="acctSave">저장</button>
+    </div>
+  </section>
+
+  <section class="sheet" data-sheet="acctpick" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>어느 계좌에 기록할까요?</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">여기서 고른 계좌로 기록돼요. 입력창에 계좌 이름을 같이 써도 바로 잡혀요.</p>
+    <div class="acct-rows" id="acctPickRows"></div>
+    <button class="add-line" id="acctPickNone">계좌 없이 기록하기</button>
+  </section>
+
+  <section class="sheet" data-sheet="transfer" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>계좌 간 이체</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">지출로 잡지 않고 두 계좌의 잔액만 옮겨요.</p>
+    <span class="field-label">보내는 계좌 · 받는 계좌</span>
+    <div class="transfer-box">
+      <select id="trfFrom" aria-label="보내는 계좌"></select>
+      <span class="arrow">→</span>
+      <select id="trfTo" aria-label="받는 계좌"></select>
+    </div>
+    <label class="field-label" for="trfAmount">옮길 금액</label>
+    <div class="money-input" style="margin-top:0"><input id="trfAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button class="qbtn" data-trf-add="100000">+10만</button>
+      <button class="qbtn" data-trf-add="50000">+5만</button>
+      <button class="qbtn" data-trf-add="10000">+1만</button>
+      <button class="qbtn ghost" data-trf-add="clear">지우기</button>
+    </div>
+    <label class="field-label" for="trfMemo">메모 (선택)</label>
+    <input class="text-input" id="trfMemo" type="text" autocomplete="off" placeholder="예: 현금 빼기">
+    <p class="sheet-note" id="trfNote"></p>
+    <button class="btn-primary full" id="trfSave">이체하기</button>
   </section>
 
   <section class="sheet" data-sheet="budget" hidden>
@@ -839,6 +997,11 @@
 
     <span class="field-label">분류</span>
     <div class="cat-grid" id="editCats"></div>
+
+    <div id="editAcctWrap" hidden>
+      <span class="field-label">계좌</span>
+      <div class="acct-chips" id="editAccts"></div>
+    </div>
 
     <label class="field-label" for="editDate">날짜</label>
     <input class="text-input" id="editDate" type="date">
@@ -1155,6 +1318,99 @@
     else localStorage.removeItem(KEY_BUDGET + ym);
   }
 
+  /* ---------------- accounts ---------------- */
+  var KEY_ACCT = 'acct:';
+  var KEY_TRF = 'trf:';
+  var ACCT_COLORS = ['#0B2A6B', '#2461E7', '#12945F', '#FA7A22', '#8B5CF6', '#EC4899', '#0EA5A4', '#6B7280'];
+  var ACCT_PRESETS = [
+    { name: '토스뱅크', alias: '토스' },
+    { name: '카카오뱅크', alias: '카뱅' },
+    { name: '농협', alias: '농협' },
+    { name: '현금', alias: '현금' },
+    { name: '국민은행', alias: '국민' },
+    { name: '신한은행', alias: '신한' },
+    { name: '우리은행', alias: '우리' },
+    { name: '하나은행', alias: '하나' }
+  ];
+
+  var acctCache = { list: [], map: {} };
+
+  function validAcct(v){ return v.id && typeof v.name === 'string' && v.name.length > 0; }
+  function refreshAccts(){
+    var list = readKeys(KEY_ACCT, validAcct);
+    list.sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+    var map = {};
+    list.forEach(function(a){ map[a.id] = a; });
+    acctCache = { list: list, map: map };
+    return acctCache;
+  }
+  function acctBy(id){ return id && acctCache.map[id] ? acctCache.map[id] : null; }
+  function storeAcct(a){ localStorage.setItem(KEY_ACCT + a.id, JSON.stringify(a)); }
+  function removeAcct(id){ localStorage.removeItem(KEY_ACCT + id); }
+  function allTrf(){
+    return readKeys(KEY_TRF, function(v){ return v.id && v.from && v.to && typeof v.amount === 'number' && v.amount > 0; });
+  }
+  function storeTrf(r){ localStorage.setItem(KEY_TRF + r.id, JSON.stringify(r)); }
+
+  function acctBalances(){
+    var out = {};
+    acctCache.list.forEach(function(a){ out[a.id] = Number(a.opening) || 0; });
+    allTx().forEach(function(t){
+      if (!t.accountId || out[t.accountId] === undefined) return;
+      out[t.accountId] += (t.type === 'in' ? t.amount : -t.amount);
+    });
+    allTrf().forEach(function(r){
+      if (out[r.from] !== undefined) out[r.from] -= r.amount;
+      if (out[r.to] !== undefined) out[r.to] += r.amount;
+    });
+    return out;
+  }
+  function acctTotalOf(bal){
+    var t = 0;
+    acctCache.list.forEach(function(a){ t += (bal[a.id] || 0); });
+    return t;
+  }
+
+  /* 빠른 입력에 쓸 기본 계좌 ('' = 계좌 없이) */
+  function entryAcct(){
+    var list = acctCache.list;
+    if (!list.length) return null;
+    if (state.entryAccountId === '') return null;
+    if (state.entryAccountId) {
+      var a = acctBy(state.entryAccountId);
+      if (a) return a;
+    }
+    return list[0];
+  }
+
+  function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  /* 입력 글에서 등록된 계좌 이름(별칭·앞글자)을 찾아낸다 */
+  function matchAcct(text){
+    var list = acctCache.list;
+    var t = String(text || '');
+    if (!list.length || !t) return null;
+    var best = null;
+    list.forEach(function(a){
+      var keys = [], seen = {};
+      if (a.name) keys.push(a.name);
+      if (a.alias) keys.push(a.alias);
+      if (a.name && a.name.length >= 3) keys.push(a.name.slice(0, 2));
+      keys.forEach(function(k){
+        k = String(k || '').trim();
+        if (!k || seen[k]) return;
+        seen[k] = 1;
+        var re = new RegExp('(^|[\\s,·])' + escRe(k) + '(?=[\\s,·]|$)', 'i');
+        var m = re.exec(t);
+        if (!m) return;
+        var idx = m.index + m[1].length;
+        var score = k.length * 10 + (idx === 0 ? 3 : 0);
+        if (!best || score > best.score) best = { acct: a, index: idx, len: k.length, score: score };
+      });
+    });
+    return best;
+  }
+
   /* ---------------- helpers ---------------- */
   function fmt(n){
     n = Math.round(Number(n) || 0);
@@ -1199,7 +1455,11 @@
     editingId: null,
     editType: 'out',
     editCat: 'etc',
-    catPickFor: 0
+    catPickFor: 0,
+    entryAccountId: null,
+    editAccountId: '',
+    acctEditingId: null,
+    acctColor: ACCT_COLORS[0]
   };
 
   var els = {
@@ -1340,11 +1600,14 @@
     var c = catOf(t);
     var sign = t.type === 'in' ? '+' : '-';
     var sub = dayLabel(t.date) + (t.time ? ' ' + esc(t.time) : '');
+    var a = acctBy(t.accountId);
     return '<button class="row cat-' + c + '" data-id="' + esc(t.id) + '">' +
       '<span class="row-ico">' + ICON[c] + '</span>' +
       '<span class="row-main">' +
         '<span class="pill">' + CATS[c].name + '</span>' +
-        '<span class="row-top"><span class="row-name">' + esc(t.name || '내역') + '</span></span>' +
+        '<span class="row-top"><span class="row-name">' + esc(t.name || '내역') + '</span>' +
+          (a ? '<span class="row-acct" style="--ac:' + esc(a.color || '#6B7280') + '">' + esc(a.name) + '</span>' : '') +
+        '</span>' +
         '<span class="row-sub">' + sub + '</span>' +
       '</span>' +
       '<span class="row-amt' + (t.type === 'in' ? ' in' : '') + '">' + sign + fmt(t.amount) + '원</span>' +
@@ -1615,6 +1878,59 @@
     }
   }
 
+  /* ---------------- render: accounts ---------------- */
+  function acctRowsHTML(bal){
+    return acctCache.list.map(function(a){
+      var b = bal[a.id] || 0;
+      return '<button class="acct-row" data-acct-edit="' + esc(a.id) + '">' +
+        '<span class="acct-dot" style="--ac:' + esc(a.color || '#6B7280') + '"></span>' +
+        '<span class="acct-name">' + esc(a.name) + (a.alias && a.alias !== a.name ? '<small>' + esc(a.alias) + '</small>' : '') + '</span>' +
+        '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
+        '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderAccounts(){
+    var list = acctCache.list;
+    var bal = acctBalances();
+    var total = acctTotalOf(bal);
+
+    var totalEl = $('#acctTotal');
+    totalEl.innerHTML = (total < 0 ? '-' : '') + fmt(Math.abs(total)) + '<small>원</small>';
+    totalEl.classList.toggle('neg', total < 0);
+    totalEl.style.color = total < 0 ? 'var(--danger)' : '';
+
+    $('#acctRows').innerHTML = acctRowsHTML(bal);
+    $('#acctRows').hidden = list.length === 0;
+    $('#acctEmpty').hidden = list.length > 0;
+
+    var trfBtn = $('#acctTransferBtn');
+    trfBtn.disabled = list.length < 2;
+    trfBtn.style.opacity = list.length < 2 ? '.42' : '';
+
+    $('#menuAcct').textContent = list.length + '개';
+
+    var pill = $('#acctSumPill');
+    if (list.length) {
+      pill.hidden = false;
+      $('#acctSumText').textContent = '계좌 ' + list.length + '개 · ' + (total < 0 ? '-' : '') + fmt(Math.abs(total)) + '원';
+    } else {
+      pill.hidden = true;
+    }
+  }
+
+  function renderAcctPill(){
+    var pill = $('#acctPill');
+    if (!acctCache.list.length) { pill.hidden = true; return; }
+    pill.hidden = false;
+    var m = matchAcct(els.input.value);
+    var a = m ? m.acct : entryAcct();
+    pill.style.setProperty('--ac', a ? (a.color || '#6B7280') : 'var(--ink-3)');
+    pill.classList.toggle('on', !!m);
+    $('#acctPillText').textContent = a ? a.name : '계좌 선택';
+  }
+
   /* ---------------- render: preview ---------------- */
   function applyOverride(p){
     var o = state.override;
@@ -1629,10 +1945,31 @@
     return '<span class="pv-chip cat cat-' + c + '"><span class="dot"></span>' + CATS[c].name + '</span>';
   }
 
+  function entryParse(){
+    var text = (els.input.value || '').trim();
+    var m = matchAcct(text);
+    var clean = text;
+    if (m) clean = (text.slice(0, m.index) + ' ' + text.slice(m.index + m.len)).replace(/\s+/g, ' ').trim();
+    return {
+      text: text,
+      clean: clean,
+      matched: !!m,
+      acct: m ? m.acct : entryAcct(),
+      entries: parseEntries(clean)
+    };
+  }
+
+  function acctChipHTML(a){
+    if (!a) return '';
+    return '<span class="pv-chip acct" style="--ac:' + esc(a.color || '#6B7280') + '"><span class="dot"></span>🏦 ' + esc(a.name) + '</span>' +
+      '<span class="sep">·</span>';
+  }
+
   function renderPreview(){
     var text = els.input.value.trim();
     if (text !== state.entryText) { state.entryText = text; state.override = null; }
     els.dateBtn.classList.toggle('on', state.entryDate !== todayISO());
+    renderAcctPill();
 
     if (!text) {
       state.entries = [];
@@ -1643,7 +1980,8 @@
       return;
     }
 
-    var entries = parseEntries(text);
+    var ctx = entryParse();
+    var entries = ctx.entries;
     if (!entries.length) {
       state.entries = [];
       els.preview.className = 'pv err';
@@ -1661,7 +1999,8 @@
       var p = applyOverride(entries[0]);
       var c = p.type === 'in' ? 'income' : (CATS[p.cat] && p.cat !== 'income' ? p.cat : 'etc');
       els.preview.innerHTML =
-        '<span class="spark">✦</span><span class="lab">자동 분류:</span>' +
+        '<span class="spark">✦</span>' +
+        (ctx.acct ? acctChipHTML(ctx.acct) : '<span class="lab">자동 분류:</span>') +
         '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + CATS[c].name + '</button>' +
         '<span class="sep">·</span>' +
         '<span class="pv-chip name">' + esc(p.name) + '</span>' +
@@ -1677,7 +2016,8 @@
         esc(e.name) + ' ' + (e.type === 'in' ? '+' : '-') + chipFmt(e.amount) + '</button>';
     }).join('<span class="sep">·</span>');
     els.preview.innerHTML =
-      '<span class="spark">✦</span><span class="lab">' + entries.length + '건 감지:</span>' + shown +
+      '<span class="spark">✦</span>' + (ctx.acct ? acctChipHTML(ctx.acct) : '') +
+      '<span class="lab">' + entries.length + '건:</span>' + shown +
       (entries.length > 2 ? '<span class="sep">·</span><span class="pv-chip name">+' + (entries.length - 2) + '</span>' : '');
     els.submitBtn.textContent = '모두 기록';
   }
@@ -1694,8 +2034,10 @@
   }
 
   function render(){
+    refreshAccts();
     renderHeader();
     renderSummary();
+    renderAccounts();
     renderRecent();
     renderCats();
     renderFavs();
@@ -1722,7 +2064,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (tab === 'analysis') renderCalendar();
     if (tab === 'list') renderList();
-    if (tab === 'fixed') renderFixed();
+    if (tab === 'fixed') { renderAccounts(); renderFixed(); }
   }
 
   /* ---------------- sheets ---------------- */
@@ -1803,6 +2145,7 @@
     state.editingId = id;
     state.editType = tx.type;
     state.editCat = tx.cat;
+    state.editAccountId = tx.accountId || '';
     $('#editName').value = tx.name || '';
     $('#editAmount').value = fmt(tx.amount);
     $('#editDate').value = tx.date;
@@ -1812,6 +2155,7 @@
     b.dataset.armed = '';
     renderEditType();
     renderCatGrid($('#editCats'), tx.cat);
+    renderEditAccts();
     openSheet('edit');
   }
   function renderEditType(){
@@ -1836,6 +2180,7 @@
       date: date, time: tx.time || nowHM(), created: tx.created || Date.now()
     };
     if (tx.recurId) next.recurId = tx.recurId;
+    if (state.editAccountId) next.accountId = state.editAccountId;
     saveTx(next);
     closeSheet();
     state.view = ymOf(date);
@@ -1933,12 +2278,175 @@
     toast('삭제했어요');
   }
 
+  /* ---------------- accounts UI ---------------- */
+  function renderEditAccts(){
+    var wrap = $('#editAcctWrap');
+    if (!acctCache.list.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    var cur = state.editAccountId || '';
+    var html = '<button class="acct-chip' + (cur ? '' : ' on') + '" data-edit-acct="">계좌 없음</button>';
+    html += acctCache.list.map(function(a){
+      return '<button class="acct-chip' + (a.id === cur ? ' on' : '') + '" data-edit-acct="' + esc(a.id) + '" style="--ac:' + esc(a.color || '#6B7280') + '"><span class="dot"></span>' + esc(a.name) + '</button>';
+    }).join('');
+    $('#editAccts').innerHTML = html;
+  }
+
+  function renderSwatches(){
+    $('#acctSwatches').innerHTML = ACCT_COLORS.map(function(col){
+      return '<button class="sw' + (col === state.acctColor ? ' on' : '') + '" data-acct-color="' + col + '" style="--ac:' + col + '" aria-label="색상 고르기"></button>';
+    }).join('');
+  }
+
+  function renderPresets(){
+    $('#acctPresets').innerHTML = ACCT_PRESETS.map(function(p, i){
+      return '<button class="chip" data-acct-preset="' + i + '">' + esc(p.alias || p.name) + '</button>';
+    }).join('');
+  }
+
+  function openAcctForm(id){
+    state.acctEditingId = id || null;
+    var a = id ? acctBy(id) : null;
+    $('#acctSheetTitle').textContent = a ? '계좌 수정' : '계좌 추가';
+    $('#acctName').value = a ? a.name : '';
+    $('#acctAlias').value = a ? (a.alias || '') : '';
+    $('#acctOpening').value = a ? fmt(a.opening || 0) : '';
+    state.acctColor = (a && a.color) || ACCT_COLORS[acctCache.list.length % ACCT_COLORS.length];
+    renderSwatches();
+    renderPresets();
+
+    var del = $('#acctDelete');
+    del.hidden = !a;
+    del.classList.remove('armed');
+    del.textContent = '삭제';
+    del.dataset.armed = '';
+
+    var note = $('#acctNowNote');
+    if (a) {
+      var b = acctBalances()[a.id] || 0;
+      note.hidden = false;
+      note.innerHTML = '지금 잔액 <b>' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</b> · 초기 잔액에 내역이 더해진 금액이에요';
+    } else {
+      note.hidden = true;
+    }
+    openSheet('acct');
+  }
+
+  function saveAcctForm(){
+    var name = $('#acctName').value.trim().replace(/\s+/g, ' ');
+    if (!name) { toast('계좌 이름을 적어 주세요'); $('#acctName').focus(); return; }
+    var alias = $('#acctAlias').value.trim().replace(/\s+/g, '').slice(0, 8);
+    var opening = parseInt(digitsOnly($('#acctOpening').value), 10) || 0;
+    var id = state.acctEditingId;
+    var old = id ? acctBy(id) : null;
+    var data = {
+      id: id || uid(),
+      name: name,
+      alias: alias,
+      color: state.acctColor || ACCT_COLORS[0],
+      opening: opening,
+      created: (old && old.created) || Date.now()
+    };
+    storeAcct(data);
+    if (!id) state.entryAccountId = data.id;
+    closeSheet();
+    render();
+    toast(id ? '계좌를 고쳤어요' : name + ' 계좌를 추가했어요');
+  }
+
+  function deleteAcctForm(){
+    var b = $('#acctDelete');
+    if (b.dataset.armed !== '1') {
+      b.dataset.armed = '1';
+      b.classList.add('armed');
+      b.textContent = '정말 삭제?';
+      return;
+    }
+    var id = state.acctEditingId;
+    if (!id) return;
+    var linked = allTx().filter(function(t){ return t.accountId === id; }).length;
+    removeAcct(id);
+    if (state.entryAccountId === id) state.entryAccountId = null;
+    closeSheet();
+    render();
+    toast(linked ? '계좌만 지웠어요 · 내역 ' + linked + '건은 그대로 남아요' : '계좌를 지웠어요');
+  }
+
+  function openAcctPicker(){
+    if (!acctCache.list.length) { openAcctForm(null); return; }
+    var cur = entryAcct();
+    var curId = cur ? cur.id : '';
+    var bal = acctBalances();
+    $('#acctPickRows').innerHTML = acctCache.list.map(function(a){
+      var b = bal[a.id] || 0;
+      return '<button class="acct-row' + (a.id === curId ? ' on' : '') + '" data-acct-pick="' + esc(a.id) + '">' +
+        '<span class="acct-dot" style="--ac:' + esc(a.color || '#6B7280') + '"></span>' +
+        '<span class="acct-name">' + esc(a.name) + '</span>' +
+        '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
+      '</button>';
+    }).join('');
+    $('#acctPickNone').textContent = curId ? '계좌 없이 기록하기' : '계좌 없이 기록 중 · 그대로 쓰기';
+    openSheet('acctpick');
+  }
+
+  function renderTrf(){
+    var from = $('#trfFrom').value;
+    var to = $('#trfTo').value;
+    var note = $('#trfNote');
+    var save = $('#trfSave');
+    if (!from || !to || from === to) {
+      note.textContent = '서로 다른 두 계좌를 골라 주세요';
+      save.disabled = true;
+      return;
+    }
+    var bal = acctBalances();
+    var amt = parseInt(digitsOnly($('#trfAmount').value), 10) || 0;
+    var fb = bal[from] || 0, tb = bal[to] || 0;
+    var fa = acctBy(from), ta = acctBy(to);
+    save.disabled = false;
+    note.innerHTML = (fa ? esc(fa.name) : '') + ' ' + fmt(fb) + ' → ' + fmt(fb - amt) + '원 · ' +
+      (ta ? esc(ta.name) : '') + ' ' + fmt(tb) + ' → ' + fmt(tb + amt) + '원';
+  }
+
+  function openTransfer(){
+    var list = acctCache.list;
+    if (list.length < 2) { toast('계좌가 2개 이상 있어야 이체할 수 있어요'); return; }
+    var opts = list.map(function(a){ return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('');
+    $('#trfFrom').innerHTML = opts;
+    $('#trfTo').innerHTML = opts;
+    $('#trfFrom').value = list[0].id;
+    $('#trfTo').value = list[1].id;
+    $('#trfAmount').value = '';
+    $('#trfMemo').value = '';
+    renderTrf();
+    openSheet('transfer');
+  }
+
+  function saveTransfer(){
+    var from = $('#trfFrom').value;
+    var to = $('#trfTo').value;
+    if (!from || !to || from === to) { toast('서로 다른 두 계좌를 골라 주세요'); return; }
+    var amt = parseInt(digitsOnly($('#trfAmount').value), 10) || 0;
+    if (amt <= 0) { toast('옮길 금액을 적어 주세요'); $('#trfAmount').focus(); return; }
+    var bal = acctBalances();
+    if (amt > (bal[from] || 0)) { toast('보내는 계좌 잔액이 부족해요'); return; }
+    var fa = acctBy(from), ta = acctBy(to);
+    storeTrf({
+      id: uid(), from: from, to: to, amount: amt,
+      memo: $('#trfMemo').value.trim(), date: todayISO(), created: Date.now()
+    });
+    closeSheet();
+    render();
+    toast((fa ? fa.name : '') + ' → ' + (ta ? ta.name : '') + ' ' + fmt(amt) + '원 옮겼어요');
+  }
+
   /* ---------------- recording ---------------- */
   function record(){
     var text = els.input.value.trim();
     if (!text) return;
-    var entries = parseEntries(text);
+    var ctx = entryParse();
+    var entries = ctx.entries;
     if (!entries.length) { toast('금액을 찾지 못했어요'); return; }
+    var acctId = ctx.acct ? ctx.acct.id : null;
 
     var toSave = entries.length > 1 ? entries : [applyOverride(entries[0])];
     var firstId = null;
@@ -1949,6 +2457,7 @@
         cat: p.type === 'in' ? 'income' : p.cat,
         date: state.entryDate, time: nowHM(), created: base + i
       };
+      if (acctId) tx.accountId = acctId;
       saveTx(tx);
       if (!firstId) firstId = tx.id;
     });
@@ -1958,12 +2467,13 @@
     state.calSel = state.entryDate;
     els.input.value = '';
     render();
+    var acctTag = acctId ? ' · ' + acctBy(acctId).name : '';
     if (toSave.length === 1) {
       var t = toSave[0];
-      toast((t.type === 'in' ? '+' : '-') + fmt(t.amount) + '원 · ' + CATS[t.type === 'in' ? 'income' : t.cat].name + '에 기록했어요');
+      toast((t.type === 'in' ? '+' : '-') + fmt(t.amount) + '원 · ' + CATS[t.type === 'in' ? 'income' : t.cat].name + acctTag + ' 기록');
     } else {
       var total = toSave.reduce(function(a, x){ return a + (x.type === 'in' ? x.amount : -x.amount); }, 0);
-      toast(toSave.length + '건 기록했어요 · 합계 ' + (total < 0 ? '-' : '+') + fmt(Math.abs(total)) + '원');
+      toast(toSave.length + '건 기록 · 합계 ' + (total < 0 ? '-' : '+') + fmt(Math.abs(total)) + '원');
     }
     els.input.focus();
   }
@@ -2082,6 +2592,7 @@
       var m = b.getAttribute('data-menu');
       closeSheet();
       if (m === 'budget') { setTimeout(openBudget, 120); }
+      else if (m === 'acct') { setTimeout(function(){ goTab('fixed'); var c = $('#acctCard'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); }
       else if (m === 'fixed') { goTab('fixed'); }
       else if (m === 'fav') { goTab('fixed'); }
       else if (m === 'date') { $('#entryDate').value = state.entryDate; setTimeout(function(){ openSheet('date'); }, 120); }
@@ -2253,6 +2764,86 @@
   $('#editAmount').addEventListener('input', function(){ withComma(this); });
   $('#editSave').addEventListener('click', saveEdit);
   $('#editDelete').addEventListener('click', deleteEdit);
+
+  /* ---------------- account events ---------------- */
+  $('#acctPill').addEventListener('click', openAcctPicker);
+  $('#acctSumPill').addEventListener('click', function(){ goTab('fixed'); });
+  $('#acctAdd').addEventListener('click', function(){ openAcctForm(null); });
+  $('#acctAddTop').addEventListener('click', function(){ openAcctForm(null); });
+  $('#acctEmptyAdd').addEventListener('click', function(){ openAcctForm(null); });
+  $('#acctRows').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acct-edit]');
+    if (!b) return;
+    openAcctForm(b.getAttribute('data-acct-edit'));
+  });
+  $('#acctTransferBtn').addEventListener('click', function(){
+    if (acctCache.list.length < 2) { toast('계좌를 2개 이상 추가하면 이체할 수 있어요'); return; }
+    openTransfer();
+  });
+  $('#acctPickRows').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acct-pick]');
+    if (!b) return;
+    state.entryAccountId = b.getAttribute('data-acct-pick');
+    closeSheet();
+    renderPreview();
+  });
+  $('#acctPickNone').addEventListener('click', function(){
+    state.entryAccountId = '';
+    closeSheet();
+    renderPreview();
+  });
+
+  $('#acctPresets').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acct-preset]');
+    if (!b) return;
+    var i = Number(b.getAttribute('data-acct-preset'));
+    var p = ACCT_PRESETS[i];
+    if (!p) return;
+    $('#acctName').value = p.name;
+    $('#acctAlias').value = p.alias;
+    state.acctColor = ACCT_COLORS[i % ACCT_COLORS.length];
+    renderSwatches();
+  });
+  $('#acctSwatches').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acct-color]');
+    if (!b) return;
+    state.acctColor = b.getAttribute('data-acct-color');
+    renderSwatches();
+  });
+  $('#acctOpening').addEventListener('input', function(){ withComma(this); });
+  $$('[data-acct-open]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var input = $('#acctOpening');
+      var add = b.getAttribute('data-acct-open');
+      if (add === 'clear') { input.value = ''; return; }
+      var cur = parseInt(digitsOnly(input.value), 10) || 0;
+      input.value = fmt(cur + parseInt(add, 10));
+    });
+  });
+  $('#acctSave').addEventListener('click', saveAcctForm);
+  $('#acctDelete').addEventListener('click', deleteAcctForm);
+
+  $('#trfFrom').addEventListener('change', renderTrf);
+  $('#trfTo').addEventListener('change', renderTrf);
+  $('#trfAmount').addEventListener('input', function(){ withComma(this); renderTrf(); });
+  $$('[data-trf-add]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var input = $('#trfAmount');
+      var add = b.getAttribute('data-trf-add');
+      if (add === 'clear') { input.value = ''; renderTrf(); return; }
+      var cur = parseInt(digitsOnly(input.value), 10) || 0;
+      input.value = fmt(cur + parseInt(add, 10));
+      renderTrf();
+    });
+  });
+  $('#trfSave').addEventListener('click', saveTransfer);
+
+  $('#editAccts').addEventListener('click', function(e){
+    var b = e.target.closest('[data-edit-acct]');
+    if (!b) return;
+    state.editAccountId = b.getAttribute('data-edit-acct') || '';
+    renderEditAccts();
+  });
 
   /* ---------------- theme ---------------- */
   var THEME_KEY = 'theme';
