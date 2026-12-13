@@ -485,10 +485,16 @@
   .transfer-box .arrow{text-align:center;color:var(--ink-3);font-size:15px;font-weight:800}
 
   /* ---------- sheets ---------- */
-  .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+  .overlay{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+    /* iOS 키보드가 올라오면 보이는 화면(visual viewport)에 맞춰 시트를 올린다 */
+    top:var(--vvt,0px);height:var(--vvh,100%);
+  }
   .overlay-bg{position:absolute;inset:0;background:rgba(11,18,38,.42);backdrop-filter:blur(2px)}
   .sheet{
-    position:relative;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;
+    position:relative;width:100%;max-width:520px;overflow-y:auto;
+    max-height:88vh;max-height:min(88vh, calc(var(--vvh, 100vh) - 6px));
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     background:var(--surface);border-radius:24px 24px 0 0;
     padding:8px 18px calc(20px + env(safe-area-inset-bottom));
     box-shadow:0 -12px 40px rgba(11,18,38,.18);
@@ -516,8 +522,19 @@
   .btn-primary.full{width:100%;margin-top:16px}
   .btn-danger{height:48px;padding:0 18px;border-radius:14px;background:var(--fill);color:var(--danger);font-size:14px;font-weight:800;flex:none}
   .btn-danger.armed{background:var(--danger);color:#fff}
-  .sheet-actions{display:flex;gap:8px;margin-top:16px}
+  .sheet-actions{
+    display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;
+    position:sticky;bottom:calc(-1 * (20px + env(safe-area-inset-bottom)));z-index:3;
+    padding:10px 0 calc(10px + env(safe-area-inset-bottom));
+    background:var(--surface);
+    box-shadow:0 -7px 12px -9px rgba(11,18,38,.22);
+  }
   .sheet-actions .btn-primary{flex:1}
+  .sheet-error{
+    width:100%;order:-1;margin:0 0 2px;padding:9px 12px;border-radius:11px;
+    border:1px solid var(--danger);background:transparent;color:var(--danger);
+    font-size:12.5px;font-weight:800;line-height:1.45;text-align:left;letter-spacing:-.2px;
+  }
   .field-label{display:block;font-size:12px;font-weight:800;color:var(--ink-2);margin:14px 2px 6px}
   .text-input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--fill);outline:none;font-size:16px;font-weight:700}
   .text-input:focus{border-color:var(--frame);background:var(--surface)}
@@ -899,8 +916,9 @@
     <div class="swatches" id="acctSwatches"></div>
 
     <div class="sheet-actions">
-      <button class="btn-danger" id="acctDelete" hidden>삭제</button>
-      <button class="btn-primary" id="acctSave">저장</button>
+      <p class="sheet-error" id="acctError" hidden role="alert"></p>
+      <button type="button" class="btn-danger" id="acctDelete" hidden>삭제</button>
+      <button type="button" class="btn-primary" id="acctSave">저장</button>
     </div>
   </section>
 
@@ -1271,18 +1289,52 @@
   var KEY_FAV = 'fav:';
   var KEY_RECUR = 'recur:';
 
+  /* 사파리 개인정보 보호 모드·용량 제한 등으로 setItem이 예외를 던져도
+     기록이 통째로 날아가지 않도록, 실패하면 메모리에 담아 두고 알린다. */
+  var memStore = {};
+  function lsSet(k, v){
+    v = String(v);
+    try {
+      localStorage.setItem(k, v);
+      delete memStore[k];
+      return true;
+    } catch (e) {
+      memStore[k] = v;
+      return false;
+    }
+  }
+  function lsGet(k){
+    try {
+      var v = localStorage.getItem(k);
+      if (v !== null && v !== undefined) return v;
+    } catch (e) {}
+    return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null;
+  }
+  function lsRemove(k){
+    try { localStorage.removeItem(k); } catch (e) {}
+    delete memStore[k];
+  }
+  function lsKeys(){
+    var out = [], i, k;
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        k = localStorage.key(i);
+        if (k) out.push(k);
+      }
+    } catch (e) {}
+    Object.keys(memStore).forEach(function(mk){ if (out.indexOf(mk) < 0) out.push(mk); });
+    return out;
+  }
+
   function uid(){
     return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
   }
   function readKeys(prefix, valid){
-    var keys = [], i, k, out = [];
-    for (i = 0; i < localStorage.length; i++) {
-      k = localStorage.key(i);
-      if (k && k.indexOf(prefix) === 0) keys.push(k);
-    }
-    keys.forEach(function(key){
+    var out = [];
+    lsKeys().forEach(function(key){
+      if (key.indexOf(prefix) !== 0) return;
       try {
-        var v = JSON.parse(localStorage.getItem(key));
+        var v = JSON.parse(lsGet(key));
         if (v && valid(v)) out.push(v);
       } catch (e) {}
     });
@@ -1301,19 +1353,19 @@
     list.sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
     return list;
   }
-  function saveTx(tx){ localStorage.setItem(KEY_TX + tx.id, JSON.stringify(tx)); }
-  function removeTx(id){ localStorage.removeItem(KEY_TX + id); }
-  function saveFav(f){ localStorage.setItem(KEY_FAV + f.id, JSON.stringify(f)); }
-  function removeFav(id){ localStorage.removeItem(KEY_FAV + id); }
-  function saveRecur(r){ localStorage.setItem(KEY_RECUR + r.id, JSON.stringify(r)); }
-  function removeRecur(id){ localStorage.removeItem(KEY_RECUR + id); }
+  function saveTx(tx){ return lsSet(KEY_TX + tx.id, JSON.stringify(tx)); }
+  function removeTx(id){ lsRemove(KEY_TX + id); }
+  function saveFav(f){ return lsSet(KEY_FAV + f.id, JSON.stringify(f)); }
+  function removeFav(id){ lsRemove(KEY_FAV + id); }
+  function saveRecur(r){ return lsSet(KEY_RECUR + r.id, JSON.stringify(r)); }
+  function removeRecur(id){ lsRemove(KEY_RECUR + id); }
   function getBudget(ym){
-    var v = parseInt(localStorage.getItem(KEY_BUDGET + ym), 10);
+    var v = parseInt(lsGet(KEY_BUDGET + ym), 10);
     return isFinite(v) && v > 0 ? v : 0;
   }
   function setBudget(ym, value){
-    if (value > 0) localStorage.setItem(KEY_BUDGET + ym, String(Math.round(value)));
-    else localStorage.removeItem(KEY_BUDGET + ym);
+    if (value > 0) lsSet(KEY_BUDGET + ym, String(Math.round(value)));
+    else lsRemove(KEY_BUDGET + ym);
   }
 
   /* ---------------- accounts ---------------- */
@@ -1343,12 +1395,12 @@
     return acctCache;
   }
   function acctBy(id){ return id && acctCache.map[id] ? acctCache.map[id] : null; }
-  function storeAcct(a){ localStorage.setItem(KEY_ACCT + a.id, JSON.stringify(a)); }
-  function removeAcct(id){ localStorage.removeItem(KEY_ACCT + id); }
+  function storeAcct(a){ return lsSet(KEY_ACCT + a.id, JSON.stringify(a)); }
+  function removeAcct(id){ lsRemove(KEY_ACCT + id); }
   function allTrf(){
     return readKeys(KEY_TRF, function(v){ return v.id && v.from && v.to && typeof v.amount === 'number' && v.amount > 0; });
   }
-  function storeTrf(r){ localStorage.setItem(KEY_TRF + r.id, JSON.stringify(r)); }
+  function storeTrf(r){ return lsSet(KEY_TRF + r.id, JSON.stringify(r)); }
 
   function acctBalances(){
     var out = {};
@@ -1434,6 +1486,27 @@
   function digitsOnly(s){ return String(s || '').replace(/[^\d]/g, ''); }
   function withComma(input){
     input.value = input.value.replace(/[^\d]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  /* 금액 입력 계산: "5만", "3천5백", "1.5만", "50,000" 모두 숫자로 바꿔 준다 */
+  function parseMoney(s){
+    var raw = normalizeDigits(String(s == null ? '' : s)).trim();
+    if (!raw) return 0;
+    var phrases = findPhrases(raw);
+    if (phrases.length) return phrases[0].value;
+    var d = digitsOnly(raw);
+    return d ? parseInt(d, 10) : 0;
+  }
+  /* 숫자만 쓴 동안에는 콤마를 넣고, "5만"처럼 한글이 섞이면 그대로 둔다 */
+  function formatMoneyInput(input){
+    var raw = input.value;
+    if (/^[\d,\s]*$/.test(raw)) {
+      input.value = raw.replace(/[^\d]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+  }
+  /* 입력창을 떼면 "5만" → "50,000"으로 정리해서 헷갈리지 않게 */
+  function normalizeMoneyInput(input){
+    var v = parseMoney(input.value);
+    input.value = v ? fmt(v) : '';
   }
 
   /* ---------------- state ---------------- */
@@ -2085,7 +2158,7 @@
     openSheet('budget');
   }
   function saveBudget(){
-    var v = parseInt(digitsOnly($('#budgetInput').value), 10) || 0;
+    var v = parseMoney($('#budgetInput').value);
     setBudget(state.view, v);
     closeSheet();
     render();
@@ -2160,7 +2233,7 @@
     if (!id) return;
     var tx = allTx().filter(function(t){ return t.id === id; })[0];
     if (!tx) { closeSheet(); return; }
-    var amount = parseInt(digitsOnly($('#editAmount').value), 10) || 0;
+    var amount = parseMoney($('#editAmount').value);
     if (amount <= 0) { toast('금액을 입력해 주세요'); $('#editAmount').focus(); return; }
     var name = $('#editName').value.trim() || '내역';
     var date = $('#editDate').value || tx.date;
@@ -2234,7 +2307,7 @@
 
   function saveItem(){
     var name = $('#itemName').value.trim();
-    var amount = parseInt(digitsOnly($('#itemAmount').value), 10) || 0;
+    var amount = parseMoney($('#itemAmount').value);
     if (!name) { toast('내용을 입력해 주세요'); $('#itemName').focus(); return; }
     if (!amount) { toast('금액을 입력해 주세요'); $('#itemAmount').focus(); return; }
     var cat = form.type === 'in' ? 'income' : (form.cat === 'income' ? 'etc' : form.cat);
@@ -2296,6 +2369,7 @@
   function openAcctForm(id){
     state.acctEditingId = id || null;
     var a = id ? acctBy(id) : null;
+    showAcctError('');
     $('#acctSheetTitle').textContent = a ? '계좌 수정' : '계좌 추가';
     $('#acctName').value = a ? a.name : '';
     $('#acctAlias').value = a ? (a.alias || '') : '';
@@ -2319,13 +2393,34 @@
       note.hidden = true;
     }
     openSheet('acct');
+    var sheet = $('[data-sheet="acct"]');
+    if (sheet) { try { sheet.scrollTop = 0; } catch (e) {} }
   }
 
+  /* 시트 안에 바로 보이는 안내문 (화면 아래 토스트는 키보드에 가릴 수 있어서) */
+  function showAcctError(msg){
+    var el = $('#acctError');
+    if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = msg;
+  }
+
+  var acctSaving = false;
   function saveAcctForm(){
-    var name = $('#acctName').value.trim().replace(/\s+/g, ' ');
-    if (!name) { toast('계좌 이름을 적어 주세요'); $('#acctName').focus(); return; }
-    var alias = $('#acctAlias').value.trim().replace(/\s+/g, '').slice(0, 8);
-    var opening = parseInt(digitsOnly($('#acctOpening').value), 10) || 0;
+    if (acctSaving) return;
+    var nameEl = $('#acctName'), aliasEl = $('#acctAlias'), openEl = $('#acctOpening');
+    showAcctError('');
+    var name = String(nameEl ? nameEl.value : '').trim().replace(/\s+/g, ' ');
+    var alias = String(aliasEl ? aliasEl.value : '').trim().replace(/\s+/g, '').slice(0, 8);
+    if (!name && alias) name = alias;
+    if (!name) {
+      showAcctError('계좌 이름을 적어 주세요 (예: 토스뱅크)');
+      if (nameEl) { try { nameEl.focus(); } catch (e) {} }
+      return;
+    }
+    var opening = parseMoney(openEl ? openEl.value : '');
+    if (!isFinite(opening) || opening < 0) opening = 0;
     var id = state.acctEditingId;
     var old = id ? acctBy(id) : null;
     var data = {
@@ -2336,11 +2431,29 @@
       opening: opening,
       created: (old && old.created) || Date.now()
     };
-    storeAcct(data);
-    if (!id) state.entryAccountId = data.id;
-    closeSheet();
-    render();
-    toast(id ? '계좌를 고쳤어요' : name + ' 계좌를 추가했어요');
+    acctSaving = true;
+    var stored = false;
+    try {
+      stored = storeAcct(data);
+      if (!id) state.entryAccountId = data.id;
+      refreshAccts();
+    } catch (e) {
+      showAcctError('저장하지 못했어요. 잠시 후 다시 눌러 주세요.');
+      acctSaving = false;
+      return;
+    }
+    try { closeSheet(); } catch (e) {}
+    var rendered = true;
+    try { render(); } catch (e) { rendered = false; }
+    if (!rendered) {
+      try { renderAccounts(); renderFixed(); } catch (e) {}
+      toast('저장했어요 · 화면이 안 바뀌면 새로고침해 주세요');
+    } else if (!stored) {
+      toast(name + ' 계좌를 추가했어요 · 이 기기 저장이 막혀 있어 앱을 닫으면 사라질 수 있어요');
+    } else {
+      toast(id ? '계좌를 고쳤어요' : name + ' 계좌를 추가했어요');
+    }
+    acctSaving = false;
   }
 
   function deleteAcctForm(){
@@ -2389,7 +2502,7 @@
       return;
     }
     var bal = acctBalances();
-    var amt = parseInt(digitsOnly($('#trfAmount').value), 10) || 0;
+    var amt = parseMoney($('#trfAmount').value);
     var fb = bal[from] || 0, tb = bal[to] || 0;
     var fa = acctBy(from), ta = acctBy(to);
     save.disabled = false;
@@ -2415,7 +2528,7 @@
     var from = $('#trfFrom').value;
     var to = $('#trfTo').value;
     if (!from || !to || from === to) { toast('서로 다른 두 계좌를 골라 주세요'); return; }
-    var amt = parseInt(digitsOnly($('#trfAmount').value), 10) || 0;
+    var amt = parseMoney($('#trfAmount').value);
     if (amt <= 0) { toast('옮길 금액을 적어 주세요'); $('#trfAmount').focus(); return; }
     var bal = acctBalances();
     if (amt > (bal[from] || 0)) { toast('보내는 계좌 잔액이 부족해요'); return; }
@@ -2592,13 +2705,14 @@
 
   $('#budgetEdit').addEventListener('click', openBudget);
   $('#budgetSave').addEventListener('click', saveBudget);
-  $('#budgetInput').addEventListener('input', function(){ withComma(this); });
+  $('#budgetInput').addEventListener('input', function(){ formatMoneyInput(this); });
+  $('#budgetInput').addEventListener('blur', function(){ normalizeMoneyInput(this); });
   $$('[data-budget-add]').forEach(function(b){
     b.addEventListener('click', function(){
       var input = $('#budgetInput');
       var add = b.getAttribute('data-budget-add');
       if (add === 'clear') { input.value = ''; return; }
-      var cur = parseInt(digitsOnly(input.value), 10) || 0;
+      var cur = parseMoney(input.value);
       input.value = fmt(cur + parseInt(add, 10));
     });
   });
@@ -2730,7 +2844,8 @@
       x.classList.toggle('on', x.getAttribute('data-cat') === form.cat);
     });
   });
-  $('#itemAmount').addEventListener('input', function(){ withComma(this); });
+  $('#itemAmount').addEventListener('input', function(){ formatMoneyInput(this); });
+  $('#itemAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); });
   $('#itemDay').addEventListener('input', function(){ this.value = digitsOnly(this.value).slice(0, 2); });
   $('#itemSave').addEventListener('click', saveItem);
   $('#itemDelete').addEventListener('click', deleteItem);
@@ -2751,7 +2866,8 @@
       x.classList.toggle('on', x.getAttribute('data-cat') === state.editCat);
     });
   });
-  $('#editAmount').addEventListener('input', function(){ withComma(this); });
+  $('#editAmount').addEventListener('input', function(){ formatMoneyInput(this); });
+  $('#editAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); });
   $('#editSave').addEventListener('click', saveEdit);
   $('#editDelete').addEventListener('click', deleteEdit);
 
@@ -2799,28 +2915,44 @@
     state.acctColor = b.getAttribute('data-acct-color');
     renderSwatches();
   });
-  $('#acctOpening').addEventListener('input', function(){ withComma(this); });
+  $('#acctOpening').addEventListener('input', function(){ formatMoneyInput(this); });
+  $('#acctOpening').addEventListener('blur', function(){ normalizeMoneyInput(this); });
+  ['#acctName', '#acctAlias', '#acctOpening'].forEach(function(sel){
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); if (el.blur) el.blur(); saveAcctForm(); }
+    });
+  });
   $$('[data-acct-open]').forEach(function(b){
     b.addEventListener('click', function(){
       var input = $('#acctOpening');
       var add = b.getAttribute('data-acct-open');
-      if (add === 'clear') { input.value = ''; return; }
-      var cur = parseInt(digitsOnly(input.value), 10) || 0;
+      if (add === 'clear') { input.value = ''; showAcctError(''); return; }
+      var cur = parseMoney(input.value);
       input.value = fmt(cur + parseInt(add, 10));
+      showAcctError('');
     });
   });
-  $('#acctSave').addEventListener('click', saveAcctForm);
-  $('#acctDelete').addEventListener('click', deleteAcctForm);
+  /* 계좌 저장·삭제는 문서 단계에서 한 번만 받는다 (버튼이 다시 그려져도 안전) */
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#acctSave, #acctDelete') : null;
+    if (!t) return;
+    e.preventDefault();
+    if (t.id === 'acctSave') saveAcctForm();
+    else if (t.id === 'acctDelete') deleteAcctForm();
+  });
 
   $('#trfFrom').addEventListener('change', renderTrf);
   $('#trfTo').addEventListener('change', renderTrf);
-  $('#trfAmount').addEventListener('input', function(){ withComma(this); renderTrf(); });
+  $('#trfAmount').addEventListener('input', function(){ formatMoneyInput(this); renderTrf(); });
+  $('#trfAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); renderTrf(); });
   $$('[data-trf-add]').forEach(function(b){
     b.addEventListener('click', function(){
       var input = $('#trfAmount');
       var add = b.getAttribute('data-trf-add');
       if (add === 'clear') { input.value = ''; renderTrf(); return; }
-      var cur = parseInt(digitsOnly(input.value), 10) || 0;
+      var cur = parseMoney(input.value);
       input.value = fmt(cur + parseInt(add, 10));
       renderTrf();
     });
@@ -2865,6 +2997,32 @@
   });
 
   /* ---------------- boot ---------------- */
+  /* iOS 키보드·주소창 높이가 바뀌어도 시트의 저장 버튼이 가려지지 않게 한다 */
+  function syncViewport(){
+    var vv = window.visualViewport, root = document.documentElement;
+    if (!vv || !root) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+  }
+  if (window.visualViewport) {
+    syncViewport();
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
+  window.addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', syncViewport);
+
+  /* 시트 안 입력창을 누르면 그 칸이 키보드·저장 버튼에 가리지 않도록 올려 준다 */
+  document.addEventListener('focusin', function(e){
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('.sheet')) return;
+    setTimeout(function(){
+      syncViewport();
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      catch (err) { try { t.scrollIntoView(); } catch (e2) {} }
+    }, 280);
+  });
+
   state.view = currentYM();
   state.entryDate = todayISO();
   state.calSel = todayISO();
