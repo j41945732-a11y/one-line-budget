@@ -2774,10 +2774,76 @@
   }
   function closeSheet(){
     els.overlay.hidden = true;
-    $$('.sheet', els.overlay).forEach(function(s){ s.hidden = true; });
+    $$('.sheet', els.overlay).forEach(function(s){
+      s.hidden = true;
+      s.style.transform = '';
+      s.style.transition = '';
+      s.style.willChange = '';
+    });
+    if (els.overlayBg) els.overlayBg.style.opacity = '';
     document.body.style.overflow = '';
   }
   function anySheetOpen(){ return !els.overlay.hidden; }
+
+  /* ---------------- 바텀시트: 아래로 밀어 닫기 ---------------- */
+  var sheetDrag = null;
+  function currentSheet(){
+    var list = $$('.sheet', els.overlay).filter(function(s){ return !s.hidden; });
+    return list[0] || null;
+  }
+  els.overlay.addEventListener('touchstart', function(e){
+    var s = currentSheet();
+    if (!s || !e.target.closest('.sheet')) { sheetDrag = null; return; }
+    var t = e.touches[0];
+    sheetDrag = { sheet: s, x0: t.clientX, y0: t.clientY, t0: Date.now(), moved: false, off: 0 };
+  }, { passive: true });
+  els.overlay.addEventListener('touchmove', function(e){
+    if (!sheetDrag) return;
+    var t = e.touches[0];
+    var dy = t.clientY - sheetDrag.y0;
+    var dx = t.clientX - sheetDrag.x0;
+    if (!sheetDrag.moved) {
+      /* 옆으로 미는 제스처(칩 가로 스크롤 등)는 건드리지 않는다 */
+      if (Math.abs(dx) > Math.abs(dy) + 6) { sheetDrag = null; return; }
+      if (dy <= 0) { sheetDrag = null; return; }
+      if (dy < 4) return;
+    }
+    /* 시트 본문이 위로 스크롤된 상태면 손대지 않는다 (맨 위일 때만 닫기) */
+    if (sheetDrag.sheet.scrollTop > 0) { sheetDrag = null; return; }
+    if (e.cancelable) e.preventDefault();
+    sheetDrag.moved = true;
+    var off = dy < 140 ? dy : 140 + (dy - 140) * 0.5;
+    sheetDrag.off = off;
+    var s = sheetDrag.sheet;
+    s.style.transition = 'none';
+    s.style.willChange = 'transform';
+    s.style.transform = 'translateY(' + off.toFixed(1) + 'px)';
+    if (els.overlayBg) els.overlayBg.style.opacity = String(Math.max(0.15, 1 - off / 320));
+  }, { passive: false });
+
+  function endSheetDrag(){
+    if (!sheetDrag) return;
+    var d = sheetDrag;
+    sheetDrag = null;
+    if (!d.moved) return;
+    var s = d.sheet;
+    var dt = Math.max(1, Date.now() - d.t0);
+    var v = d.off / dt;
+    if (d.off > 90 || (d.off > 28 && v > 0.5)) {
+      /* 충분히 내렸거나 빠르게 튕기면 닫기 */
+      s.style.transition = 'transform .18s ease-in';
+      s.style.transform = 'translateY(100%)';
+      setTimeout(function(){ closeSheet(); }, 165);
+      return;
+    }
+    /* 조금만 내렸으면 원위치 */
+    if (els.overlayBg) els.overlayBg.style.opacity = '';
+    s.style.transition = 'transform .2s cubic-bezier(.22,.85,.28,1)';
+    s.style.transform = 'translateY(0px)';
+    setTimeout(function(){ s.style.transition = ''; s.style.willChange = ''; s.style.transform = ''; }, 230);
+  }
+  els.overlay.addEventListener('touchend', endSheetDrag);
+  els.overlay.addEventListener('touchcancel', endSheetDrag);
 
   var toastTimer = null;
   function toast(msg){
