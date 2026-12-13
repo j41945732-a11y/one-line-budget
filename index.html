@@ -432,8 +432,31 @@
   .acct-row:active{background:var(--fill)}
   .acct-row.on{background:var(--fill);border-radius:11px}
   .acct-dot{width:9px;height:9px;border-radius:999px;flex:none;background:var(--ac,var(--ink-3))}
+  .acct-title{flex:1;min-width:0;display:flex;align-items:center;gap:5px}
+  .acct-title .acct-name{flex:0 1 auto}
   .acct-name{flex:1;min-width:0;font-size:14px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
   .acct-name small{font-size:10.5px;font-weight:700;color:var(--ink-3);margin-left:5px}
+  /* 자산 종류 배지 (통장·현금·적금·투자) */
+  .kind-badge{
+    flex:none;height:17px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;
+    font-size:9.5px;font-weight:800;letter-spacing:-.2px;line-height:1;
+    color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent);
+  }
+  .k-bank{--k:#2461E7}
+  .k-cash{--k:#12945F}
+  .k-savings{--k:#8B5CF6}
+  .k-invest{--k:#FA7A22}
+  html[data-theme="dark"] .k-bank{--k:#7EA2FF}
+  html[data-theme="dark"] .k-cash{--k:#43DDA0}
+  html[data-theme="dark"] .k-savings{--k:#B49CFF}
+  html[data-theme="dark"] .k-invest{--k:#FFA062}
+  /* 전체 자산 아래 바로 쓸 돈 / 모아두는 돈 */
+  .acct-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin-top:10px}
+  .acct-split[hidden]{display:none}
+  .acct-split .cell{min-width:0;background:var(--fill);border-radius:12px;padding:8px 9px 7px}
+  .acct-split .k{font-size:11px;font-weight:800;color:var(--ink-2);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acct-split .v{margin-top:1px;font-size:13.5px;font-weight:800;letter-spacing:-.55px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .acct-split .s{margin-top:2px;font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .acct-bal{flex:none;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px;color:var(--ink)}
   .acct-bal.neg{color:var(--danger)}
   .acct-empty{padding:12px 2px 2px;text-align:center;color:var(--ink-3);font-size:12.5px;font-weight:600;line-height:1.55}
@@ -464,6 +487,17 @@
   .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .chip{height:30px;padding:0 11px;border-radius:999px;background:var(--fill);font-size:12px;font-weight:800;color:var(--ink-2)}
   .chip:active{background:var(--fill-2)}
+  .chip .em{font-size:11px;margin-right:3px}
+  /* 자산 종류 고르기 */
+  .kind-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:2px}
+  .kind-btn{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    height:54px;border-radius:12px;background:var(--fill);color:var(--ink-2);
+    font-size:11px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;
+  }
+  .kind-btn .em{font-size:16px;line-height:1}
+  .kind-btn:active{background:var(--fill-2)}
+  .kind-btn.on{background:var(--green-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 35%,transparent)}
   .swatches{display:flex;gap:11px;margin-top:10px;flex-wrap:wrap;padding:1px 2px}
   .sw{width:28px;height:28px;border-radius:999px;background:var(--ac);opacity:.85}
   .sw.on{opacity:1;box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--ac)}
@@ -618,14 +652,14 @@
         <div class="sum-label">총 수입</div>
         <div class="sum-amt in"><span id="totalIn" class="num">0</span><span class="won">원</span></div>
         <div class="bal-pill" id="balancePill">이번 달 잔액 0원</div>
-        <button class="acct-sum-pill" id="acctSumPill" hidden><span class="em">🏦</span><span id="acctSumText">계좌 0개</span></button>
+        <button class="acct-sum-pill" id="acctSumPill" hidden><span class="em">💰</span><span id="acctSumText">자산 0개</span></button>
       </div>
     </div>
 
     <div class="qi">
       <div class="qi-top">
         <div class="qi-label">빠른 입력</div>
-        <button class="acct-pick" id="acctPill" hidden><span class="dot"></span><span id="acctPillText">계좌 선택</span><span class="chev">›</span></button>
+        <button class="acct-pick" id="acctPill" hidden><span class="dot"></span><span id="acctPillText">자산 선택</span><span class="chev">›</span></button>
       </div>
       <div class="qi-box">
         <span class="qi-pen">
@@ -750,21 +784,33 @@
   <section class="view" id="viewFixed" hidden>
     <section class="block" style="padding-bottom:2px">
       <div class="sec-head">
-        <h2><span class="em">🏦</span>내 계좌</h2>
+        <h2><span class="em">💰</span>내 자산</h2>
         <button class="more" id="acctAddTop">＋ 추가</button>
       </div>
       <div class="mini-card acct-card" id="acctCard">
         <div class="acct-total">
           <div>
-            <div class="k">계좌 총 잔액</div>
+            <div class="k">전체 자산</div>
             <div class="big" id="acctTotal">0<small>원</small></div>
           </div>
           <button class="btn-ghost sm" id="acctTransferBtn">⇄ 이체</button>
         </div>
+        <div class="acct-split" id="acctSplit" hidden>
+          <div class="cell">
+            <div class="k">바로 쓸 돈</div>
+            <div class="v" id="acctReady">0원</div>
+            <div class="s">통장·현금</div>
+          </div>
+          <div class="cell">
+            <div class="k">모아두는 돈</div>
+            <div class="v" id="acctSaved">0원</div>
+            <div class="s">적금·투자</div>
+          </div>
+        </div>
         <div class="acct-rows" id="acctRows"></div>
         <div class="acct-empty" id="acctEmpty">
-          통장·현금을 등록하면<br>내역을 적을 때 잔액이 자동으로 맞춰져요
-          <button class="btn-solid" id="acctEmptyAdd" style="margin-top:11px">＋ 첫 계좌 추가</button>
+          통장·현금·적금·투자를 등록하면<br>내역을 적을 때 잔액이 자동으로 맞춰져요
+          <button class="btn-solid" id="acctEmptyAdd" style="margin-top:11px">＋ 첫 자산 추가</button>
         </div>
       </div>
     </section>
@@ -860,7 +906,7 @@
       </button>
       <button class="menu-item" data-menu="acct">
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.2 12 4.5l8.5 4.7"/><path d="M5.5 9.5V19M18.5 9.5V19M9.4 9.5V19M14.6 9.5V19"/><path d="M3.5 19.5h17"/></svg></span>
-        내 계좌·잔액<span class="meta" id="menuAcct">0개</span>
+        내 자산·잔액<span class="meta" id="menuAcct">0개</span>
       </button>
       <button class="menu-item" data-menu="fixed">
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5C4 6.6 8 5 12 5s8 1.6 8 3.5S16 12 12 12 4 10.4 4 8.5Z"/><path d="M4 8.5v7C4 17.4 8 19 12 19s8-1.6 8-3.5v-7"/></svg></span>
@@ -891,16 +937,19 @@
 
   <section class="sheet" data-sheet="acct" hidden>
     <div class="grab"></div>
-    <div class="sheet-head"><h3 id="acctSheetTitle">계좌 추가</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
-    <p class="sheet-desc">통장·현금처럼 돈이 들어 있는 곳을 등록해 두면, 내역을 적을 때 잔액이 자동으로 맞춰져요.</p>
+    <div class="sheet-head"><h3 id="acctSheetTitle">자산 추가</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">통장·현금·적금·투자처럼 돈이 있는 곳을 등록해 두면, 내역을 적을 때 잔액이 자동으로 맞춰져요.</p>
 
-    <label class="field-label" for="acctName">계좌 이름</label>
-    <input class="text-input" id="acctName" type="text" autocomplete="off" placeholder="예: 토스뱅크">
+    <span class="field-label" style="margin-top:2px">종류</span>
+    <div class="kind-row" id="acctKinds"></div>
+
+    <label class="field-label" for="acctName">자산 이름</label>
+    <input class="text-input" id="acctName" type="text" autocomplete="off" placeholder="예: 토스뱅크, 지갑 현금">
     <div class="chip-row" id="acctPresets"></div>
 
     <label class="field-label" for="acctAlias">짧은 이름 (선택)</label>
     <input class="text-input" id="acctAlias" type="text" autocomplete="off" placeholder="예: 토스, 카뱅">
-    <p class="sheet-note" style="text-align:left;margin-top:7px">입력창에 이 이름을 같이 쓰면(“토스 치킨 2만”) 그 계좌로 자동 기록돼요.</p>
+    <p class="sheet-note" style="text-align:left;margin-top:7px">입력창에 이 이름을 같이 쓰면(“토스 치킨 2만”) 그 자산으로 자동 기록돼요.</p>
 
     <label class="field-label" for="acctOpening">초기 잔액</label>
     <div class="money-input" style="margin-top:0"><input id="acctOpening" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
@@ -924,21 +973,21 @@
 
   <section class="sheet" data-sheet="acctpick" hidden>
     <div class="grab"></div>
-    <div class="sheet-head"><h3>어느 계좌에 기록할까요?</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
-    <p class="sheet-desc">여기서 고른 계좌로 기록돼요. 입력창에 계좌 이름을 같이 써도 바로 잡혀요.</p>
+    <div class="sheet-head"><h3>어느 자산에 기록할까요?</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">여기서 고른 자산으로 기록돼요. 입력창에 자산 이름을 같이 써도 바로 잡혀요.</p>
     <div class="acct-rows" id="acctPickRows"></div>
-    <button class="add-line" id="acctPickNone">계좌 없이 기록하기</button>
+    <button class="add-line" id="acctPickNone">자산 없이 기록하기</button>
   </section>
 
   <section class="sheet" data-sheet="transfer" hidden>
     <div class="grab"></div>
-    <div class="sheet-head"><h3>계좌 간 이체</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
-    <p class="sheet-desc">지출로 잡지 않고 두 계좌의 잔액만 옮겨요.</p>
-    <span class="field-label">보내는 계좌 · 받는 계좌</span>
+    <div class="sheet-head"><h3>자산 간 이체</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">지출로 잡지 않고 두 자산의 잔액만 옮겨요. 통장 → 적금으로 옮겨도 지출 통계는 그대로예요.</p>
+    <span class="field-label">보내는 자산 · 받는 자산</span>
     <div class="transfer-box">
-      <select id="trfFrom" aria-label="보내는 계좌"></select>
+      <select id="trfFrom" aria-label="보내는 자산"></select>
       <span class="arrow">→</span>
-      <select id="trfTo" aria-label="받는 계좌"></select>
+      <select id="trfTo" aria-label="받는 자산"></select>
     </div>
     <label class="field-label" for="trfAmount">옮길 금액</label>
     <div class="money-input" style="margin-top:0"><input id="trfAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
@@ -949,7 +998,7 @@
       <button class="qbtn ghost" data-trf-add="clear">지우기</button>
     </div>
     <label class="field-label" for="trfMemo">메모 (선택)</label>
-    <input class="text-input" id="trfMemo" type="text" autocomplete="off" placeholder="예: 현금 빼기">
+    <input class="text-input" id="trfMemo" type="text" autocomplete="off" placeholder="예: 현금 빼기, 적금 넣기">
     <p class="sheet-note" id="trfNote"></p>
     <button class="btn-primary full" id="trfSave">이체하기</button>
   </section>
@@ -1015,7 +1064,7 @@
     <div class="cat-grid" id="editCats"></div>
 
     <div id="editAcctWrap" hidden>
-      <span class="field-label">계좌</span>
+      <span class="field-label">자산</span>
       <div class="acct-chips" id="editAccts"></div>
     </div>
 
@@ -1372,15 +1421,27 @@
   var KEY_ACCT = 'acct:';
   var KEY_TRF = 'trf:';
   var ACCT_COLORS = ['#0B2A6B', '#2461E7', '#12945F', '#FA7A22', '#8B5CF6', '#EC4899', '#0EA5A4', '#6B7280'];
+  /* 자산 종류: 통장·현금은 바로 쓸 돈, 적금·투자는 모아두는 돈 */
+  var ACCT_KINDS = {
+    bank:    { label: '통장', full: '통장',      emoji: '💳', group: 'ready', color: '#2461E7' },
+    cash:    { label: '현금', full: '현금',      emoji: '💵', group: 'ready', color: '#12945F' },
+    savings: { label: '적금', full: '적금·저축', emoji: '🏦', group: 'saved', color: '#8B5CF6' },
+    invest:  { label: '투자', full: '투자·기타', emoji: '📈', group: 'saved', color: '#FA7A22' }
+  };
+  var KIND_ORDER = ['bank', 'cash', 'savings', 'invest'];
+  /* 예전에 저장한 계좌(kind 없음)는 통장으로 읽는다 */
+  function acctKind(a){ return (a && ACCT_KINDS[a.kind]) ? a.kind : 'bank'; }
+  function kindInfo(a){ return ACCT_KINDS[acctKind(a)]; }
   var ACCT_PRESETS = [
-    { name: '토스뱅크', alias: '토스' },
-    { name: '카카오뱅크', alias: '카뱅' },
-    { name: '농협', alias: '농협' },
-    { name: '현금', alias: '현금' },
-    { name: '국민은행', alias: '국민' },
-    { name: '신한은행', alias: '신한' },
-    { name: '우리은행', alias: '우리' },
-    { name: '하나은행', alias: '하나' }
+    { name: '토스뱅크', alias: '토스', kind: 'bank' },
+    { name: '카카오뱅크', alias: '카뱅', kind: 'bank' },
+    { name: '농협', alias: '농협', kind: 'bank' },
+    { name: '국민은행', alias: '국민', kind: 'bank' },
+    { name: '지갑 현금', alias: '현금', kind: 'cash' },
+    { name: '청년 적금', alias: '적금', kind: 'savings' },
+    { name: '일반 적금', alias: '적금', kind: 'savings' },
+    { name: '비상금', alias: '비상금', kind: 'savings' },
+    { name: '토스증권', alias: '증권', kind: 'invest' }
   ];
 
   var acctCache = { list: [], map: {} };
@@ -1420,8 +1481,22 @@
     acctCache.list.forEach(function(a){ t += (bal[a.id] || 0); });
     return t;
   }
+  /* 바로 쓸 돈(통장·현금) / 모아두는 돈(적금·투자) */
+  function acctGroupSums(bal){
+    var out = { ready: 0, saved: 0 };
+    acctCache.list.forEach(function(a){
+      out[ACCT_KINDS[acctKind(a)].group] += (bal[a.id] || 0);
+    });
+    return out;
+  }
+  function firstReadyAcct(list){
+    for (var i = 0; i < list.length; i++) {
+      if (ACCT_KINDS[acctKind(list[i])].group === 'ready') return list[i];
+    }
+    return null;
+  }
 
-  /* 빠른 입력에 쓸 기본 계좌 ('' = 계좌 없이) */
+  /* 빠른 입력에 쓸 기본 자산 ('' = 자산 없이) */
   function entryAcct(){
     var list = acctCache.list;
     if (!list.length) return null;
@@ -1430,7 +1505,8 @@
       var a = acctBy(state.entryAccountId);
       if (a) return a;
     }
-    return list[0];
+    /* 적금·투자보다는 바로 쓸 수 있는 통장·현금을 먼저 고른다 */
+    return firstReadyAcct(list) || list[0];
   }
 
   function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -1530,7 +1606,9 @@
     entryAccountId: null,
     editAccountId: '',
     acctEditingId: null,
-    acctColor: ACCT_COLORS[0]
+    acctKind: 'bank',
+    acctColor: ACCT_COLORS[0],
+    acctAuto: true
   };
 
   var els = {
@@ -1677,7 +1755,7 @@
       '<span class="row-main">' +
         '<span class="pill">' + CATS[c].name + '</span>' +
         '<span class="row-top"><span class="row-name">' + esc(t.name || '내역') + '</span>' +
-          (a ? '<span class="row-acct" style="--ac:' + esc(a.color || '#6B7280') + '">' + esc(a.name) + '</span>' : '') +
+          (a ? '<span class="row-acct" style="--ac:' + esc(a.color || kindInfo(a).color) + '">' + esc(a.name) + '</span>' : '') +
         '</span>' +
         '<span class="row-sub">' + sub + '</span>' +
       '</span>' +
@@ -1950,16 +2028,22 @@
   }
 
   /* ---------------- render: accounts ---------------- */
+  function acctRowHTML(a, bal, attr, on, chev){
+    var b = bal[a.id] || 0;
+    var k = acctKind(a);
+    var kb = ACCT_KINDS[k];
+    return '<button class="acct-row' + (on ? ' on' : '') + '" ' + attr + '="' + esc(a.id) + '">' +
+      '<span class="acct-dot" style="--ac:' + esc(a.color || kb.color) + '"></span>' +
+      '<span class="acct-title"><span class="acct-name">' + esc(a.name) +
+        (a.alias && a.alias !== a.name ? '<small>' + esc(a.alias) + '</small>' : '') + '</span>' +
+        '<span class="kind-badge k-' + k + '">' + kb.label + '</span></span>' +
+      '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
+      (chev ? '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' : '') +
+    '</button>';
+  }
+
   function acctRowsHTML(bal){
-    return acctCache.list.map(function(a){
-      var b = bal[a.id] || 0;
-      return '<button class="acct-row" data-acct-edit="' + esc(a.id) + '">' +
-        '<span class="acct-dot" style="--ac:' + esc(a.color || '#6B7280') + '"></span>' +
-        '<span class="acct-name">' + esc(a.name) + (a.alias && a.alias !== a.name ? '<small>' + esc(a.alias) + '</small>' : '') + '</span>' +
-        '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
-        '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
-      '</button>';
-    }).join('');
+    return acctCache.list.map(function(a){ return acctRowHTML(a, bal, 'data-acct-edit', false, true); }).join('');
   }
 
   function renderAccounts(){
@@ -1976,6 +2060,15 @@
     $('#acctRows').hidden = list.length === 0;
     $('#acctEmpty').hidden = list.length > 0;
 
+    /* 바로 쓸 돈 / 모아두는 돈 */
+    var g = acctGroupSums(bal);
+    var split = $('#acctSplit');
+    if (split) {
+      split.hidden = list.length === 0;
+      $('#acctReady').textContent = (g.ready < 0 ? '-' : '') + fmt(Math.abs(g.ready)) + '원';
+      $('#acctSaved').textContent = (g.saved < 0 ? '-' : '') + fmt(Math.abs(g.saved)) + '원';
+    }
+
     var trfBtn = $('#acctTransferBtn');
     trfBtn.disabled = list.length < 2;
     trfBtn.style.opacity = list.length < 2 ? '.42' : '';
@@ -1985,7 +2078,7 @@
     var pill = $('#acctSumPill');
     if (list.length) {
       pill.hidden = false;
-      $('#acctSumText').textContent = '계좌 ' + list.length + '개 · ' + (total < 0 ? '-' : '') + fmt(Math.abs(total)) + '원';
+      $('#acctSumText').textContent = '자산 ' + list.length + '개 · ' + (total < 0 ? '-' : '') + fmt(Math.abs(total)) + '원';
     } else {
       pill.hidden = true;
     }
@@ -1997,9 +2090,9 @@
     pill.hidden = false;
     var m = matchAcct(els.input.value);
     var a = m ? m.acct : entryAcct();
-    pill.style.setProperty('--ac', a ? (a.color || '#6B7280') : 'var(--ink-3)');
+    pill.style.setProperty('--ac', a ? (a.color || kindInfo(a).color) : 'var(--ink-3)');
     pill.classList.toggle('on', !!m);
-    $('#acctPillText').textContent = a ? a.name : '계좌 없음';
+    $('#acctPillText').textContent = a ? a.name : '자산 없음';
   }
 
   /* ---------------- render: preview ---------------- */
@@ -2347,9 +2440,9 @@
     if (!acctCache.list.length) { wrap.hidden = true; return; }
     wrap.hidden = false;
     var cur = state.editAccountId || '';
-    var html = '<button class="acct-chip' + (cur ? '' : ' on') + '" data-edit-acct="">계좌 없음</button>';
+    var html = '<button class="acct-chip' + (cur ? '' : ' on') + '" data-edit-acct="">자산 없음</button>';
     html += acctCache.list.map(function(a){
-      return '<button class="acct-chip' + (a.id === cur ? ' on' : '') + '" data-edit-acct="' + esc(a.id) + '" style="--ac:' + esc(a.color || '#6B7280') + '"><span class="dot"></span>' + esc(a.name) + '</button>';
+      return '<button class="acct-chip' + (a.id === cur ? ' on' : '') + '" data-edit-acct="' + esc(a.id) + '" style="--ac:' + esc(a.color || kindInfo(a).color) + '"><span class="dot"></span>' + esc(a.name) + '</button>';
     }).join('');
     $('#editAccts').innerHTML = html;
   }
@@ -2360,9 +2453,18 @@
     }).join('');
   }
 
+  function renderKindChips(){
+    $('#acctKinds').innerHTML = KIND_ORDER.map(function(k){
+      var d = ACCT_KINDS[k];
+      return '<button type="button" class="kind-btn' + (state.acctKind === k ? ' on' : '') + '" data-acct-kind="' + k + '">' +
+        '<span class="em">' + d.emoji + '</span><span>' + d.full + '</span></button>';
+    }).join('');
+  }
+
   function renderPresets(){
     $('#acctPresets').innerHTML = ACCT_PRESETS.map(function(p, i){
-      return '<button class="chip" data-acct-preset="' + i + '">' + esc(p.alias || p.name) + '</button>';
+      var d = ACCT_KINDS[p.kind] || ACCT_KINDS.bank;
+      return '<button type="button" class="chip' + (p.kind === state.acctKind ? '' : '') + '" data-acct-preset="' + i + '"><span class="em">' + d.emoji + '</span>' + esc(p.name) + '</button>';
     }).join('');
   }
 
@@ -2370,11 +2472,14 @@
     state.acctEditingId = id || null;
     var a = id ? acctBy(id) : null;
     showAcctError('');
-    $('#acctSheetTitle').textContent = a ? '계좌 수정' : '계좌 추가';
+    $('#acctSheetTitle').textContent = a ? '자산 수정' : '자산 추가';
     $('#acctName').value = a ? a.name : '';
     $('#acctAlias').value = a ? (a.alias || '') : '';
     $('#acctOpening').value = a ? fmt(a.opening || 0) : '';
-    state.acctColor = (a && a.color) || ACCT_COLORS[acctCache.list.length % ACCT_COLORS.length];
+    state.acctKind = a ? acctKind(a) : 'bank';
+    state.acctAuto = !a;
+    state.acctColor = (a && a.color) || ACCT_KINDS[state.acctKind].color;
+    renderKindChips();
     renderSwatches();
     renderPresets();
 
@@ -2388,7 +2493,8 @@
     if (a) {
       var b = acctBalances()[a.id] || 0;
       note.hidden = false;
-      note.innerHTML = '지금 잔액 <b>' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</b> · 초기 잔액에 내역이 더해진 금액이에요';
+      note.innerHTML = '지금 잔액 <b>' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</b> · 초기 잔액에 내역이 더해진 금액이에요' +
+        '<br>종류 <b>' + kindInfo(a).full + '</b>';
     } else {
       note.hidden = true;
     }
@@ -2415,7 +2521,7 @@
     var alias = String(aliasEl ? aliasEl.value : '').trim().replace(/\s+/g, '').slice(0, 8);
     if (!name && alias) name = alias;
     if (!name) {
-      showAcctError('계좌 이름을 적어 주세요 (예: 토스뱅크)');
+      showAcctError('자산 이름을 적어 주세요 (예: 토스뱅크, 지갑 현금)');
       if (nameEl) { try { nameEl.focus(); } catch (e) {} }
       return;
     }
@@ -2427,7 +2533,8 @@
       id: id || uid(),
       name: name,
       alias: alias,
-      color: state.acctColor || ACCT_COLORS[0],
+      kind: ACCT_KINDS[state.acctKind] ? state.acctKind : 'bank',
+      color: state.acctColor || ACCT_KINDS[state.acctKind].color,
       opening: opening,
       created: (old && old.created) || Date.now()
     };
@@ -2449,9 +2556,9 @@
       try { renderAccounts(); renderFixed(); } catch (e) {}
       toast('저장했어요 · 화면이 안 바뀌면 새로고침해 주세요');
     } else if (!stored) {
-      toast(name + ' 계좌를 추가했어요 · 이 기기 저장이 막혀 있어 앱을 닫으면 사라질 수 있어요');
+      toast(name + ' 자산을 추가했어요 · 이 기기 저장이 막혀 있어 앱을 닫으면 사라질 수 있어요');
     } else {
-      toast(id ? '계좌를 고쳤어요' : name + ' 계좌를 추가했어요');
+      toast(id ? '자산을 고쳤어요' : name + ' 자산을 추가했어요');
     }
     acctSaving = false;
   }
@@ -2471,7 +2578,7 @@
     if (state.entryAccountId === id) state.entryAccountId = null;
     closeSheet();
     render();
-    toast(linked ? '계좌만 지웠어요 · 내역 ' + linked + '건은 그대로 남아요' : '계좌를 지웠어요');
+    toast(linked ? '자산만 지웠어요 · 내역 ' + linked + '건은 그대로 남아요' : '자산을 지웠어요');
   }
 
   function openAcctPicker(){
@@ -2480,15 +2587,15 @@
     var curId = cur ? cur.id : '';
     var bal = acctBalances();
     $('#acctPickRows').innerHTML = acctCache.list.map(function(a){
-      var b = bal[a.id] || 0;
-      return '<button class="acct-row' + (a.id === curId ? ' on' : '') + '" data-acct-pick="' + esc(a.id) + '">' +
-        '<span class="acct-dot" style="--ac:' + esc(a.color || '#6B7280') + '"></span>' +
-        '<span class="acct-name">' + esc(a.name) + '</span>' +
-        '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
-      '</button>';
+      return acctRowHTML(a, bal, 'data-acct-pick', a.id === curId, false);
     }).join('');
-    $('#acctPickNone').textContent = curId ? '계좌 없이 기록하기' : '계좌 없이 기록 중 · 그대로 쓰기';
+    $('#acctPickNone').textContent = curId ? '자산 없이 기록하기' : '자산 없이 기록 중 · 그대로 쓰기';
     openSheet('acctpick');
+  }
+
+  function trfOptionHTML(a){
+    var d = kindInfo(a);
+    return '<option value="' + esc(a.id) + '">' + esc(a.name) + ' · ' + d.label + '</option>';
   }
 
   function renderTrf(){
@@ -2497,7 +2604,7 @@
     var note = $('#trfNote');
     var save = $('#trfSave');
     if (!from || !to || from === to) {
-      note.textContent = '서로 다른 두 계좌를 골라 주세요';
+      note.textContent = '서로 다른 두 자산을 골라 주세요';
       save.disabled = true;
       return;
     }
@@ -2506,14 +2613,17 @@
     var fb = bal[from] || 0, tb = bal[to] || 0;
     var fa = acctBy(from), ta = acctBy(to);
     save.disabled = false;
+    var hint = '';
+    if (ta && kindInfo(ta).group === 'saved') hint = '<br>모아두는 돈으로 옮겨져요 · 지출 통계는 그대로예요';
+    else if (fa && kindInfo(fa).group === 'saved' && ta && kindInfo(ta).group === 'ready') hint = '<br>적금에서 꺼내 바로 쓸 돈으로 옮겨져요 · 수입으로 잡히지 않아요';
     note.innerHTML = (fa ? esc(fa.name) : '') + ' ' + fmt(fb) + ' → ' + fmt(fb - amt) + '원 · ' +
-      (ta ? esc(ta.name) : '') + ' ' + fmt(tb) + ' → ' + fmt(tb + amt) + '원';
+      (ta ? esc(ta.name) : '') + ' ' + fmt(tb) + ' → ' + fmt(tb + amt) + '원' + hint;
   }
 
   function openTransfer(){
     var list = acctCache.list;
-    if (list.length < 2) { toast('계좌가 2개 이상 있어야 이체할 수 있어요'); return; }
-    var opts = list.map(function(a){ return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('');
+    if (list.length < 2) { toast('자산이 2개 이상 있어야 이체할 수 있어요'); return; }
+    var opts = list.map(trfOptionHTML).join('');
     $('#trfFrom').innerHTML = opts;
     $('#trfTo').innerHTML = opts;
     $('#trfFrom').value = list[0].id;
@@ -2527,11 +2637,11 @@
   function saveTransfer(){
     var from = $('#trfFrom').value;
     var to = $('#trfTo').value;
-    if (!from || !to || from === to) { toast('서로 다른 두 계좌를 골라 주세요'); return; }
+    if (!from || !to || from === to) { toast('서로 다른 두 자산을 골라 주세요'); return; }
     var amt = parseMoney($('#trfAmount').value);
     if (amt <= 0) { toast('옮길 금액을 적어 주세요'); $('#trfAmount').focus(); return; }
     var bal = acctBalances();
-    if (amt > (bal[from] || 0)) { toast('보내는 계좌 잔액이 부족해요'); return; }
+    if (amt > (bal[from] || 0)) { toast('보내는 자산 잔액이 부족해요'); return; }
     var fa = acctBy(from), ta = acctBy(to);
     storeTrf({
       id: uid(), from: from, to: to, amount: amt,
@@ -2882,7 +2992,7 @@
     openAcctForm(b.getAttribute('data-acct-edit'));
   });
   $('#acctTransferBtn').addEventListener('click', function(){
-    if (acctCache.list.length < 2) { toast('계좌를 2개 이상 추가하면 이체할 수 있어요'); return; }
+    if (acctCache.list.length < 2) { toast('자산을 2개 이상 추가하면 이체할 수 있어요'); return; }
     openTransfer();
   });
   $('#acctPickRows').addEventListener('click', function(e){
@@ -2898,6 +3008,18 @@
     renderPreview();
   });
 
+  $('#acctKinds').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acct-kind]');
+    if (!b) return;
+    var k = b.getAttribute('data-acct-kind');
+    if (!ACCT_KINDS[k]) return;
+    state.acctKind = k;
+    /* 색상을 직접 고른 적이 없으면 종류별 기본색을 따라간다 */
+    if (state.acctAuto) state.acctColor = ACCT_KINDS[k].color;
+    renderKindChips();
+    renderSwatches();
+    showAcctError('');
+  });
   $('#acctPresets').addEventListener('click', function(e){
     var b = e.target.closest('[data-acct-preset]');
     if (!b) return;
@@ -2906,13 +3028,18 @@
     if (!p) return;
     $('#acctName').value = p.name;
     $('#acctAlias').value = p.alias;
-    state.acctColor = ACCT_COLORS[i % ACCT_COLORS.length];
+    if (ACCT_KINDS[p.kind]) state.acctKind = p.kind;
+    state.acctColor = ACCT_KINDS[state.acctKind].color;
+    state.acctAuto = true;
+    renderKindChips();
     renderSwatches();
+    showAcctError('');
   });
   $('#acctSwatches').addEventListener('click', function(e){
     var b = e.target.closest('[data-acct-color]');
     if (!b) return;
     state.acctColor = b.getAttribute('data-acct-color');
+    state.acctAuto = false;
     renderSwatches();
   });
   $('#acctOpening').addEventListener('input', function(){ formatMoneyInput(this); showAcctError(''); });
