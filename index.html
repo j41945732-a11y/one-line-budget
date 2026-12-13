@@ -4276,13 +4276,14 @@
     els.submitBtn.disabled = false;
     els.preview.className = 'pv';
 
-    var badge = ctx.alias ? '<span class="pv-badge">⚡ ' + esc(ctx.alias.key) + '</span><span class="sep">·</span>' : '';
+    var badge = ctx.alias
+      ? '<span class="pv-badge">⚡ ' + esc(ctx.alias.key) + '</span><span class="spark">✦</span><span class="lab">→</span>'
+      : '<span class="spark">✦</span><span class="lab">자동 분류:</span>';
 
     if (entries.length === 1) {
       var p = applyOverride(entries[0]);
       var c = catOf(p);
       els.preview.innerHTML = badge +
-        '<span class="spark">✦</span><span class="lab">' + (ctx.alias ? '단축어 적용 →' : '자동 분류:') + '</span>' +
         '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + catName(c) + '</button>' +
         '<span class="sep">·</span>' +
         '<span class="pv-chip name">' + esc(p.name) + '</span>' +
@@ -4306,7 +4307,7 @@
         esc(e.name) + ' ' + (e.type === 'in' ? '+' : '-') + chipFmt(e.amount) + '</button>';
     }).join('<span class="sep">·</span>');
     els.preview.innerHTML = badge +
-      '<span class="spark">✦</span><span class="lab">' + entries.length + '건 감지:</span>' + shown +
+      '<span class="lab">' + entries.length + '건 감지:</span>' + shown +
       (entries.length > 2 ? '<span class="sep">·</span><span class="pv-chip name">+' + (entries.length - 2) + '</span>' : '');
     els.submitBtn.textContent = '모두 기록';
     maskNow(els.preview.parentElement);
