@@ -518,9 +518,33 @@
   .kind-btn .em{font-size:16px;line-height:1}
   .kind-btn:active{background:var(--fill-2)}
   .kind-btn.on{background:var(--green-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 35%,transparent)}
-  .swatches{display:flex;gap:11px;margin-top:10px;flex-wrap:wrap;padding:1px 2px}
-  .sw{width:28px;height:28px;border-radius:999px;background:var(--ac);opacity:.85}
+  .swatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px 4px;margin-top:10px;padding:2px}
+  .sw{
+    justify-self:center;width:30px;height:30px;border-radius:999px;background:var(--ac);opacity:.92;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.07);transition:transform .12s,opacity .12s;
+  }
+  .sw:active{transform:scale(.9)}
   .sw.on{opacity:1;box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--ac)}
+  /* 직접 고르기 (네이티브 색상 선택) */
+  .sw-custom{
+    position:relative;display:flex;align-items:center;gap:9px;height:40px;margin-top:10px;padding:0 12px 0 9px;
+    border-radius:12px;background:var(--fill);font-size:12.5px;font-weight:800;color:var(--ink-2);
+    letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;
+  }
+  .sw-custom:active{background:var(--fill-2)}
+  .sw-custom.on{background:var(--green-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 35%,transparent)}
+  .sw-pick{
+    position:relative;width:24px;height:24px;flex:none;border-radius:999px;overflow:hidden;
+    background:conic-gradient(#E5484D,#FA7A22,#E8B010,#84CC16,#2DD4A7,#38BDF8,#2461E7,#8B5CF6,#EC4899,#E5484D);
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+  }
+  .sw-pick .plus{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+  .sw-hex{margin-left:auto;font-size:11px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums;letter-spacing:.3px}
+  .sw-custom.on .sw-hex{color:var(--green-ink)}
+  .sw-custom input[type="color"]{
+    position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;
+    -webkit-appearance:none;appearance:none;cursor:pointer;
+  }
   .acct-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .acct-chips::-webkit-scrollbar{display:none}
   .acct-chip{
@@ -530,6 +554,9 @@
   .acct-chip .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3))}
   .acct-chip.on{background:var(--green-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 35%,transparent)}
   .transfer-box{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:6px}
+  .trf-field{position:relative;display:block;min-width:0}
+  .trf-field .dot{position:absolute;left:11px;top:50%;margin-top:-3.5px;width:7px;height:7px;border-radius:999px;background:var(--ac,var(--ink-3));pointer-events:none}
+  .transfer-box .trf-field select{padding-left:23px}
   .transfer-box select{
     width:100%;height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--line-2);
     background:var(--fill);font-size:15px;font-weight:800;color:var(--ink);outline:none;
@@ -1059,6 +1086,12 @@
 
     <span class="field-label">색상</span>
     <div class="swatches" id="acctSwatches"></div>
+    <label class="sw-custom" id="acctColorCustom">
+      <span class="sw-pick" aria-hidden="true"><span class="plus">＋</span></span>
+      <span id="acctColorCustomText">직접 고르기</span>
+      <span class="sw-hex" id="acctColorHex" hidden></span>
+      <input type="color" id="acctColorPicker" value="#2461E7" aria-label="직접 고르기 (원하는 색상 선택)">
+    </label>
 
     <div class="sheet-actions">
       <p class="sheet-error" id="acctError" hidden role="alert"></p>
@@ -1081,9 +1114,9 @@
     <p class="sheet-desc">지출로 잡지 않고 두 자산의 잔액만 옮겨요. 통장 → 적금으로 옮겨도 지출 통계는 그대로예요.</p>
     <span class="field-label">보내는 자산 · 받는 자산</span>
     <div class="transfer-box">
-      <select id="trfFrom" aria-label="보내는 자산"></select>
+      <span class="trf-field" id="trfFromWrap"><span class="dot"></span><select id="trfFrom" aria-label="보내는 자산"></select></span>
       <span class="arrow">→</span>
-      <select id="trfTo" aria-label="받는 자산"></select>
+      <span class="trf-field" id="trfToWrap"><span class="dot"></span><select id="trfTo" aria-label="받는 자산"></select></span>
     </div>
     <label class="field-label" for="trfAmount">옮길 금액</label>
     <div class="money-input" style="margin-top:0"><input id="trfAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
@@ -1571,7 +1604,14 @@
   /* ---------------- accounts ---------------- */
   var KEY_ACCT = 'acct:';
   var KEY_TRF = 'trf:';
-  var ACCT_COLORS = ['#0B2A6B', '#2461E7', '#12945F', '#FA7A22', '#8B5CF6', '#EC4899', '#0EA5A4', '#6B7280'];
+  var ACCT_COLORS = ['#E5484D', '#F97362', '#FA7A22', '#E8B010', '#84CC16', '#12945F', '#2DD4A7',
+                     '#0EA5A4', '#38BDF8', '#2461E7', '#0B2A6B', '#8B5CF6', '#EC4899', '#6B7280'];
+  var ACCT_COLOR_NAMES = ['빨강', '코랄', '주황', '골드', '연두', '초록', '민트',
+                          '청록', '하늘', '파랑', '남색', '보라', '핑크', '회색'];
+  function normHex(v){
+    v = String(v || '').trim().toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(v) ? v : '';
+  }
   /* 자산 종류: 통장·현금은 바로 쓸 돈, 적금·투자는 모아두는 돈 */
   var ACCT_KINDS = {
     bank:    { label: '통장', full: '통장',      emoji: '💳', group: 'ready', color: '#2461E7' },
@@ -2868,9 +2908,22 @@
   }
 
   function renderSwatches(){
-    $('#acctSwatches').innerHTML = ACCT_COLORS.map(function(col){
-      return '<button class="sw' + (col === state.acctColor ? ' on' : '') + '" data-acct-color="' + col + '" style="--ac:' + col + '" aria-label="색상 고르기"></button>';
+    var cur = String(state.acctColor || '').toLowerCase();
+    $('#acctSwatches').innerHTML = ACCT_COLORS.map(function(col, i){
+      var on = col.toLowerCase() === cur;
+      var nm = ACCT_COLOR_NAMES[i] || '색상';
+      return '<button type="button" class="sw' + (on ? ' on' : '') + '" data-acct-color="' + col + '" style="--ac:' + col + '" aria-label="' + nm + '" title="' + nm + '"></button>';
     }).join('');
+    var inPreset = ACCT_COLORS.some(function(c){ return c.toLowerCase() === cur; });
+    var custom = !inPreset && !!normHex(cur);
+    var row = $('#acctColorCustom');
+    if (row) row.classList.toggle('on', custom);
+    var txt = $('#acctColorCustomText');
+    if (txt) txt.textContent = custom ? '직접 고른 색' : '직접 고르기';
+    var hex = $('#acctColorHex');
+    if (hex) { hex.hidden = !custom; hex.textContent = custom ? cur.toUpperCase() : ''; }
+    var pick = $('#acctColorPicker');
+    if (pick && normHex(cur)) pick.value = normHex(cur);
   }
 
   function renderKindChips(){
@@ -3023,6 +3076,10 @@
     var to = $('#trfTo').value;
     var note = $('#trfNote');
     var save = $('#trfSave');
+    var fa = acctBy(from), ta = acctBy(to);
+    var fw = $('#trfFromWrap'), tw = $('#trfToWrap');
+    if (fw) fw.style.setProperty('--ac', fa ? (fa.color || kindInfo(fa).color) : 'var(--ink-3)');
+    if (tw) tw.style.setProperty('--ac', ta ? (ta.color || kindInfo(ta).color) : 'var(--ink-3)');
     if (!from || !to || from === to) {
       note.textContent = '서로 다른 두 자산을 골라 주세요';
       save.disabled = true;
@@ -3031,7 +3088,6 @@
     var bal = acctBalances();
     var amt = parseMoney($('#trfAmount').value);
     var fb = bal[from] || 0, tb = bal[to] || 0;
-    var fa = acctBy(from), ta = acctBy(to);
     save.disabled = false;
     var hint = '';
     if (ta && kindInfo(ta).group === 'saved') hint = '<br>모아두는 돈으로 옮겨져요 · 지출 통계는 그대로예요';
@@ -3462,6 +3518,16 @@
     state.acctColor = b.getAttribute('data-acct-color');
     state.acctAuto = false;
     renderSwatches();
+  });
+  /* 직접 고르기: 어떤 색이든 헥스 값으로 저장한다 */
+  ['input', 'change'].forEach(function(ev){
+    $('#acctColorPicker').addEventListener(ev, function(){
+      var v = normHex(this.value);
+      if (!v) return;
+      state.acctColor = v;
+      state.acctAuto = false;
+      renderSwatches();
+    });
   });
   $('#acctOpening').addEventListener('input', function(){ formatMoneyInput(this); showAcctError(''); });
   $('#acctOpening').addEventListener('blur', function(){ normalizeMoneyInput(this); });
