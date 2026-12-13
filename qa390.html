@@ -14,7 +14,7 @@
 </head>
 <body>
 <div class="box">
-  <iframe id="f" src="./index.html"></iframe>
+  <iframe id="f"></iframe>
   <div>
     <pre id="out">loading…</pre>
     <button id="m">측정</button>
@@ -25,6 +25,8 @@
   var f = document.getElementById('f');
   var out = document.getElementById('out');
   var errs = [];
+  var v = (location.search.match(/[?&]v=([^&]+)/) || [])[1] || '';
+  f.src = './index.html' + (v ? '?v=' + v : '');
   f.addEventListener('load', function(){
     try {
       f.contentWindow.addEventListener('error', function(e){ errs.push(String(e.message || e.type)); });
