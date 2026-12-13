@@ -3854,6 +3854,7 @@
     } else if (VAULT_RE.test(fromApp)) {
       /* 미니앱 서버가 알려 준 키 (저장값은 그대로 두고 메모리에만 쓴다) */
       state.vaultKey = fromApp;
+      netRoute = 'proxy'; /* 미니앱 안에서는 바깥 인터넷이 막혀 있다 */
     } else {
       state.vaultKey = '';
     }
