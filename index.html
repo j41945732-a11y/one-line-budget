@@ -130,6 +130,8 @@
   .sum-amt{margin-top:1px;font-size:clamp(26px,8.5vw,34px);font-weight:800;letter-spacing:-1.1px;line-height:1.18;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sum-amt .won{font-size:.53em;font-weight:700;letter-spacing:-.4px;margin-left:1px}
   .sum-amt.in{color:var(--blue)}
+  .sum-amt.small{font-size:clamp(19px,5.9vw,23px);letter-spacing:-.9px}
+  .sum-amt.tiny{font-size:clamp(16px,5vw,20px);letter-spacing:-.7px}
   .budget-pill{
     display:inline-flex;align-items:center;gap:2px;max-width:100%;margin-top:10px;
     padding:4px 9px;border-radius:999px;background:var(--fill);
@@ -1222,6 +1224,13 @@
     requestAnimationFrame(step);
   }
 
+  function fitSum(el, value){
+    var len = fmt(value).length;
+    el.classList.remove('small', 'tiny');
+    if (len >= 10) el.classList.add('tiny');
+    else if (len >= 8) el.classList.add('small');
+  }
+
   function monthSums(ym){
     var out = 0, inc = 0;
     allTx().forEach(function(t){
@@ -1254,6 +1263,8 @@
     var s = monthSums(state.view);
     setCount(els.totalOut, s.out, 'out');
     setCount(els.totalIn, s.inc, 'inc');
+    fitSum(els.totalOut.parentElement, s.out);
+    fitSum(els.totalIn.parentElement, s.inc);
 
     var budget = getBudget(state.view);
     if (budget > 0) {
