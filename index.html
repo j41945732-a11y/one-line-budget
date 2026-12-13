@@ -2265,7 +2265,8 @@
     var parts = [dayLabel(l.date)];
     if (l.settled) {
       var sa = acctBy(l.settleAccountId);
-      parts.push('정산 ' + dayLabel(l.settledAt || l.date) + (sa ? ' · ' + sa.name : ''));
+      parts.push(l.settledAt && l.settledAt !== l.date ? '정산 ' + dayLabel(l.settledAt) : '정산 완료');
+      if (sa) parts.push(sa.name);
     } else {
       var a = acctBy(l.accountId);
       if (a) parts.push(a.name);
