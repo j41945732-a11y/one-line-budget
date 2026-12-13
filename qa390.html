@@ -18,6 +18,8 @@
   <div>
     <pre id="out">loading…</pre>
     <button id="m">측정</button>
+    <button id="clear">이 기기 저장소 비우기</button>
+    <button id="reload">다시 열기</button>
   </div>
 </div>
 <script>
@@ -26,7 +28,12 @@
   var out = document.getElementById('out');
   var errs = [];
   var v = (location.search.match(/[?&]v=([^&]+)/) || [])[1] || '';
-  f.src = './index.html' + (v ? '?v=' + v : '');
+  var k = (location.search.match(/[?&]k=([^&]+)/) || [])[1] || '';
+  function boot(){
+    f.src = './index.html?v=' + encodeURIComponent(v || String(Date.now())) + (k ? '&k=' + encodeURIComponent(k) : '');
+  }
+  window.__boot = boot;
+  boot();
   f.addEventListener('load', function(){
     try {
       f.contentWindow.addEventListener('error', function(e){ errs.push(String(e.message || e.type)); });
@@ -72,6 +79,14 @@
     } catch (e) { out.textContent = 'measure error: ' + e; }
   }
   document.getElementById('m').addEventListener('click', measure);
+  document.getElementById('clear').addEventListener('click', function(){
+    try {
+      var ls = f.contentWindow.localStorage;
+      Object.keys(ls).forEach(function(key){ ls.removeItem(key); });
+      out.textContent = '이 기기 localStorage 비움: ' + f.contentWindow.localStorage.length + '건 남음';
+    } catch (e) { out.textContent = 'clear error: ' + e; }
+  });
+  document.getElementById('reload').addEventListener('click', function(){ boot(); });
   setInterval(measure, 800);
 })();
 </script>

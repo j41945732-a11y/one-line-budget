@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
 <title>한 줄 가계부</title>
 <meta name="theme-color" content="#FFFFFF">
 <script>
@@ -169,6 +170,18 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .bal-pill.neg{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+  /* 서버 저장 상태 */
+  .sync-line{
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    margin:8px 16px -2px;font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px;
+  }
+  .sync-line[hidden]{display:none}
+  .sync-line .dot{width:5px;height:5px;border-radius:999px;background:var(--ink-3);flex:none}
+  .sync-line.ok{color:var(--green-ink)}
+  .sync-line.ok .dot{background:var(--green)}
+  .sync-line.busy{color:#B4690E}
+  .sync-line.busy .dot{background:#F59E0B}
+  .sync-line.off{color:var(--ink-3)}
 
   /* ---------- quick input ---------- */
   .qi{margin:17px 16px 15px}
@@ -682,6 +695,7 @@
 
   <!-- ======= HOME ======= -->
   <section class="view" id="viewHome">
+    <div class="sync-line" id="syncLine" hidden><span class="dot"></span><span id="syncText">서버 저장됨</span></div>
     <div class="summary">
       <div>
         <div class="sum-label">총 지출</div>
@@ -1007,7 +1021,7 @@
         <button data-theme-set="dark">🌙 다크</button>
       </div>
     </div>
-    <p class="sheet-note">기록은 이 기기에만 저장돼요</p>
+    <p class="sheet-note" id="menuSyncNote">기록은 이 기기에만 저장돼요</p>
   </section>
 
   <section class="sheet" data-sheet="acct" hidden>
@@ -1470,14 +1484,16 @@
   var memStore = {};
   function lsSet(k, v){
     v = String(v);
+    var ok = false;
     try {
       localStorage.setItem(k, v);
       delete memStore[k];
-      return true;
+      ok = true;
     } catch (e) {
       memStore[k] = v;
-      return false;
     }
+    afterLocalWrite(k);
+    return ok;
   }
   function lsGet(k){
     try {
@@ -1489,6 +1505,7 @@
   function lsRemove(k){
     try { localStorage.removeItem(k); } catch (e) {}
     delete memStore[k];
+    afterLocalWrite(k);
   }
   function lsKeys(){
     var out = [], i, k;
@@ -1773,7 +1790,8 @@
     loanAccountId: '',
     loanOpen: false,
     settleLoanId: null,
-    settleAccountId: ''
+    settleAccountId: '',
+    vaultKey: ''
   };
 
   var els = {
@@ -2597,6 +2615,7 @@
     renderFixed();
     renderPreview();
     renderTab();
+    renderSync();
     els.dateText.textContent = dayLabel(state.entryDate);
     $('#qiMeta').hidden = state.entryDate === todayISO();
     state.lastAdded = null;
@@ -3590,6 +3609,211 @@
     applyTheme(b.getAttribute('data-theme-set'), true);
   });
 
+  /* ---------------- server sync (Supabase) ----------------
+     전용 링크 ?k=<비밀키> 하나로 서버 보관함에 자동 저장한다.
+     서버 표(public.budget_docs)는 x-vault-key 헤더가 행의 키와 같을 때만 읽고 쓸 수 있다. */
+  var SERVER = {
+    url: 'https://fkhibjkbzwjrrtdtxhqs.supabase.co',
+    key: 'sb_publishable_CHsovj54TAGSzTVjpgUPmQ_S6zQ-pHe',
+    table: 'budget_docs'
+  };
+  var KEY_VAULT = 'meta.vaultKey';
+  var KEY_PUSHED = 'meta.pushedAt';
+  var VAULT_RE = /^[A-Za-z0-9_-]{12,80}$/;
+  var DATA_PREFIX = ['tx:', 'acct:', 'trf:', 'fav:', 'recur:', 'budget:', 'loan:'];
+
+  var sync = { ready: false, saving: false, error: '', at: 0, dirty: false, applying: false, timer: 0, tries: 0, pullTimer: 0 };
+
+  function vaultFromURL(){
+    try {
+      var m = /[?&]k=([^&#]+)/.exec(location.search || '');
+      var v = m ? decodeURIComponent(m[1]) : '';
+      return VAULT_RE.test(v) ? v : '';
+    } catch (e) { return ''; }
+  }
+
+  function syncOn(){ return !!(state && state.vaultKey); }
+
+  function isDataKey(k){
+    k = String(k);
+    for (var i = 0; i < DATA_PREFIX.length; i++) if (k.indexOf(DATA_PREFIX[i]) === 0) return true;
+    return false;
+  }
+
+  function dataDoc(){
+    var out = {};
+    lsKeys().forEach(function(k){
+      if (!isDataKey(k)) return;
+      var v = lsGet(k);
+      if (v !== null && v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+
+  function clearDataKeys(){
+    var mem = {};
+    lsKeys().forEach(function(k){ if (isDataKey(k)) mem[k] = 1; });
+    Object.keys(mem).forEach(function(k){ lsRemove(k); });
+    Object.keys(memStore).forEach(function(k){ if (isDataKey(k)) delete memStore[k]; });
+  }
+
+  function applyDoc(doc){
+    sync.applying = true;
+    try {
+      clearDataKeys();
+      Object.keys(doc || {}).forEach(function(k){
+        if (isDataKey(k) && typeof doc[k] === 'string') lsSet(k, doc[k]);
+      });
+    } finally {
+      sync.applying = false;
+    }
+  }
+
+  function afterLocalWrite(k){
+    if (sync.applying) return;
+    if (!syncOn()) return;
+    if (String(k).indexOf('meta.') === 0) return;
+    sync.dirty = true;
+    syncNow();
+  }
+
+  function serverHeaders(extra){
+    var h = {
+      'apikey': SERVER.key,
+      'Authorization': 'Bearer ' + SERVER.key,
+      'x-vault-key': state.vaultKey || ''
+    };
+    if (extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
+    return h;
+  }
+
+  function hhmm(ts){
+    var d = new Date(ts);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function syncLabel(){
+    if (!syncOn()) return { cls: 'off', text: '기기에만 저장' };
+    if (sync.error) return { cls: 'off', text: '오프라인 · 기기에 저장됨' };
+    if (sync.saving) return { cls: 'busy', text: '저장 중...' };
+    if (!sync.ready) return { cls: 'busy', text: '서버에서 불러오는 중...' };
+    return { cls: 'ok', text: '☁️ 서버 저장됨' + (sync.at ? ' · ' + hhmm(sync.at) : '') };
+  }
+
+  function renderSync(){
+    var s = syncLabel();
+    var line = $('#syncLine');
+    if (line) {
+      line.hidden = !syncOn();
+      line.className = 'sync-line' + (syncOn() ? ' ' + s.cls : '');
+      var t = $('#syncText');
+      if (t) t.textContent = s.text;
+    }
+    var note = $('#menuSyncNote');
+    if (note) {
+      note.textContent = syncOn()
+        ? s.text + ' · 전용 링크로 연결돼 있어요'
+        : '이 기기에만 저장돼요 · 전용 링크(?k=)로 열면 서버에도 저장돼요';
+    }
+  }
+
+  function syncNow(){
+    if (!syncOn() || !sync.ready) return;
+    if (sync.timer) clearTimeout(sync.timer);
+    sync.timer = setTimeout(function(){ sync.timer = 0; doPush(); }, 500);
+  }
+
+  function doPush(){
+    if (!syncOn()) return;
+    var body = JSON.stringify({
+      vault_key: state.vaultKey,
+      payload: dataDoc(),
+      updated_at: new Date().toISOString()
+    });
+    sync.saving = true;
+    sync.error = '';
+    renderSync();
+    fetch(SERVER.url + '/rest/v1/' + SERVER.table + '?on_conflict=vault_key', {
+      method: 'POST',
+      headers: serverHeaders({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: body,
+      keepalive: true
+    }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      sync.saving = false;
+      sync.at = Date.now();
+      sync.dirty = false;
+      sync.tries = 0;
+      try { localStorage.setItem(KEY_PUSHED, String(sync.at)); } catch (e) {}
+      renderSync();
+    }).catch(function(e){
+      sync.saving = false;
+      sync.error = (e && e.message) || 'offline';
+      renderSync();
+      if (sync.tries < 3) {
+        sync.tries++;
+        setTimeout(function(){ doPush(); }, 4000 * sync.tries);
+      }
+    });
+  }
+
+  function doPull(){
+    if (!syncOn()) return;
+    fetch(SERVER.url + '/rest/v1/' + SERVER.table + '?select=payload,updated_at&vault_key=eq.' + encodeURIComponent(state.vaultKey), {
+      headers: serverHeaders()
+    }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function(rows){
+      sync.ready = true;
+      sync.error = '';
+      var row = rows && rows[0];
+      var localDoc = dataDoc();
+      var hasLocal = Object.keys(localDoc).length > 0;
+      var hasServer = !!(row && row.payload && Object.keys(row.payload).length);
+      if (hasServer && !sync.dirty) {
+        /* 서버가 기준: 폰을 바꾸거나 저장소가 날아가도 그대로 돌아온다 */
+        applyDoc(row.payload);
+        refreshAccts();
+        render();
+        sync.at = row.updated_at ? new Date(row.updated_at).getTime() : Date.now();
+        renderSync();
+      } else if (hasLocal) {
+        /* 처음 연결·로컬 편집: 이 기기 내용을 서버로 올린다 */
+        doPush();
+      } else {
+        renderSync();
+      }
+    }).catch(function(e){
+      sync.error = 'pull';
+      renderSync();
+      if (sync.pullTimer) clearTimeout(sync.pullTimer);
+      sync.pullTimer = setTimeout(doPull, 20000);
+    });
+  }
+
+  function initSync(){
+    var fromUrl = vaultFromURL();
+    var saved = '';
+    try { saved = localStorage.getItem(KEY_VAULT) || ''; } catch (e) {}
+    if (!saved) saved = memStore[KEY_VAULT] || '';
+    state.vaultKey = VAULT_RE.test(fromUrl) ? fromUrl : (VAULT_RE.test(saved) ? saved : '');
+    if (state.vaultKey) lsSet(KEY_VAULT, state.vaultKey);
+    renderSync();
+    if (state.vaultKey) doPull();
+    /* 탭을 닫거나 가려질 때 밀린 저장을 마저 보낸다 */
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'hidden' && sync.dirty && sync.ready) doPush();
+    });
+    window.addEventListener('pagehide', function(){
+      if (sync.dirty && sync.ready) doPush();
+    });
+    window.addEventListener('online', function(){
+      if (!sync.ready) doPull();
+      else if (sync.dirty) doPush();
+    });
+  }
+
   /* ---------------- boot ---------------- */
   /* iOS 키보드·주소창 높이가 바뀌어도 시트의 저장 버튼이 가려지지 않게 한다 */
   function syncViewport(){
@@ -3622,6 +3846,7 @@
   state.calSel = todayISO();
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
   render();
+  initSync();
 })();
 </script>
 </body>
