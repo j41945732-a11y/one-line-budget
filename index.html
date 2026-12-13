@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5">
-<link rel="manifest" href="manifest.json?v=5">
+<!-- manifest.json는 일부러 넣지 않는다: iOS는 manifest의 start_url("./")로 홈 화면 앱을 열어 ?k= 열쇠가 사라진다.
+     apple-touch-icon + apple-mobile-web-app-* 만 있으면 iOS는 '홈 화면에 추가'한 그 주소(?k= 포함)를 시작 주소로 쓴다. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="한 줄 가계부">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -194,6 +195,8 @@
   .sync-line.busy{color:#B4690E}
   .sync-line.busy .dot{background:#F59E0B}
   .sync-line.off{color:var(--ink-3)}
+  .sync-line.link{color:var(--blue);cursor:pointer}
+  .sync-line.link .dot{background:var(--blue)}
 
   /* ---------- quick input ---------- */
   .qi{margin:17px 16px 15px}
@@ -693,6 +696,12 @@
   .menu-item .row-ico{width:34px;height:34px;border-radius:11px;background:var(--fill);color:var(--ink-2)}
   .menu-item .row-ico svg{width:17px;height:17px}
   .menu-item .meta{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink-3)}
+  .sync-link{
+    display:block;margin:7px auto 0;padding:5px 10px;border-radius:9px;
+    font-size:11px;font-weight:800;color:var(--ink-3);letter-spacing:-.2px;
+    text-decoration:underline;text-underline-offset:2px;
+  }
+  .sync-link:active{background:var(--fill)}
   .menu-theme{margin-top:13px}
   .menu-theme-head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px;font-size:12px;font-weight:800;color:var(--ink-2)}
   .menu-theme-head b{font-weight:800;color:var(--ink-3)}
@@ -998,6 +1007,20 @@
       </div>
     </div>
     <p class="sheet-note" id="menuSyncNote">기록은 이 기기에만 저장돼요</p>
+    <button class="sync-link" id="menuVaultBtn" type="button">🔑 전용 링크로 연결 · 바꾸기</button>
+  </section>
+
+  <section class="sheet" data-sheet="vault" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>서버 보관함 연결</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">전용 링크를 통째로 붙여넣어도 되고, 링크 맨 뒤 <b>?k=</b> 다음의 열쇠만 붙여넣어도 돼요. 연결하면 그 보관함의 기록을 그대로 불러와요.</p>
+    <label class="field-label" for="vaultInput">전용 링크 또는 열쇠</label>
+    <input class="text-input" id="vaultInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://...?k=... 또는 열쇠">
+    <p class="sheet-error" id="vaultError" hidden></p>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="vaultConnect" type="button">연결하기</button>
+    </div>
+    <p class="sheet-note" id="vaultNow">아직 서버에 연결되지 않았어요</p>
   </section>
 
   <section class="sheet" data-sheet="acct" hidden>
@@ -3504,6 +3527,33 @@
     });
   });
 
+  /* ☰ 메뉴 맨 아래 · 홈의 연결 안내 줄 → 전용 링크/열쇠 붙여넣기 */
+  $('#menuVaultBtn').addEventListener('click', function(){
+    closeSheet();
+    setTimeout(openVaultSheet, 140);
+  });
+  $('#syncLine').addEventListener('click', function(){
+    if (syncOn()) return;
+    openVaultSheet();
+  });
+  $('#vaultConnect').addEventListener('click', function(){
+    var err = $('#vaultError');
+    var v = keyFromText($('#vaultInput').value);
+    if (!v) {
+      err.hidden = false;
+      err.textContent = '전용 링크나 열쇠를 다시 확인해 주세요. 링크라면 맨 뒤 ?k= 다음 부분이 열쇠예요.';
+      return;
+    }
+    err.hidden = true;
+    err.textContent = '';
+    connectVault(v);
+    closeSheet();
+    toast('서버 보관함에 연결됐어요');
+  });
+  $('#vaultInput').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); $('#vaultConnect').click(); }
+  });
+
   var budgetEditBtn = $('#budgetEdit');
   if (budgetEditBtn) budgetEditBtn.addEventListener('click', openBudget);
   $('#budgetSave').addEventListener('click', saveBudget);
@@ -3947,6 +3997,60 @@
 
   function syncOn(){ return !!(state && state.vaultKey); }
 
+  /* 홈 화면 앱(전체화면)으로 열렸는지 — 열쇠가 통째로 빠졌을 때만 안내 줄을 띄우기 위해 */
+  function isStandaloneApp(){
+    try {
+      if (navigator.standalone === true) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  /* 붙여넣은 전용 링크든 열쇠만이든 열쇠를 끄집어낸다 */
+  function keyFromText(txt){
+    var s = String(txt == null ? '' : txt).replace(/\s+/g, '');
+    if (!s) return '';
+    var m = /[?&]k=([^&#]+)/.exec(s);
+    if (m) {
+      var v = m[1];
+      try { v = decodeURIComponent(v); } catch (e) {}
+      return VAULT_RE.test(v) ? v : '';
+    }
+    return VAULT_RE.test(s) ? s : '';
+  }
+
+  /* 다른 보관함으로 갈아탄다: 열쇠를 기기에 저장하고 서버에서 바로 불러온다 */
+  function connectVault(v){
+    if (!VAULT_RE.test(v)) return false;
+    state.vaultKey = v;
+    lsSet(KEY_VAULT, v);
+    sync.ready = false;
+    sync.saving = false;
+    sync.error = '';
+    sync.dirty = false;
+    sync.at = 0;
+    sync.tries = 0;
+    if (sync.timer) { clearTimeout(sync.timer); sync.timer = 0; }
+    if (sync.pullTimer) { clearTimeout(sync.pullTimer); sync.pullTimer = 0; }
+    renderSync();
+    doPull();
+    return true;
+  }
+
+  function openVaultSheet(){
+    var err = $('#vaultError');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    var inp = $('#vaultInput');
+    if (inp) inp.value = '';
+    var now = $('#vaultNow');
+    if (now) {
+      now.textContent = syncOn()
+        ? '지금 서버 보관함에 연결돼 있어요 · 다른 전용 링크를 넣으면 그 보관함으로 바뀌어요'
+        : '아직 서버에 연결되지 않았어요 · 연결하면 창을 닫아도 기록이 남아요';
+    }
+    openSheet('vault');
+  }
+
   function isDataKey(k){
     k = String(k);
     for (var i = 0; i < DATA_PREFIX.length; i++) if (k.indexOf(DATA_PREFIX[i]) === 0) return true;
@@ -4077,10 +4181,11 @@
     var s = syncLabel();
     var line = $('#syncLine');
     if (line) {
-      line.hidden = !syncOn();
-      line.className = 'sync-line' + (syncOn() ? ' ' + s.cls : '');
+      /* 홈 화면 앱으로 열렀는데 열쇠가 없으면 숨기지 않고 '눌러서 연결'을 보여 준다 */
+      line.hidden = !syncOn() && !isStandaloneApp();
+      line.className = 'sync-line' + (syncOn() ? ' ' + s.cls : ' link');
       var t = $('#syncText');
-      if (t) t.textContent = s.text;
+      if (t) t.textContent = syncOn() ? s.text : '🔑 서버 연결 안 됨 · 눌러서 연결';
     }
     var note = $('#menuSyncNote');
     if (note) {
