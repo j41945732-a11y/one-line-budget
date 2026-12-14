@@ -2091,7 +2091,7 @@
       <div class="about-row"><span>서버 저장 상태</span><b id="aboutSync">-</b></div>
       <div class="about-row"><span>보관함</span><b id="aboutVault">연결 안 됨</b></div>
       <div class="about-row"><span>기록 · 자산</span><b id="aboutData">0건 · 0개</b></div>
-      <div class="about-row"><span>저장 위치</span><b>이 기기 + 서버</b></div>
+      <div class="about-row"><span>저장 위치</span><b id="aboutWhere">이 기기</b></div>
     </div>
     <p class="sheet-note">기록은 이 기기에 저장되고, 전용 링크(?k=)로 열면 서버 보관함에도 함께 저장돼요.</p>
   </section>
@@ -7385,6 +7385,8 @@
     $('#aboutSync').textContent = syncLabel().text;
     $('#aboutVault').textContent = syncOn() ? '연결됨' : '연결 안 됨';
     $('#aboutData').textContent = fmt(allTx().length) + '건 · ' + acctCache.list.length + '개';
+    var where = $('#aboutWhere');
+    if (where) where.textContent = syncOn() ? '이 기기 + 서버' : '이 기기만';
     openSheet('about');
   }
 
