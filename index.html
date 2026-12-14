@@ -2448,7 +2448,8 @@
 
   /* 숫자에 글자가 붙어 있는지까지 본다
      ① 상호·모델명: 앞 글자에 공백 없이 붙은 숫자이고 뒤에 금액 단위가 없으면 이름의 일부다
-        (GS25, 이마트24, 아이폰15, 프로2). 반대로 '다이소면도기5천'처럼 단위가 붙으면 금액.
+        (GS25, 이마트24, 아이폰15, 프로2). 다만 적힌 숫자가 네 자리 이상이면 금액으로 본다
+        (커피5000, 스타벅스4500, 택시12000). '다이소면도기5천'처럼 단위가 붙으면 금액.
      ② 수량·단위·용량: 숫자 바로 뒤에 공백 없이 금액 단위가 아닌 글자가 붙으면 돈이 아니다
         (30롤, 12자루, 2세트, 500ml, 1.5L, 3개, 2명, 10장).
      '5천원'·'5000원'은 금액 단위가 붙은 것이고, '커피 500 사탕 50'처럼 띄어 쓴 독립 숫자도 그대로 금액. */
@@ -2461,7 +2462,13 @@
     var next = raw.charAt(dEnd);
     if (next && isWordChar(next) && !AMOUNT_UNIT_CH[next]) return true;   /* ② 수량·단위 */
     var prev = raw.charAt(p.start - 1);
-    if (prev && isWordChar(prev) && !AMOUNT_UNIT_CH[next]) return true;   /* ① 상호·모델명 */
+    if (prev && isWordChar(prev) && !AMOUNT_UNIT_CH[next]) {
+      /* ① 상호·모델명 — 다만 앞 글자에 붙어 있어도 네 자리 이상 숫자는 금액으로 본다
+         (커피5000, 스타벅스4500, 택시12000). GS25·아이폰15·7세븐처럼 1~3자리 짧은 숫자만 이름의 일부.
+         '2026년' 같은 연도·날짜는 위 ②(뒤에 붙은 글자)와 isCounterPhrase가 먼저 걸러 낸다. */
+      var bare = raw.slice(p.start, dEnd).replace(/[,\s]/g, '');
+      if (!/^\d{4,}$/.test(bare)) return true;
+    }
     return false;
   }
   function isNotMoneyPhrase(p, raw){
@@ -3651,7 +3658,12 @@
     var isCur = ym === currentYM();
     var label = isCur ? '이번 달' : (Number(ym.split('-')[1]) + '월');
     el.className = 'bud-alert ' + lvl;
-    if (lvl === 'over') {
+    if (lvl === 'over' && spent === budget) {
+      /* 예산을 딱 100% 채운 상태 — 초과가 아니므로 초과 문구를 쓰지 않는다 */
+      el.className = 'bud-alert warn';
+      els.budAlertEm.textContent = '⚠️';
+      els.budAlertText.innerHTML = label + ' 예산 <b>100%</b> 딱 채웠어요! (남은 예산 <b>0원</b>)';
+    } else if (lvl === 'over') {
       els.budAlertEm.textContent = '🚨';
       els.budAlertText.innerHTML = label + ' 예산 초과! <b>' + fmt(spent - budget) + '원</b> 더 썼어요';
     } else {
@@ -3687,7 +3699,8 @@
     } else if (a.over) {
       strip.hidden = false;
       strip.classList.add('over');
-      els.allowText.textContent = '예산을 초과했어요 · 오늘은 조금 참아 보세요';
+      els.allowText.textContent = a.left >= 0 ? '예산을 딱 다 썼어요 · 오늘은 조금 참아 보세요'
+        : '예산을 초과했어요 · 오늘은 조금 참아 보세요';
       if (els.allowTail) els.allowTail.textContent = '';
     } else {
       strip.hidden = false;
@@ -5377,8 +5390,14 @@
     var entries = ctx.entries;
     if (!entries.length) {
       state.entries = [];
-      els.preview.className = 'pv err';
-      els.preview.innerHTML = '<span class="spark">✦</span><span class="lab">금액을 못 찾았어요 · ‘2만’, ‘1500원’처럼 적어보세요</span>';
+      if (acCurrent.length) {
+        /* 아직 이름만 치는 중이고 자동완성 칩이 떠 있으면 경고 대신 안내만 남긴다 */
+        els.preview.className = 'pv empty';
+        els.preview.innerHTML = '<span class="spark">✦</span><span class="lab">칩을 누르면 내용과 금액이 한 번에 채워져요</span>';
+      } else {
+        els.preview.className = 'pv err';
+        els.preview.innerHTML = '<span class="spark">✦</span><span class="lab">금액을 못 찾았어요 · ‘2만’, ‘1500원’처럼 적어보세요</span>';
+      }
       els.submitBtn.disabled = true;
       els.submitBtn.textContent = '기록하기';
       return;
@@ -6648,7 +6667,10 @@
     var lvl = budAlertLevel(spent, budget);
     if (lvl) budAlertStore(ym + ':' + lvl);
     renderBudgetAlert();
-    toast(lvl === 'over' ? '이번 달 예산 초과 경고를 접어 뒀어요' : '이번 달 예산 경고를 접어 뒀어요 · 100%를 넘으면 다시 알려드릴게요');
+    toast(lvl === 'over'
+      ? (spent === budget ? '이번 달 예산 100% 알림을 접어 뒀어요 · 넘으면 다시 알려드릴게요'
+                          : '이번 달 예산 초과 경고를 접어 뒀어요')
+      : '이번 달 예산 경고를 접어 뒀어요 · 100%를 넘으면 다시 알려드릴게요');
   });
 
   /* 미정산 빚 배지: 탭하면 빚 목록을 바로 연다 */
