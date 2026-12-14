@@ -905,6 +905,8 @@
   html[data-theme="dark"] .loan-line{background:color-mix(in srgb,#12945F 22%,transparent);color:#7FE0B0}
   .pv-chip.loan{background:color-mix(in srgb,#12945F 15%,var(--surface));color:#0B6B45;font-variant-numeric:tabular-nums}
   .pv-chip.loan::after{content:'↔';font-size:10px;color:var(--ink-3);margin-left:1px;font-weight:700}
+  /* 새 빚 등록 칩은 정산이 아니라 ↔ 표시를 빼 둔다 */
+  .pv-chip.loan.reg::after{content:'';margin:0}
   html[data-theme="dark"] .pv-chip.loan{color:#7FE0B0}
 
   /* ---------- 달력 소비 색깔 지도 ---------- */
@@ -969,6 +971,128 @@
   .alias-arr{flex:none;color:var(--ink-3);font-size:11px;font-weight:700}
   .alias-text{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}
   .alias-x{flex:none;width:27px;height:27px;border-radius:999px;background:var(--fill);color:var(--ink-3);display:grid;place-items:center;font-size:11px;font-weight:800}
+
+  /* ---------- 왼쪽 사이드 드로어 ---------- */
+  .drawer-scrim{
+    position:fixed;inset:0;z-index:54;background:rgba(11,18,38,.42);
+    backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+    opacity:0;transition:opacity .26s ease;
+  }
+  .drawer-scrim.show{opacity:1}
+  .drawer{
+    position:fixed;left:0;top:0;bottom:0;z-index:55;
+    width:min(84vw,344px);max-width:100%;
+    display:flex;flex-direction:column;
+    background:var(--surface);color:var(--ink);
+    border-radius:0 24px 24px 0;
+    box-shadow:10px 0 34px rgba(11,18,38,.20);
+    padding:calc(env(safe-area-inset-top) + 18px) 0 calc(14px + env(safe-area-inset-bottom));
+    transform:translateX(-100%);will-change:transform;
+    transition:transform .28s cubic-bezier(.22,.85,.28,1);
+    overflow:hidden;
+  }
+  .drawer.open{transform:translateX(0)}
+  .drawer.dragging{transition:none}
+  .drawer[aria-hidden="true"]{pointer-events:none}
+  .drawer.open[aria-hidden="false"]{pointer-events:auto}
+  .dw-profile{display:flex;align-items:center;gap:12px;width:100%;padding:2px 18px 15px;text-align:left}
+  .dw-avatar{
+    width:52px;height:52px;border-radius:999px;flex:none;display:grid;place-items:center;
+    background:var(--fill-2);color:var(--ink-3);
+  }
+  .dw-avatar svg{width:27px;height:27px}
+  .dw-who{flex:1;min-width:0;display:block}
+  .dw-name{display:block;font-size:17px;font-weight:800;letter-spacing:-.55px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dw-hello{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dw-chev{width:19px;height:19px;flex:none;color:var(--ink-2)}
+  .dw-spend{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
+    margin:0 14px 12px;padding:13px 14px 12px;border-radius:16px;
+    background:linear-gradient(135deg,#F2EFFC 0%,#E9E4FA 100%);
+  }
+  .dw-spend-l{min-width:0}
+  .dw-spend-k{font-size:12.5px;font-weight:800;letter-spacing:-.3px;color:#5B5883;white-space:nowrap}
+  .dw-spend-v{margin-top:3px;font-size:21px;font-weight:800;letter-spacing:-.9px;color:#211F3B;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dw-spend-v .won{font-size:.62em;font-weight:800;margin-left:1px;letter-spacing:-.3px}
+  .dw-cmp{display:inline-flex;align-items:center;gap:3px;margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:-.2px;color:#5A45C8;white-space:nowrap}
+  .dw-cmp.up{color:#C0452C}
+  .dw-cmp.mute{color:#7E7C9C;font-weight:700}
+  .dw-cmp .ar{font-size:9px;line-height:1}
+  .dw-bars{width:46px;height:42px;flex:none;overflow:visible}
+  .dw-bars rect{fill:#D6D0F2}
+  .dw-bars rect:nth-child(2){fill:#C6BEEE}
+  .dw-bars rect:nth-child(3){fill:#B2A8E7}
+  .dw-bars rect:nth-child(4){fill:#9B8EDD}
+  html[data-theme="dark"] .dw-spend{background:linear-gradient(135deg,#242038 0%,#1E1B31 100%)}
+  html[data-theme="dark"] .dw-spend-k{color:#B6B1D6}
+  html[data-theme="dark"] .dw-spend-v{color:#F2F0FB}
+  html[data-theme="dark"] .dw-cmp{color:#C4B7FF}
+  html[data-theme="dark"] .dw-cmp.up{color:#FF9A85}
+  html[data-theme="dark"] .dw-cmp.mute{color:#8B87A8}
+  html[data-theme="dark"] .dw-bars rect{fill:#3A3556}
+  html[data-theme="dark"] .dw-bars rect:nth-child(2){fill:#484170}
+  html[data-theme="dark"] .dw-bars rect:nth-child(3){fill:#5A5189}
+  html[data-theme="dark"] .dw-bars rect:nth-child(4){fill:#7166A8}
+  .dw-menu{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 10px}
+  .dw-item{
+    display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 10px;
+    border-radius:14px;text-align:left;font-size:15px;font-weight:700;letter-spacing:-.4px;color:var(--ink);
+    transition:background .14s,color .14s;
+  }
+  .dw-item:active{background:var(--fill)}
+  .dw-item .dw-ic{flex:none;width:24px;height:24px;display:grid;place-items:center;color:#3A3852}
+  .dw-item .dw-ic svg{width:22px;height:22px}
+  .dw-item .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dw-item .dw-chev{width:16px;height:16px;color:var(--ink-3)}
+  .dw-item.on{background:color-mix(in srgb,#7C6BE0 13%,transparent);color:#4B3BC4;font-weight:800}
+  .dw-item.on .dw-ic{color:#4B3BC4}
+  html[data-theme="dark"] .dw-item .dw-ic{color:#C7C3DC}
+  html[data-theme="dark"] .dw-item.on{background:color-mix(in srgb,#8B7BFF 20%,transparent);color:#CEC3FF}
+  html[data-theme="dark"] .dw-item.on .dw-ic{color:#CEC3FF}
+  .dw-rule{height:1px;background:var(--line);margin:7px 10px}
+  .dw-logout{
+    display:flex;align-items:center;justify-content:center;gap:8px;flex:none;
+    height:50px;margin:9px 14px 0;border-radius:15px;
+    background:var(--fill);color:var(--ink-2);font-size:14px;font-weight:800;letter-spacing:-.35px;
+  }
+  .dw-logout:active{background:var(--fill-2)}
+  .dw-logout svg{width:18px;height:18px;flex:none}
+  .dw-hint{margin:8px 16px 0;font-size:10.5px;font-weight:600;color:var(--ink-3);text-align:center;letter-spacing:-.2px}
+
+  /* ---------- 내 계정 · 알림 설정 · 도움말 ---------- */
+  .menu-actions{display:flex;gap:7px;margin-top:8px}
+  .menu-actions .btn-ghost{height:38px}
+  .restore-wrap{margin-top:10px}
+  .restore-wrap textarea{
+    width:100%;min-height:104px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line-2);
+    background:var(--fill);outline:none;font-size:13px;font-weight:600;line-height:1.4;resize:vertical;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  .restore-wrap textarea:focus{border-color:var(--frame);background:var(--surface)}
+  .me-card{display:flex;align-items:center;gap:12px;margin:2px 0 4px;padding:13px 14px;border-radius:16px;background:var(--fill)}
+  .me-card .dw-avatar{width:46px;height:46px;background:var(--surface)}
+  .me-card .dw-avatar svg{width:24px;height:24px}
+  .me-card b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.5px}
+  .me-card i{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:600;color:var(--ink-3)}
+  .ntf-list{display:flex;flex-direction:column;margin-top:2px}
+  .ntf-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .ntf-txt{flex:1;min-width:0}
+  .ntf-txt b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.35px;color:var(--ink)}
+  .ntf-txt i{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:600;color:var(--ink-3);line-height:1.4}
+  .sw-t{position:relative;flex:none;width:48px;height:29px;display:block}
+  .sw-t input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+  .sw-t i{position:absolute;inset:0;border-radius:999px;background:var(--fill-2);transition:background .18s}
+  .sw-t i::after{content:'';position:absolute;left:3px;top:3px;width:23px;height:23px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(11,18,38,.22);transition:transform .18s}
+  .sw-t input:checked + i{background:var(--green)}
+  .sw-t input:checked + i::after{transform:translateX(19px)}
+  .hilist{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+  .hir{display:grid;grid-template-columns:98px minmax(0,1fr);gap:8px;align-items:start;font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.45;word-break:keep-all}
+  .hir b{display:inline-flex;align-items:center;justify-content:center;height:23px;padding:0 6px;border-radius:7px;background:var(--fill);color:var(--ink);font-size:10.5px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden}
+  .hir code{font-family:inherit}
+  .sec-title{display:flex;align-items:center;gap:6px;margin:16px 2px 4px;font-size:12.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.3px}
+  .about-rows{display:flex;flex-direction:column;margin-top:4px}
+  .about-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink-2)}
+  .about-row b{font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.3px;text-align:right}
 
   @media (min-width:720px){
     .app{max-width:560px}
@@ -1168,18 +1292,6 @@
       </div>
       <div class="line" id="repLine"></div>
     </div>
-    <hr class="rule" style="margin:14px 0 0">
-    <section class="block" style="padding-bottom:6px">
-      <div class="sec-head">
-        <h2><span class="em">🎯</span>카테고리 예산</h2>
-        <button class="more" id="catBudOpen">설정</button>
-      </div>
-      <div class="cat-bud" id="catBudList"></div>
-      <div class="vacant" id="catBudEmpty" hidden style="padding:12px 8px 10px">
-        <b>분류마다 예산을 정해 보세요</b>
-        <span>식비·카페·교통처럼 쓸 돈을 나눠 두면 넘치는 분류를 바로 알 수 있어요</span>
-      </div>
-    </section>
     <hr class="rule">
     <section class="block" style="padding-bottom:18px">
       <div class="sec-head">
@@ -1274,13 +1386,92 @@
   </div>
 </nav>
 
+<!-- ======= side drawer ======= -->
+<div class="drawer-scrim" id="drawerScrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="가계부 메뉴">
+  <button class="dw-profile" id="dwProfile" type="button">
+    <span class="dw-avatar" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.6"/><path d="M4.6 20.2c.9-3.6 3.8-5.6 7.4-5.6s6.5 2 7.4 5.6"/></svg>
+    </span>
+    <span class="dw-who">
+      <span class="dw-name" id="dwName">박강석 님</span>
+      <span class="dw-hello">오늘도 좋은 하루 되세요!</span>
+    </span>
+    <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+
+  <div class="dw-spend">
+    <div class="dw-spend-l">
+      <div class="dw-spend-k">이번 달 지출</div>
+      <div class="dw-spend-v"><span id="dwSpend">0</span><span class="won">원</span></div>
+      <div class="dw-cmp mute" id="dwCmp"><span class="ar">▼</span><span id="dwCmpText">지난달 기록이 없어요</span></div>
+    </div>
+    <svg class="dw-bars" viewBox="0 0 45 42" aria-hidden="true">
+      <rect x="0" y="34" width="8" height="8" rx="2.6"/>
+      <rect x="12.5" y="26" width="8" height="16" rx="2.6"/>
+      <rect x="25" y="18" width="8" height="24" rx="2.6"/>
+      <rect x="37" y="4" width="8" height="38" rx="2.6"/>
+    </svg>
+  </div>
+
+  <nav class="dw-menu">
+    <button class="dw-item" type="button" data-dw-tab="home">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6.2H9.6V21H5a1 1 0 0 1-1-1v-9.4Z"/></svg></span>
+      <span class="t">홈</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="dw-item" type="button" data-dw-tab="analysis">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V13.6M11 20V7.8M17 20V4"/></svg></span>
+      <span class="t">통계</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="dw-item" type="button" data-dw-tab="calendar">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="4"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10.2h17"/></svg></span>
+      <span class="t">달력</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="dw-item" type="button" data-dw-tab="list">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.4 8h7.2M8.4 12h7.2M8.4 16h4.4"/></svg></span>
+      <span class="t">내역 관리</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="dw-item" type="button" data-dw-sheet="notify">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 9.4a5.6 5.6 0 0 1 11.2 0c0 3.1.8 4.5 1.6 5.6.4.6 0 1.4-.7 1.4H5.5c-.7 0-1.1-.8-.7-1.4.8-1.1 1.6-2.5 1.6-5.6Z"/><path d="M9.8 19.4a2.4 2.4 0 0 0 4.4 0"/></svg></span>
+      <span class="t">알림 설정</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="dw-item" type="button" data-dw-sheet="menu">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.3v2.2M12 18.5v2.2M4.6 12H2.4M21.6 12h-2.2M6.7 6.7 5.2 5.2M18.8 18.8l-1.5-1.5M17.3 6.7l1.5-1.5M5.2 18.8l1.5-1.5"/></svg></span>
+      <span class="t">설정</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <div class="dw-rule"></div>
+    <button class="dw-item" type="button" data-dw-sheet="help">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2 1-1.2 1.9v.3"/><circle cx="12" cy="17.1" r=".95" fill="currentColor" stroke="none"/></svg></span>
+      <span class="t">도움말</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="dw-item" type="button" data-dw-sheet="about">
+      <span class="dw-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4"/><circle cx="12" cy="7.9" r=".95" fill="currentColor" stroke="none"/></svg></span>
+      <span class="t">앱 정보</span>
+      <svg class="dw-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </nav>
+
+  <button class="dw-logout" id="dwLogout" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 16.5V19a1.6 1.6 0 0 1-1.6 1.6H6.1A1.6 1.6 0 0 1 4.5 19V5a1.6 1.6 0 0 1 1.6-1.6h6.8A1.6 1.6 0 0 1 14.5 5v2.5"/><path d="M11 12h9.2"/><path d="M17.4 8.6 20.8 12l-3.4 3.4"/></svg>
+    로그아웃
+  </button>
+</aside>
+
 <!-- ======= sheets ======= -->
 <div class="overlay" id="overlay" hidden>
   <div class="overlay-bg" id="overlayBg"></div>
 
   <section class="sheet" data-sheet="menu" hidden>
     <div class="grab"></div>
-    <div class="sheet-head"><h3>가계부 메뉴</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-head"><h3>설정</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">예산·카테고리·자산처럼 가계부를 내 식으로 맞추는 곳이에요.</p>
     <div class="menu-list">
       <button class="menu-item" data-menu="budget">
         <span class="row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>
@@ -1328,6 +1519,19 @@
       <div class="seg" data-theme-seg>
         <button data-theme-set="light">☀️ 라이트</button>
         <button data-theme-set="dark">🌙 다크</button>
+      </div>
+    </div>
+    <div class="menu-theme">
+      <div class="menu-theme-head"><span>데이터 백업</span><b>JSON</b></div>
+      <div class="menu-actions">
+        <button class="btn-ghost" id="backupBtn" type="button">⬇️ 백업 파일 저장</button>
+        <button class="btn-ghost" id="restoreBtn" type="button">⬆️ 백업 불러오기</button>
+      </div>
+      <div class="restore-wrap" id="restoreWrap" hidden>
+        <textarea id="restoreText" placeholder="백업 파일의 내용(JSON)을 그대로 붙여넣으세요"></textarea>
+        <p class="sheet-error" id="restoreError" hidden></p>
+        <button class="btn-primary full" id="restoreDo" type="button">이 백업으로 복원</button>
+        <p class="sheet-note">복원해도 ↩ 되돌리기로 바로 취소할 수 있어요</p>
       </div>
     </div>
     <p class="sheet-note" id="menuSyncNote">기록은 이 기기에만 저장돼요</p>
@@ -1796,6 +2000,126 @@
     <div class="vacant" id="favEmpty" style="padding:14px 8px 4px"><span>자주 쓰는 내역을 추가해 두면 탭 한 번에 기록돼요</span></div>
     <button class="add-line" id="favAdd">＋ 즐겨찾기 추가</button>
   </section>
+
+  <section class="sheet" data-sheet="profile" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>내 계정</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="me-card">
+      <span class="dw-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.6"/><path d="M4.6 20.2c.9-3.6 3.8-5.6 7.4-5.6s6.5 2 7.4 5.6"/></svg>
+      </span>
+      <span>
+        <b id="meName">박강석 님</b>
+        <i id="meSince">함께한 지 1일</i>
+      </span>
+    </div>
+    <label class="field-label" for="profileName">이름</label>
+    <input class="text-input" id="profileName" type="text" autocomplete="off" placeholder="예: 강석">
+    <p class="sheet-note" style="text-align:left;margin-top:7px">사이드 메뉴에 ‘○○ 님’으로 나와요. 이 기기에만 저장돼요.</p>
+    <div class="about-rows">
+      <div class="about-row"><span>서버 보관함</span><b id="meSync">연결 안 됨</b></div>
+      <div class="about-row"><span>기록</span><b id="meCount">0건</b></div>
+    </div>
+    <button class="sync-link" id="meVaultBtn" type="button">🔑 전용 링크로 연결 · 바꾸기</button>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="profileSave" type="button">저장</button>
+    </div>
+  </section>
+
+  <section class="sheet" data-sheet="notify" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>알림 설정</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">가계부를 열었을 때 화면 위에 짧게 알려드려요. 휴대폰 알림 권한은 쓰지 않아요.</p>
+    <div class="ntf-list">
+      <label class="ntf-row" for="ntfMiss">
+        <span class="ntf-txt"><b>밤 10시 미기록 알림</b><i>밤 10시가 넘었는데 오늘 기록이 없으면 알려드려요</i></span>
+        <span class="sw-t"><input type="checkbox" id="ntfMiss"><i></i></span>
+      </label>
+      <label class="ntf-row" for="ntfBudget">
+        <span class="ntf-txt"><b>예산 80% 알림</b><i>이번 달 예산의 80%를 쓰면 알려드려요</i></span>
+        <span class="sw-t"><input type="checkbox" id="ntfBudget"><i></i></span>
+      </label>
+      <label class="ntf-row" for="ntfNospend">
+        <span class="ntf-txt"><b>무지출 알림</b><i>밤 9시가 넘었는데 오늘 쓴 돈이 0원이면 칭찬해 드려요</i></span>
+        <span class="sw-t"><input type="checkbox" id="ntfNospend"><i></i></span>
+      </label>
+    </div>
+    <p class="sheet-note" id="ntfNote">알림은 이 기기에만 저장되고, 하루에 한 번만 보여 드려요.</p>
+  </section>
+
+  <section class="sheet" data-sheet="help" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>도움말</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">홈의 빠른 입력칸에 한 줄만 적으면 알아서 분류해 기록해요.</p>
+
+    <div class="sec-title"><span>✍️</span>한 줄 입력법</div>
+    <div class="hilist">
+      <div class="hir"><b>치킨 2만</b><span>지출 20,000원 · 식비로 자동 분류</span></div>
+      <div class="hir"><b>알바 +10만</b><span>수입 100,000원 · <code>+</code>를 붙이면 수입</span></div>
+      <div class="hir"><b>토스 치킨 2만</b><span>‘토스’ 자산에서 20,000원이 빠져요</span></div>
+      <div class="hir"><b>치킨 2만 식비</b><span>끝에 분류 이름을 적으면 그 분류로</span></div>
+      <div class="hir"><b>급식 4500 3명</b><span>더치페이 · 내 몫만 지출, 나머지는 받을 돈으로</span></div>
+      <div class="hir"><b>1.8</b><span>소수만 쓰면 1.8만 = 18,000원</span></div>
+    </div>
+
+    <div class="sec-title"><span>🤝</span>빌린 돈 · 빌려준 돈</div>
+    <div class="hilist">
+      <div class="hir"><b>손기택 2만 빌림</b><span>빌린 돈 20,000원으로 등록 · 자산은 +20,000원</span></div>
+      <div class="hir"><b>손기택 2만 빌려줌</b><span>빌려준 돈 20,000원으로 등록 · 자산은 -20,000원</span></div>
+      <div class="hir"><b>손기택 18000</b><span>이미 등록한 빚을 정산 (빌림/빌려줌을 안 적었을 때)</span></div>
+    </div>
+
+    <div class="sec-title"><span>🗂️</span>그 밖에</div>
+    <div class="hilist">
+      <div class="hir"><b>단축어</b><span>설정 › 나만의 단축어에 ‘학식 → 급식 4500 식비’처럼 저장</span></div>
+      <div class="hir"><b>자산</b><span>설정 › 내 자산·잔액에서 통장·현금·적금·투자를 등록</span></div>
+      <div class="hir"><b>되돌리기</b><span>기록 직후 토스트의 ↩ 되돌리기나 홈 위쪽 ↩ 버튼</span></div>
+      <div class="hir"><b>백업</b><span>설정 › 데이터 백업에서 JSON으로 저장하고 복원</span></div>
+    </div>
+    <p class="sheet-note">맨 위 왼쪽 ≡ 를 누르거나 홈에서 손가락을 왼쪽→오른쪽으로 밀면 이 메뉴가 열려요.</p>
+  </section>
+
+  <section class="sheet" data-sheet="about" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>앱 정보</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="me-card">
+      <span class="dw-avatar" aria-hidden="true" style="font-size:22px">📒</span>
+      <span><b>한 줄 가계부</b><i>한 줄만 적으면 알아서 기록되는 가계부</i></span>
+    </div>
+    <div class="about-rows">
+      <div class="about-row"><span>버전</span><b id="aboutVer">-</b></div>
+      <div class="about-row"><span>서버 저장 상태</span><b id="aboutSync">-</b></div>
+      <div class="about-row"><span>보관함</span><b id="aboutVault">연결 안 됨</b></div>
+      <div class="about-row"><span>기록 · 자산</span><b id="aboutData">0건 · 0개</b></div>
+      <div class="about-row"><span>저장 위치</span><b>이 기기 + 서버</b></div>
+    </div>
+    <p class="sheet-note">기록은 이 기기에 저장되고, 전용 링크(?k=)로 열면 서버 보관함에도 함께 저장돼요.</p>
+  </section>
+
+  <section class="sheet" data-sheet="logout" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>로그아웃</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc" id="logoutDesc">이 기기에서 전용 링크 연결을 끊을까요?</p>
+    <div class="mini-card" style="margin:2px 0 0">
+      <div class="loan-sums" id="logoutInfo" style="margin-top:0">
+        <div class="cell" style="background:var(--fill)">
+          <div class="k">서버 보관함</div>
+          <div class="v" id="logoutVault" style="font-size:13.5px">연결 안 됨</div>
+          <div class="s">기록은 서버에 그대로</div>
+        </div>
+        <div class="cell" style="background:var(--fill)">
+          <div class="k">이 기기 기록</div>
+          <div class="v" id="logoutCount" style="font-size:13.5px">0건</div>
+          <div class="s">로그아웃하면 지워져요</div>
+        </div>
+      </div>
+    </div>
+    <p class="sheet-note" style="text-align:left;line-height:1.55">연결을 끊어도 기록은 서버 보관함에 안전하게 남아 있어요. 다시 전용 링크(?k=)로 열면 그대로 돌아와요.</p>
+    <div class="sheet-actions">
+      <button class="btn-danger" id="logoutCancel" type="button">취소</button>
+      <button class="btn-primary" id="logoutDo" type="button">로그아웃</button>
+    </div>
+  </section>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2088,6 +2412,32 @@
       .trim();
   }
 
+  /* ---------------- 자연어 빚 등록 ----------------
+     '손기택 2만 빌림'  → 빌린 돈(borrow) 으로 등록
+     '손기택 2만 빌려줌' → 빌려준 돈(lend) 으로 등록
+     키워드가 없으면(‘손기택 18000’) 기존대로 빚 자동 정산으로 본다. */
+  var LOAN_WORD_RE = /빌려\s*줌|빌려\s*줬|빌려\s*줄|빌려\s*주|빌려\s*옴|빌려\s*왔|빌려\s*받|빌림|빌렸/;
+  function loanWordOf(text){
+    var t = String(text || '');
+    if (/빌려\s*줌|빌려\s*줬|빌려\s*줄|빌려\s*주/.test(t)) return 'lend';
+    if (/빌려\s*옴|빌려\s*왔|빌려\s*받|빌림|빌렸/.test(t)) return 'borrow';
+    return '';
+  }
+  /* 이름에 붙은 ‘빌림’ 키워드와 조사(에게·한테·께…)를 떼어 낸다 */
+  function loanNameOf(name){
+    return cleanupName(String(name || '')
+      .replace(LOAN_WORD_RE, ' ')
+      .replace(/(에게서|한테서|이한테|이에게|한테|에게|로부터|께서|께)\s*$/, ''));
+  }
+  function applyLoanDir(e, dir){
+    if (!e || !dir) return e;
+    e.loanDir = dir;
+    e.name = loanNameOf(e.name);
+    if (!e.name) e.name = dir === 'borrow' ? '빌린 돈' : '빌려준 돈';
+    e.empty = false;
+    return e;
+  }
+
   function makeEntry(nameText, amount, signHint){
     var name = cleanupName(nameText);
     var type = signHint || (looksIncome(name) ? 'in' : 'out');
@@ -2109,6 +2459,23 @@
     var useAcct = !!(opts && opts.useAcct);
     var raw = normalizeDigits(String(text || '')).trim();
     if (!raw) return [];
+
+    /* 빌림/빌려줌 키워드 위치를 먼저 기억해 두고, 글자 수는 그대로 둔 채 공백으로 지운다
+       (금액 위치가 밀리지 않아 건마다 어느 키워드가 붙었는지 알 수 있다) */
+    var marks = [], mm, markRe = new RegExp(LOAN_WORD_RE.source, 'g');
+    while ((mm = markRe.exec(raw)) !== null) {
+      marks.push({ start: mm.index, end: mm.index + mm[0].length, dir: loanWordOf(mm[0]) });
+      if (mm[0] === '') markRe.lastIndex++;
+    }
+    if (marks.length) {
+      raw = raw.replace(new RegExp(LOAN_WORD_RE.source, 'g'), function(w){ return new Array(w.length + 1).join(' '); });
+    }
+    function dirIn(a, b){
+      for (var i = 0; i < marks.length; i++) {
+        if (marks[i].start >= a && marks[i].start < b) return marks[i].dir;
+      }
+      return '';
+    }
 
     /* 100원 미만도 기록한다 — 다만 '3명', '12월', '12:30'처럼 돈이 아닌 숫자는 빼고 */
     var all = findPhrases(raw).filter(function(p){ return p.value > 0 && !isNotMoneyPhrase(p, raw); });
@@ -2134,6 +2501,8 @@
           if (hitLone.acct) one.acct = hitLone.acct;
           one.empty = one.name.length === 0;
         }
+        var loneDir = dirIn(0, raw.length);
+        if (loneDir) applyLoanDir(one, loneDir);
         if (one.empty) { one.name = one.type === 'in' ? '수입' : '지출'; one.empty = false; }
         return [one];
       }
@@ -2141,15 +2510,18 @@
     }
 
     var out = [], prevEnd = 0, inherit = null;
-    phrases.forEach(function(p){
+    phrases.forEach(function(p, pi){
       var before = raw.slice(prevEnd, p.start);
       var hit = takeAcct(before);
       var e = makeEntry(hit.text, p.value, p.sign);
+      var nextStart = (pi + 1 < phrases.length) ? phrases[pi + 1].start : raw.length;
+      var dir = dirIn(prevEnd, nextStart);
       if (useAcct) {
         if (hit.acct) e.acct = hit.acct;      /* 자기 글 안에 적힌 자산 */
         else if (inherit) e.acct = inherit;   /* 없으면 바로 앞 자산 이어받기 */
         if (e.acct) inherit = e.acct;
       }
+      if (dir) applyLoanDir(e, dir);
       out.push(e);
       prevEnd = p.end;
     });
@@ -2157,6 +2529,8 @@
     var hitTail = takeAcct(raw.slice(prevEnd));
     var tail = cleanupName(hitTail.text);
     var last = out[out.length - 1];
+    var tailDir = dirIn(prevEnd, raw.length);
+    if (tailDir && last && !last.loanDir) applyLoanDir(last, tailDir);
     if (hitTail.acct && last && !last.acct) last.acct = hitTail.acct;
     if (tail && last && last.empty) {
       last.name = tail;
@@ -4585,7 +4959,7 @@
        친구들이 낼 1인 금액(per)을 기준으로 받을 돈 = per × 친구 수,
        내 몫 = 총액 − 받을 돈 → 내 몫 + 받을 돈이 항상 총액과 정확히 같다 */
     var dutch = null;
-    if (sp.people >= 2 && entries.length === 1 && entries[0].type === 'out' && entries[0].amount >= sp.people) {
+    if (sp.people >= 2 && entries.length === 1 && !entries[0].loanDir && entries[0].type === 'out' && entries[0].amount >= sp.people) {
       var total = entries[0].amount;
       var friends = sp.people - 1;
       var per = Math.round(total / sp.people);
@@ -4604,6 +4978,7 @@
     var skipIdx = (state.loanSkip && state.loanSkip.text === rawText) ? state.loanSkip.idx : null;
     var settles = entries.map(function(e, i){
       if (skipIdx && skipIdx[i]) return null;
+      if (e.loanDir) return null;   /* 빌림·빌려줌은 정산이 아니라 새 빚 등록 */
       return loanSettleOf(e, { dutch: dutch });
     });
 
@@ -4639,6 +5014,18 @@
         (left > 0 ? '정산하면 <b>' + fmt(left) + '원</b> 남아요' : '이걸로 다 정산돼요') +
         (st.acct ? ' · ' + esc(st.acct.name) + ' ' + (isLend ? '+' : '-') + fmt(st.total) + '원' : ' · 자산 연결 없이');
     }
+    el.hidden = false;
+    el.innerHTML = '<span>🤝</span><span>' + txt + '</span>';
+  }
+
+  /* 빌림·빌려줌 등록 안내 한 줄 */
+  function showLoanRegLine(e, acct){
+    var el = els.loanLine;
+    if (!el) return;
+    var borrow = e.loanDir === 'borrow';
+    var txt = (borrow ? '빌린 돈 ' : '빌려준 돈 ') + fmt(e.amount) + '원으로 등록 · ' +
+      (acct ? esc(acct.name) + ' ' + (borrow ? '+' : '-') + fmt(e.amount) + '원' : '자산 연결 없이') +
+      ' · 지출·수입 통계에는 안 들어가요';
     el.hidden = false;
     el.innerHTML = '<span>🤝</span><span>' + txt + '</span>';
   }
@@ -4680,6 +5067,19 @@
       : '<span class="spark">✦</span><span class="lab">자동 분류:</span>';
 
     if (entries.length === 1) {
+      if (entries[0].loanDir) {
+        /* 빌림 / 빌려줌 키워드가 있으면 빚 등록으로 잡는다 */
+        var le = entries[0];
+        var borrow = le.loanDir === 'borrow';
+        els.preview.className = 'pv multi';
+        els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          '<span class="pv-chip loan reg">🤝 ' + (borrow ? '빌린 돈 등록' : '빌려준 돈 등록') +
+          ' · ' + esc(le.name) + ' ' + fmt(le.amount) + '원</span>';
+        els.submitBtn.textContent = borrow ? '빌린 돈 등록' : '빌려준 돈 등록';
+        showLoanRegLine(le, le.acct || entryAcct());
+        maskNow(els.preview.parentElement);
+        return;
+      }
       var st = ctx.settles ? ctx.settles[0] : null;
       if (st && !st.skip) {
         /* 빚 정산으로 인식 — 탭하면 일반 기록으로 바꿔 적을 수 있다 */
@@ -4715,6 +5115,10 @@
 
     var showN = Math.min(entries.length, 5);
     var shown = entries.slice(0, showN).map(function(e, i){
+      if (e.loanDir) {
+        return '<span class="pv-chip loan reg">🤝 ' + (e.loanDir === 'borrow' ? '빌림' : '빌려줌') +
+          ' · ' + esc(e.name) + ' ' + chipFmt(e.amount) + '</span>';
+      }
       var sti = ctx.settles ? ctx.settles[i] : null;
       if (sti && !sti.skip) {
         return '<button class="pv-chip loan" data-pvloan="' + i + '">🤝 ' + esc(sti.name) + ' ' +
@@ -4781,6 +5185,7 @@
   function goTab(tab){
     state.tab = tab;
     renderTab();
+    try { renderDrawerActive(); } catch (e) {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (tab === 'analysis') renderCalendar();
     if (tab === 'list') renderList();
@@ -5646,12 +6051,19 @@
     (ctx.settles || []).forEach(function(st, i){
       if (st && !st.skip && toSave[i] && !(dutch && i === 0)) settleOf[i] = st;
     });
-    var txEntries = toSave.filter(function(p, i){ return !settleOf[i]; });
+    /* ‘빌림/빌려줌’이 적힌 건은 지출·수입이 아니라 빚 등록으로 뻗는다 */
+    var loanOf = {};
+    toSave.forEach(function(p, i){ if (p.loanDir && !settleOf[i]) loanOf[i] = p; });
+    var txEntries = toSave.filter(function(p, i){ return !settleOf[i] && !loanOf[i]; });
     /* 더치페이는 내 통장에서 전액이 나가므로, 자산은 전체 금액 기준으로 고른다 */
     var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out', acct: toSave[0].acct }] : txEntries;
-    var res = plansFor(planEntries, (ctx.matched && !settleOf[0]) ? ctx.acct : null);
+    var res = plansFor(planEntries, (ctx.matched && !settleOf[0] && !loanOf[0]) ? ctx.acct : null);
     var onlySettle = !res.plans.length && Object.keys(settleOf).length > 0;
-    snapshot(onlySettle ? '빚 정산' : '기록');
+    var loanList = Object.keys(loanOf).map(function(k){ return loanOf[k]; });
+    var onlyLoan = !res.plans.length && !onlySettle && loanList.length > 0;
+    snapshot(onlySettle ? '빚 정산'
+      : onlyLoan ? (loanList[0].loanDir === 'borrow' ? '빌린 돈 등록' : '빌려준 돈 등록')
+      : '기록');
     var firstId = null;
     var base = Date.now();
     res.plans.forEach(function(plan, i){
@@ -5682,6 +6094,23 @@
       });
     }
 
+    /* 빌린 돈·빌려준 돈 등록: 빚 목록에 쌓고, 고른 자산 잔액에 바로 반영된다
+       (빌림 = 잔액 +, 빌려줌 = 잔액 - 는 acctBalances가 loan.accountId로 계산한다) */
+    loanList.forEach(function(p, i){
+      var a = p.acct || entryAcct();
+      storeLoan({
+        id: uid(),
+        dir: p.loanDir === 'borrow' ? 'borrow' : 'lend',
+        name: p.name,
+        amount: Math.round(p.amount),
+        memo: '',
+        date: state.entryDate,
+        accountId: a ? a.id : '',
+        settled: false,
+        created: base + 200 + i
+      });
+    });
+
     /* 빚 정산: 정산 시트와 똑같이 빚 내역을 쌓고, 고른 자산 잔액에 반영한다 */
     var done = [];
     Object.keys(settleOf).forEach(function(k){
@@ -5711,6 +6140,14 @@
       var dmsg = dp.name + ' -' + fmt(dutch.mine) + '원 · 받을 돈 ' + fmt(dutch.rest) + '원 등록';
       if (dacc) dmsg += ' · ' + dacc.name + '에서 ' + fmt(dutch.total) + '원 나감';
       toast(dmsg);
+    } else if (loanList.length) {
+      var lp0 = loanList[0];
+      var lacc = lp0.acct || entryAcct();
+      var lmsg2 = (res.plans.length ? res.plans.length + '건 기록 · ' : '') + '🤝 ' +
+        (lp0.loanDir === 'borrow' ? '빌린 돈 ' : '빌려준 돈 ') + lp0.name + ' ' + fmt(lp0.amount) + '원 등록' +
+        (lacc ? ' · ' + lacc.name + ' ' + (lp0.loanDir === 'borrow' ? '+' : '-') + fmt(lp0.amount) + '원' : '');
+      if (loanList.length > 1) lmsg2 += ' 외 ' + (loanList.length - 1) + '건';
+      toast(lmsg2);
     } else if (res.plans.length === 1) {
       var t = res.plans[0].p, used = res.plans[0].acct;
       var msg = t.name + ' ' + (t.type === 'in' ? '+' : '-') + fmt(t.amount) + '원';
@@ -5894,7 +6331,7 @@
     }
   }
 
-  $('#menuBtn').addEventListener('click', function(){ renderFixed(); openSheet('menu'); });
+  $('#menuBtn').addEventListener('click', function(){ openDrawer(); });
   $('#undoBtn').addEventListener('click', undoLast);
   document.addEventListener('click', function(e){
     if (e.target.closest('[data-undo]')) { undoLast(); }
@@ -5906,6 +6343,82 @@
   $('#goList').addEventListener('click', function(){ goTab('list'); });
   $('#goCats').addEventListener('click', function(){ goTab('analysis'); });
   $('#recurNoticeGo').addEventListener('click', applyRecur);
+
+  /* 🧭 사이드 드로어: 메뉴 항목 · 프로필 · 로그아웃 */
+  $$('.dw-item').forEach(function(b){
+    b.addEventListener('click', function(){
+      var tab = b.getAttribute('data-dw-tab');
+      var sheet = b.getAttribute('data-dw-sheet');
+      closeDrawer();
+      if (tab === 'calendar') {
+        setTimeout(function(){
+          goTab('analysis');
+          setTimeout(function(){
+            var el = $('#calGrid') || $('#viewAnalysis');
+            if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(); } }
+          }, 160);
+        }, 200);
+        return;
+      }
+      if (tab) { setTimeout(function(){ goTab(tab); }, 200); return; }
+      if (!sheet) return;
+      setTimeout(function(){
+        if (sheet === 'menu') { renderFixed(); openSheet('menu'); }
+        else if (sheet === 'profile') openProfile();
+        else if (sheet === 'notify') openNotify();
+        else if (sheet === 'help') openSheet('help');
+        else if (sheet === 'about') openAbout();
+      }, 200);
+    });
+  });
+  var dwScrimEl = $('#drawerScrim');
+  if (dwScrimEl) {
+    dwScrimEl.addEventListener('click', closeDrawer);
+    dwScrimEl.addEventListener('touchstart', function(e){ e.preventDefault(); closeDrawer(); }, { passive: false });
+  }
+  var dwProfileEl = $('#dwProfile');
+  if (dwProfileEl) dwProfileEl.addEventListener('click', function(){ closeDrawer(); setTimeout(openProfile, 200); });
+  var dwLogoutEl = $('#dwLogout');
+  if (dwLogoutEl) dwLogoutEl.addEventListener('click', function(){ closeDrawer(); setTimeout(openLogout, 200); });
+
+  var profileSaveEl = $('#profileSave');
+  if (profileSaveEl) profileSaveEl.addEventListener('click', saveProfile);
+  var profileNameEl = $('#profileName');
+  if (profileNameEl) profileNameEl.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); saveProfile(); }
+  });
+  var meVaultBtnEl = $('#meVaultBtn');
+  if (meVaultBtnEl) meVaultBtnEl.addEventListener('click', function(){ closeSheet(); setTimeout(openVaultSheet, 160); });
+
+  ['ntfMiss', 'ntfBudget', 'ntfNospend'].forEach(function(id){
+    var el = $('#' + id);
+    if (!el) return;
+    el.addEventListener('change', function(){
+      ntfSet(id.replace('ntf', '').toLowerCase(), el.checked);
+    });
+  });
+
+  var backupBtnEl = $('#backupBtn');
+  if (backupBtnEl) backupBtnEl.addEventListener('click', backupJSON);
+  var restoreBtnEl = $('#restoreBtn');
+  if (restoreBtnEl) restoreBtnEl.addEventListener('click', restoreToggle);
+  var restoreDoEl = $('#restoreDo');
+  if (restoreDoEl) restoreDoEl.addEventListener('click', restoreDo);
+
+  var logoutDoEl = $('#logoutDo');
+  if (logoutDoEl) logoutDoEl.addEventListener('click', doLogout);
+  var logoutCancelEl = $('#logoutCancel');
+  if (logoutCancelEl) logoutCancelEl.addEventListener('click', closeSheet);
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && drw.open && !anySheetOpen()) closeDrawer();
+  });
+
+  /* 스와이프 제스처 */
+  document.addEventListener('touchstart', swipeStart, { passive: true });
+  document.addEventListener('touchmove', swipeMove, { passive: false });
+  document.addEventListener('touchend', swipeEnd);
+  document.addEventListener('touchcancel', swipeEnd);
 
   $$('[data-menu]').forEach(function(b){
     b.addEventListener('click', function(){
@@ -6583,6 +7096,414 @@
     applyTheme(b.getAttribute('data-theme-set'), true);
   });
 
+  /* ---------------- 왼쪽 사이드 드로어 ----------------
+     ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
+     오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
+  var APP_VERSION = 'v1.2.0';
+  var KEY_NAME = 'meta.userName';
+  var drw = { open: false, drag: null };
+
+  function userName(){
+    var v = lsGet(KEY_NAME);
+    v = v == null ? '' : String(v).trim();
+    return v || '박강석';
+  }
+  function isoToUTC(iso){
+    var p = String(iso || '').split('-').map(Number);
+    return Date.UTC(p[0] || 1970, (p[1] || 1) - 1, p[2] || 1);
+  }
+  function dayDiff(a, b){ return Math.round((isoToUTC(a) - isoToUTC(b)) / 86400000); }
+
+  function drawerNode(){ return $('#drawer'); }
+  function drawerWidth(){
+    var d = drawerNode();
+    var w = d ? d.getBoundingClientRect().width : 0;
+    return w > 0 ? w : Math.min(Math.round(window.innerWidth * 0.84), 344);
+  }
+  function drawerSetX(px){
+    var d = drawerNode();
+    if (d) d.style.transform = 'translateX(' + px.toFixed(1) + 'px)';
+  }
+  function drawerClearX(){
+    var d = drawerNode();
+    if (d) { d.style.transform = ''; d.classList.remove('dragging'); }
+  }
+  function drawerScrim(on){
+    var sc = $('#drawerScrim');
+    if (!sc) return;
+    if (on) {
+      sc.hidden = false;
+      requestAnimationFrame(function(){ if (drw.open || sc.hidden === false) sc.classList.add('show'); });
+    } else {
+      sc.classList.remove('show');
+      sc.style.opacity = '';
+      setTimeout(function(){ if (!drw.open) sc.hidden = true; }, 290);
+    }
+  }
+  function lockScroll(on){
+    if (on) {
+      document.body.style.overflow = 'hidden';
+      document.body.classList.add('drawer-open');
+    } else {
+      document.body.classList.remove('drawer-open');
+      if (!anySheetOpen()) document.body.style.overflow = '';
+    }
+  }
+
+  function openDrawer(){
+    var d = drawerNode();
+    if (!d) return;
+    renderDrawer();
+    drw.open = true;
+    d.classList.remove('dragging');
+    d.style.transform = '';
+    d.classList.add('open');
+    d.setAttribute('aria-hidden', 'false');
+    drawerScrim(true);
+    lockScroll(true);
+  }
+  function closeDrawer(){
+    var d = drawerNode();
+    if (!d) return;
+    var was = drw.open;
+    drw.open = false;
+    d.classList.remove('dragging');
+    d.style.transform = '';
+    d.classList.remove('open');
+    d.setAttribute('aria-hidden', 'true');
+    drawerScrim(false);
+    lockScroll(false);
+    if (was) { try { renderDrawerActive(); } catch (e) {} }
+  }
+
+  function renderDrawerActive(){
+    $$('.dw-item').forEach(function(b){
+      var t = b.getAttribute('data-dw-tab');
+      b.classList.toggle('on', !!t && t !== 'calendar' && t === state.tab);
+    });
+  }
+
+  function renderDrawer(){
+    var nameEl = $('#dwName');
+    if (nameEl) nameEl.textContent = userName() + ' 님';
+
+    var cur = currentYM();
+    var s = monthSums(cur);
+    var spendEl = $('#dwSpend');
+    if (spendEl) spendEl.textContent = state.hideAmt ? '•••' : fmt(s.out);
+
+    /* 지난달 같은 기간(1일~오늘 날짜)과 비교 */
+    var dnum = Number(todayISO().slice(8, 10));
+    var prev = shiftMonth(cur, -1);
+    var pDays = Math.min(dnum, monthDays(prev));
+    var pStart = prev + '-01', pEnd = prev + '-' + pad(pDays);
+    var pSum = 0, pCnt = 0;
+    allTx().forEach(function(t){
+      if (t.type === 'in') return;
+      if (t.date >= pStart && t.date <= pEnd) { pSum += t.amount; pCnt++; }
+    });
+    var cmp = $('#dwCmp'), cmpT = $('#dwCmpText');
+    var ar = cmp ? cmp.querySelector('.ar') : null;
+    if (cmp) cmp.className = 'dw-cmp mute';
+    var arrow = '▼', txt = '';
+    if (!pCnt || !pSum) {
+      arrow = '';
+      txt = '지난달 기록이 없어요';
+    } else if (!s.out) {
+      arrow = '';
+      txt = '아직 쓴 돈이 없어요';
+    } else {
+      var pct = Math.round((s.out - pSum) / pSum * 100);
+      if (pct === 0) {
+        arrow = '';
+        txt = '지난달과 같아요';
+      } else {
+        arrow = pct < 0 ? '▼' : '▲';
+        txt = '지난달보다 ' + (pct > 0 ? '+' : '') + pct + '%';
+        if (cmp) cmp.className = 'dw-cmp' + (pct > 0 ? ' up' : '');
+      }
+    }
+    if (ar) ar.textContent = arrow;
+    if (cmpT) cmpT.textContent = txt;
+
+    /* 오른쪽 4단 막대: 최근 4주 지출 */
+    var rects = $$('#drawer .dw-bars rect');
+    if (rects.length) {
+      var wk = [0, 0, 0, 0], today = todayISO();
+      allTx().forEach(function(t){
+        if (t.type === 'in') return;
+        var diff = dayDiff(today, t.date);
+        if (diff < 0 || diff >= 28) return;
+        wk[Math.floor(diff / 7)] += t.amount;
+      });
+      var maxv = Math.max(wk[0], wk[1], wk[2], wk[3], 1);
+      rects.forEach(function(r, i){
+        var v = wk[3 - i];
+        var h = v > 0 ? Math.max(7, Math.round(7 + (v / maxv) * 31)) : 7;
+        r.setAttribute('height', String(h));
+        r.setAttribute('y', String(42 - h));
+      });
+    }
+
+    renderDrawerActive();
+  }
+
+  /* ---- 스와이프: 홈에서 왼쪽→오른쪽이면 열기, 열린 상태에서 오른쪽→왼쪽이면 닫기 ---- */
+  var swipeCtx = null;
+  function swipeBlocked(t){
+    if (!t || !t.closest) return true;
+    return !!t.closest('input,textarea,select,.fav-row,.pv,.acct-chips,.filters,.search');
+  }
+  function swipeStart(e){
+    if (!e.touches || e.touches.length !== 1) { swipeCtx = null; return; }
+    if (anySheetOpen()) { swipeCtx = null; return; }
+    var p = e.touches[0];
+    if (drw.open) {
+      swipeCtx = { mode: 'close', x0: p.clientX, y0: p.clientY, active: false, w: drawerWidth(), p: 1 };
+      return;
+    }
+    if (state.tab !== 'home') { swipeCtx = null; return; }
+    /* 화면 왼쪽 끝에서 시작한 밀기는 입력칸·가로 스크롤 줄 위에서도 받아 준다 */
+    var nearEdge = p.clientX <= 24;
+    if (!nearEdge && swipeBlocked(e.target)) { swipeCtx = null; return; }
+    swipeCtx = { mode: 'open', x0: p.clientX, y0: p.clientY, active: false, w: drawerWidth(), p: 0 };
+  }
+  function swipeMove(e){
+    if (!swipeCtx || !e.touches || !e.touches.length) return;
+    var p = e.touches[0];
+    var dx = p.clientX - swipeCtx.x0;
+    var dy = p.clientY - swipeCtx.y0;
+    if (!swipeCtx.active) {
+      if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+      /* 세로 스크롤과 겹치는 제스처는 건드리지 않는다 */
+      if (Math.abs(dx) <= Math.abs(dy) * 1.5) { swipeCtx = null; return; }
+      if (swipeCtx.mode === 'open' && dx <= 0) { swipeCtx = null; return; }
+      if (swipeCtx.mode === 'close' && dx >= 0) { swipeCtx = null; return; }
+      swipeCtx.active = true;
+      var d0 = drawerNode();
+      if (d0) d0.classList.add('dragging');
+      if (swipeCtx.mode === 'open') { drawerScrim(true); lockScroll(true); }
+    }
+    if (e.cancelable) e.preventDefault();
+    var w = swipeCtx.w || 300;
+    if (swipeCtx.mode === 'open') {
+      var q = Math.min(1, Math.max(0, dx / w));
+      drawerSetX(-w + dx);
+      var sc1 = $('#drawerScrim');
+      if (sc1) sc1.style.opacity = String(0.12 + 0.88 * q);
+      swipeCtx.p = q;
+    } else {
+      var off = Math.max(-w, Math.min(0, dx));
+      drawerSetX(off);
+      var sc2 = $('#drawerScrim');
+      if (sc2) sc2.style.opacity = String(Math.max(0, 1 + off / w));
+      swipeCtx.p = 1 + off / w;
+    }
+  }
+  function swipeEnd(){
+    if (!swipeCtx) return;
+    var c = swipeCtx;
+    swipeCtx = null;
+    if (!c.active) return;
+    var sc = $('#drawerScrim');
+    if (sc) sc.style.opacity = '';
+    var d = drawerNode();
+    if (d) d.classList.remove('dragging');
+    if (c.mode === 'open') {
+      drawerClearX();
+      if ((c.p || 0) > 0.34) openDrawer(); else closeDrawer();
+    } else {
+      drawerClearX();
+      if ((c.p || 1) < 0.68) closeDrawer(); else openDrawer();
+    }
+  }
+
+  /* ---------------- 내 계정 · 알림 · 백업 ---------------- */
+  var KEY_NTF = 'meta.ntf';
+  function ntfRaw(){
+    var raw = {};
+    try { raw = JSON.parse(lsGet(KEY_NTF) || '{}') || {}; } catch (e) { raw = {}; }
+    return raw;
+  }
+  function ntfCfg(){
+    var raw = ntfRaw();
+    return {
+      miss: raw.miss === undefined ? true : !!raw.miss,
+      budget: raw.budget === undefined ? true : !!raw.budget,
+      nospend: raw.nospend === undefined ? false : !!raw.nospend
+    };
+  }
+  function ntfSet(key, val){
+    var raw = ntfRaw();
+    raw[key] = !!val;
+    lsSet(KEY_NTF, JSON.stringify(raw));
+    renderNtfNote();
+  }
+  function renderNtfNote(){
+    var c = ntfCfg();
+    var on = [];
+    if (c.miss) on.push('미기록');
+    if (c.budget) on.push('예산 80%');
+    if (c.nospend) on.push('무지출');
+    var el = $('#ntfNote');
+    if (el) el.textContent = on.length
+      ? '켜진 알림: ' + on.join(' · ') + ' · 앱을 열 때 하루 한 번만 보여 드려요'
+      : '지금은 모든 알림이 꺼져 있어요';
+  }
+  function openNotify(){
+    var c = ntfCfg();
+    $('#ntfMiss').checked = c.miss;
+    $('#ntfBudget').checked = c.budget;
+    $('#ntfNospend').checked = c.nospend;
+    renderNtfNote();
+    openSheet('notify');
+  }
+
+  function openProfile(){
+    var n = userName();
+    $('#meName').textContent = n + ' 님';
+    $('#profileName').value = n;
+    var since = lsGet('meta.startedAt') || todayISO();
+    var days = Math.max(1, dayDiff(todayISO(), since) + 1);
+    $('#meSince').textContent = '함께한 지 ' + days + '일';
+    $('#meSync').textContent = syncOn() ? '연결됨' : '연결 안 됨';
+    $('#meCount').textContent = fmt(allTx().length) + '건';
+    openSheet('profile');
+  }
+  function saveProfile(){
+    var v = String($('#profileName').value || '').replace(/\s+/g, ' ').trim();
+    if (!v) v = '박강석';
+    if (v.length > 20) v = v.slice(0, 20);
+    lsSet(KEY_NAME, v);
+    closeSheet();
+    renderDrawer();
+    toast('이름을 ‘' + v + ' 님’으로 바꿨어요');
+  }
+
+  function openAbout(){
+    $('#aboutVer').textContent = APP_VERSION;
+    $('#aboutSync').textContent = syncLabel().text;
+    $('#aboutVault').textContent = syncOn() ? '연결됨' : '연결 안 됨';
+    $('#aboutData').textContent = fmt(allTx().length) + '건 · ' + acctCache.list.length + '개';
+    openSheet('about');
+  }
+
+  function openLogout(){
+    var on = syncOn();
+    $('#logoutDesc').textContent = on
+      ? '이 기기에서 전용 링크 연결을 끊고, 이 기기에 남은 기록도 지울까요?'
+      : '아직 서버 보관함에 연결돼 있지 않아요. 이 기기의 기록은 그대로 두고 창만 닫을게요.';
+    $('#logoutVault').textContent = on ? '연결됨' : '연결 안 됨';
+    $('#logoutCount').textContent = fmt(allTx().length) + '건';
+    var btn = $('#logoutDo');
+    btn.textContent = on ? '로그아웃' : '확인';
+    btn.dataset.mode = on ? 'out' : 'noop';
+    btn.classList.toggle('btn-danger', false);
+    $('#logoutCancel').hidden = !on;
+    openSheet('logout');
+  }
+  function doLogout(){
+    var btn = $('#logoutDo');
+    if (!btn || btn.dataset.mode !== 'out') { closeSheet(); return; }
+    snapshot('로그아웃');
+    lsRemove(KEY_VAULT);
+    state.vaultKey = '';
+    sync.ready = false;
+    sync.saving = false;
+    sync.dirty = false;
+    sync.error = '';
+    sync.merge = false;
+    sync.at = 0;
+    if (sync.timer) { clearTimeout(sync.timer); sync.timer = 0; }
+    if (sync.pullTimer) { clearTimeout(sync.pullTimer); sync.pullTimer = 0; }
+    applyDoc({});
+    refreshAccts();
+    closeSheet();
+    state.view = currentYM();
+    state.calSel = todayISO();
+    render();
+    renderSync();
+    renderDrawer();
+    toast('로그아웃했어요 · 기록은 서버 보관함에 그대로 있어요');
+  }
+
+  function backupJSON(){
+    var doc = dataDoc();
+    var text = JSON.stringify({ app: 'one-line-budget', version: APP_VERSION, exportedAt: new Date().toISOString(), data: doc }, null, 1);
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '한줄가계부-백업-' + todayISO() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e) {} a.remove(); }, 1500);
+      toast('백업 파일을 만들었어요 · 기록 ' + fmt(allTx().length) + '건');
+    } catch (e) {
+      toast('백업 파일을 만들지 못했어요');
+    }
+  }
+  function restoreToggle(){
+    var w = $('#restoreWrap');
+    if (!w) return;
+    w.hidden = !w.hidden;
+    var err = $('#restoreError');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (!w.hidden) {
+      var ta = $('#restoreText');
+      if (ta) { ta.value = ''; setTimeout(function(){ try { ta.focus(); } catch (e) {} }, 80); }
+    }
+  }
+  function restoreDo(){
+    var raw = String($('#restoreText').value || '').trim();
+    var err = $('#restoreError');
+    function fail(msg){ if (err) { err.hidden = false; err.textContent = msg; } }
+    if (!raw) { fail('백업 내용을 붙여넣어 주세요'); return; }
+    var obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { obj = null; }
+    if (!obj || typeof obj !== 'object') { fail('JSON 형식이 아니에요. 백업 파일 내용을 그대로 붙여넣어 주세요.'); return; }
+    var doc = (obj.data && typeof obj.data === 'object') ? obj.data : obj;
+    var keys = Object.keys(doc).filter(isDataKey);
+    if (!keys.length) { fail('가계부 기록을 찾지 못했어요'); return; }
+    snapshot('백업 복원');
+    var merged = dataDoc();
+    keys.forEach(function(k){ if (typeof doc[k] === 'string') merged[k] = doc[k]; });
+    applyDoc(merged);
+    refreshAccts();
+    closeSheet();
+    render();
+    toast('백업에서 ' + keys.length + '개 항목을 복원했어요');
+    if (syncOn()) { sync.dirty = true; if (sync.ready) doPush(); }
+  }
+
+  /* 앱을 열었을 때 한 번 보여 주는 알림 */
+  function runNotices(){
+    var c = ntfCfg();
+    var today = todayISO();
+    var any = 0, out = 0;
+    allTx().forEach(function(t){
+      if (t.date !== today) return;
+      any++;
+      if (t.type !== 'in') out += t.amount;
+    });
+    var h = new Date().getHours();
+    if (c.miss && h >= 22 && !any) { toast('오늘 기록이 아직 없어요 · 한 줄만 적어 볼까요?'); return; }
+    if (c.nospend && h >= 21 && any > 0 && out === 0) { toast('오늘은 무지출이에요 · 잘 아꼈어요 🎉'); return; }
+    if (c.budget) {
+      var bud = getBudget(currentYM());
+      if (bud > 0) {
+        var s = monthSums(currentYM());
+        if (s.out >= bud * 0.8 && lsGet('meta.ntfBudAt') !== currentYM()) {
+          lsSet('meta.ntfBudAt', currentYM());
+          toast('이번 달 예산의 ' + Math.round(s.out / bud * 100) + '%를 썼어요 · 남은 ' + fmt(Math.max(0, bud - s.out)) + '원');
+        }
+      }
+    }
+  }
+
+  /* 서버 보관함 연결은 이 파일 아래쪽(server sync) 기능을 그대로 쓴다 */
+
   /* ---------------- server sync (Supabase) ----------------
      전용 링크 ?k=<비밀키> 하나로 서버 보관함에 자동 저장한다.
      서버 표(public.budget_docs)는 x-vault-key 헤더가 행의 키와 같을 때만 읽고 쓸 수 있다. */
@@ -6964,6 +7885,7 @@
   renderHideBtn();
   render();
   initSync();
+  setTimeout(runNotices, 900);
 })();
 </script>
 </body>
