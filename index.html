@@ -250,6 +250,8 @@
   .pv-chip.amt{color:var(--ink);font-variant-numeric:tabular-nums}
   .pv-chip.amt.in{color:var(--blue)}
   .pv-chip.amt::after{content:'⇄';font-size:10px;color:var(--ink-3);margin-left:1px;font-weight:700}
+  /* 할부 미리보기의 금액은 누를 수 있는 칩이 아니라서 ⇄ 표시를 뺀다 */
+  .pv-chip.amt.static::after{content:'';margin:0}
   .pv.multi{height:auto;min-height:34px;flex-wrap:wrap;white-space:normal;overflow:visible;align-items:center;padding:5px 9px;row-gap:4px}
   .record-btn{
     flex:none;height:34px;padding:0 12px;border-radius:11px;background:var(--green);
@@ -1094,6 +1096,73 @@
   .about-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink-2)}
   .about-row b{font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.3px;text-align:right}
 
+  /* ---------- 예산 80% · 100% 경고 배너 ---------- */
+  .bud-alert{display:flex;align-items:stretch;margin:10px 16px 0;border-radius:13px;overflow:hidden}
+  .bud-alert[hidden]{display:none}
+  .bud-alert .ba-main{
+    flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:9px 2px 9px 11px;
+    text-align:left;font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1.35;
+    word-break:keep-all;color:inherit;
+  }
+  .bud-alert .ba-em{flex:none;font-size:13px;line-height:1.1}
+  .bud-alert .ba-tx{flex:1;min-width:0}
+  .bud-alert .ba-tx b{font-weight:900;font-variant-numeric:tabular-nums}
+  .bud-alert .ba-go{flex:none;font-size:10.5px;font-weight:700;opacity:.72;white-space:nowrap}
+  .bud-alert .ba-x{flex:none;width:30px;padding:0 8px 0 0;display:grid;place-items:center;font-size:11.5px;font-weight:800;opacity:.5}
+  .bud-alert .ba-x:active{opacity:.9}
+  .bud-alert .ba-main:active{opacity:.85}
+  .bud-alert.warn{background:color-mix(in srgb,#F59E0B 14%,transparent);color:#8A5300}
+  .bud-alert.over{background:color-mix(in srgb,var(--danger) 12%,transparent);color:#B3261E}
+  html[data-theme="dark"] .bud-alert.warn{background:color-mix(in srgb,#F59E0B 20%,transparent);color:#FFC46B}
+  html[data-theme="dark"] .bud-alert.over{background:color-mix(in srgb,var(--danger) 22%,transparent);color:#FF9A93}
+
+  /* ---------- 미정산 빚 리마인드 배지 ---------- */
+  .loan-badge{
+    display:flex;align-items:center;gap:6px;width:calc(100% - 32px);margin:9px 16px 0;padding:8px 11px;
+    border-radius:13px;background:color-mix(in srgb,#8B5CF6 10%,transparent);color:#6D3BCC;
+    font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1.35;text-align:left;word-break:keep-all;
+  }
+  .loan-badge[hidden]{display:none}
+  .loan-badge .em{flex:none;font-size:13px}
+  .loan-badge .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loan-badge .tx b{font-weight:900;font-variant-numeric:tabular-nums}
+  .loan-badge .chev{margin-left:auto;flex:none;font-size:14px;line-height:1;opacity:.6}
+  .loan-badge:active{background:color-mix(in srgb,#8B5CF6 18%,transparent)}
+  .loan-badge.in-sheet{width:auto;margin:0 0 7px;display:flex}
+  html[data-theme="dark"] .loan-badge{background:color-mix(in srgb,#8B5CF6 20%,transparent);color:#C9B6FF}
+
+  /* ---------- 빠른 입력: 최근 내역 자동완성 칩 ---------- */
+  .ac-row{display:flex;gap:6px;overflow-x:auto;padding:7px 0 0;scrollbar-width:none}
+  .ac-row[hidden]{display:none}
+  .ac-row::-webkit-scrollbar{display:none}
+  .ac-chip{
+    flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;max-width:80%;padding:0 10px;
+    border-radius:999px;background:var(--fill);color:var(--ink-2);
+    font-size:12px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;
+  }
+  .ac-chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:800;color:var(--ink)}
+  .ac-chip .am{flex:none;font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink-2)}
+  .ac-chip .ac{flex:none;font-size:10.5px;font-weight:700;color:var(--ink-3)}
+  .ac-chip:active{background:var(--fill-2)}
+
+  /* ---------- 카드 할부 자동 분할 ---------- */
+  .inst-line{background:color-mix(in srgb,#2461E7 10%,transparent);color:#1B4FBF}
+  html[data-theme="dark"] .inst-line{background:color-mix(in srgb,#2461E7 22%,transparent);color:#A8C4FF}
+  .pv-chip.inst{background:color-mix(in srgb,#2461E7 13%,var(--surface));color:#1B4FBF;font-variant-numeric:tabular-nums}
+  html[data-theme="dark"] .pv-chip.inst{color:#A8C4FF}
+
+  /* ---------- 내역 검색 결과 총합 배너 ---------- */
+  .ls-badge{
+    margin:10px 16px 0;padding:10px 12px;border-radius:13px;
+    background:color-mix(in srgb,#2461E7 8%,transparent);color:#1B4FBF;
+    font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1.45;word-break:keep-all;
+  }
+  .ls-badge[hidden]{display:none}
+  .ls-badge .q{display:inline;margin-right:4px;font-size:12.5px;font-weight:800;opacity:.78}
+  .ls-badge .big{display:inline;font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums}
+  .ls-badge .sub{display:block;margin-top:3px;font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
+  html[data-theme="dark"] .ls-badge{background:color-mix(in srgb,#2461E7 20%,transparent);color:#A8C4FF}
+
   @media (min-width:720px){
     .app{max-width:560px}
     .tabbar-inner{max-width:560px}
@@ -1132,6 +1201,14 @@
   <!-- ======= HOME ======= -->
   <section class="view" id="viewHome">
     <div class="sync-line" id="syncLine" hidden><span class="dot"></span><span id="syncText">서버 저장됨</span></div>
+    <div class="bud-alert warn" id="budAlert" hidden>
+      <button type="button" class="ba-main" id="budAlertGo" aria-label="예산 설정 열기">
+        <span class="ba-em" id="budAlertEm">⚠️</span>
+        <span class="ba-tx" id="budAlertText"></span>
+        <span class="ba-go" id="budAlertTail">예산 ›</span>
+      </button>
+      <button type="button" class="ba-x" id="budAlertX" aria-label="이번 달 예산 경고 닫기">✕</button>
+    </div>
     <div class="summary">
       <div>
         <div class="sum-label" id="readyLabel">내 통장·현금</div>
@@ -1150,6 +1227,9 @@
     </div>
     <div class="allow-strip" id="allowStrip" hidden><span class="em">💡</span><span id="allowText">오늘 쓸 수 있는 돈</span><span class="tail" id="allowTail"></span></div>
     <button class="wiz-link" id="wizLink" hidden>✨ 내 맞춤 예산 추천받기</button>
+    <button type="button" class="loan-badge" id="loanBadge" hidden>
+      <span class="em">🔔</span><span class="tx" id="loanBadgeText"></span><span class="chev">›</span>
+    </button>
 
     <div class="qi">
       <div class="qi-top">
@@ -1165,12 +1245,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="4"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10.2h17"/><path d="M8.8 15.2l2 2 3.6-3.8"/></svg>
         </button>
       </div>
+      <div class="ac-row" id="acRow" hidden></div>
       <div class="qi-row">
         <div class="pv empty" id="preview"><span class="spark">✦</span><span class="lab">내용과 금액을 함께 적으면 자동으로 분류해요</span></div>
         <button class="record-btn" id="submitBtn" disabled>기록하기</button>
       </div>
       <div class="dutch-line" id="dutchLine" hidden></div>
       <div class="dutch-line loan-line" id="loanLine" hidden></div>
+      <div class="dutch-line inst-line" id="instLine" hidden></div>
       <div class="fav-row" id="favRow"></div>
       <button class="qi-meta away" id="qiMeta" hidden>날짜 <b id="dateText">오늘</b>로 기록돼요 · 눌러서 바꾸기</button>
       <div class="notice" id="recurNotice" hidden>
@@ -1226,6 +1308,7 @@
       <button class="fchip" data-type="in">수입</button>
     </div>
     <div class="filters assetfilters" id="assetFilters" hidden></div>
+    <div class="ls-badge" id="listSearchSum" hidden></div>
     <div class="list-sum" id="listSum"></div>
     <div class="block" id="listGroups" style="padding-top:2px"></div>
     <div class="vacant" id="listEmpty" hidden>
@@ -1968,6 +2051,9 @@
     <div class="grab"></div>
     <div class="sheet-head"><h3>빌려준 돈 · 빌린 돈</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
     <p class="sheet-desc">빌려준 돈은 받을 돈으로, 빌린 돈은 갚을 돈으로 챙겨 둬요. 다 받거나 갚았으면 정산해 주세요.</p>
+    <div class="loan-badge in-sheet" id="loanRemind" hidden>
+      <span class="em">🔔</span><span class="tx" id="loanRemindText"></span>
+    </div>
     <div class="mini-card loan-card" id="loanCard" style="margin:2px 0 0">
       <div class="loan-sums" id="loanSums" hidden>
         <div class="cell lend">
@@ -2545,6 +2631,38 @@
     return out.slice(0, 30);
   }
 
+  /* ---------------- 카드 할부 자동 분할 ----------------
+     '노트북 120만 6개월' · '에어팟 30만 3개월 할부' 처럼 개월 수를 함께 적으면
+     이번 달부터 N개월로 나눠 기록한다. 개월 수는 금액이 아니라서,
+     금액을 찾기 전에 글에서 떼어 낸다(‘6개월’의 6은 원래도 금액으로 안 잡혔다). */
+  var INST_RE = /(?:할부\s*)?(\d{1,3})\s*(?:개월|달)(?:\s*할부)?/;
+  function installmentOf(text){
+    var s = String(text || '');
+    var m = INST_RE.exec(s);
+    if (!m) return null;
+    var months = parseInt(m[1], 10) || 0;
+    if (months < 2 || months > 60) return null;   /* 1개월은 나눌 것이 없다 */
+    var cut = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+    return { months: months, text: cut, raw: m[0] };
+  }
+  /* 나누어떨어지지 않는 나머지는 1회차에 넣어 합계가 원금과 같게 한다 */
+  function instAmounts(total, months){
+    var base = Math.floor(total / months);
+    if (!(base > 0)) return null;
+    var rest = total - base * months, out = [];
+    for (var i = 0; i < months; i++) out.push(base + (i === 0 ? rest : 0));
+    return out;
+  }
+  /* 오늘 날짜(또는 고른 날짜)에서 N개월 뒤 같은 날 — 그 달에 없으면 월말로 당긴다 (31일 → 2월 28일) */
+  function addMonthsClamp(iso, n){
+    var p = String(iso || todayISO()).split('-').map(Number);
+    var d = p[2];
+    var t = new Date(p[0], (p[1] - 1) + n, 1);
+    var ty = t.getFullYear(), tm = t.getMonth() + 1;
+    var last = new Date(ty, tm, 0).getDate();
+    return ty + '-' + pad(tm) + '-' + pad(Math.min(d, last));
+  }
+
   /* ---------------- dates ---------------- */
   function pad(n){ return (n < 10 ? '0' : '') + n; }
   function todayISO(){
@@ -2903,6 +3021,33 @@
     var out = { lend: 0, borrow: 0 };
     allLoans().forEach(function(l){ out[l.dir] += loanRemain(l); });
     return out;
+  }
+  /* 미정산 빚 리마인드: 등록일로부터 LOAN_REMIND_DAYS일이 지난 빚을 센다.
+     날짜가 없거나 앞날인 건은 세지 않는다. */
+  var LOAN_REMIND_DAYS = 7;
+  function loanDaysOpen(l){
+    if (!l || !l.date) return 0;
+    var p = String(l.date).split('-').map(Number);
+    if (p.length < 3 || !p[0] || !p[1] || !p[2]) return 0;
+    var a = new Date(p[0], p[1] - 1, p[2]);
+    var t = todayISO().split('-').map(Number);
+    var b = new Date(t[0], t[1] - 1, t[2]);
+    var d = Math.floor((b - a) / 86400000);
+    return d > 0 ? d : 0;
+  }
+  function loanRemindInfo(){
+    var all = allLoans(), count = 0, maxDays = 0, lend = 0, borrow = 0;
+    all.forEach(function(l){
+      if (l.settled) return;
+      var left = loanRemain(l);
+      if (!(left > 0)) return;   /* 다 정산된 건은 빼고 */
+      var days = loanDaysOpen(l);
+      if (days < LOAN_REMIND_DAYS) return;
+      count++;
+      if (days > maxDays) maxDays = days;
+      if (l.dir === 'lend') lend += left; else borrow += left;
+    });
+    return { count: count, maxDays: maxDays, lend: lend, borrow: borrow, days: LOAN_REMIND_DAYS };
   }
   /* 정산 한 건을 빚에 더한다 — 정산 시트와 빠른 입력이 똑같은 규칙을 쓴다.
      남은 금액을 돌려준다 (0이면 다 갚은 것). */
@@ -3385,7 +3530,16 @@
     allowTail: $('#allowTail'),
     wizLink: $('#wizLink'),
     dutchLine: $('#dutchLine'),
-    loanLine: $('#loanLine')
+    loanLine: $('#loanLine'),
+    instLine: $('#instLine'),
+    budAlert: $('#budAlert'),
+    budAlertEm: $('#budAlertEm'),
+    budAlertText: $('#budAlertText'),
+    budAlertTail: $('#budAlertTail'),
+    loanBadge: $('#loanBadge'),
+    loanBadgeText: $('#loanBadgeText'),
+    acRow: $('#acRow'),
+    listSearchSum: $('#listSearchSum')
   };
 
   var shownTotals = { out: null, inc: null, ready: null };
@@ -3461,6 +3615,51 @@
       els.budgetHint.textContent = '예산을 정해 보세요';
     }
     renderAllow();
+  }
+
+  /* ---------------- 예산 80% · 100% 경고 배너 ---------------- */
+  /* 닫아 둔 경고는 ‘연:{수준}’으로 기억해 두고, 지출이 기준 아래로 내려가면 지운다.
+     지출이 늘어 수준이 오르면(80% → 100%) 다시 뜨고, 다음 달에는 다시 계산된다. */
+  var KEY_BUDALERT = 'budalert:dismissed';
+  /* 닫기 상태는 화면용이라 서버 저장(sync)을 깨우지 않는다 */
+  function budAlertStore(v){
+    try {
+      if (v) localStorage.setItem(KEY_BUDALERT, v);
+      else localStorage.removeItem(KEY_BUDALERT);
+    } catch (e) {}
+  }
+  function budAlertLevel(spent, budget){
+    if (!(budget > 0)) return '';
+    var pct = spent / budget * 100;
+    if (pct >= 100) return 'over';
+    if (pct >= 80) return 'warn';
+    return '';
+  }
+  function renderBudgetAlert(){
+    var el = els.budAlert;
+    if (!el) return;
+    var ym = state.view;
+    var budget = getBudget(ym);
+    var spent = monthSums(ym).out;
+    var lvl = budAlertLevel(spent, budget);
+    if (!lvl) {
+      el.hidden = true;
+      if (lsGet(KEY_BUDALERT)) budAlertStore('');
+      return;
+    }
+    if (lsGet(KEY_BUDALERT) === ym + ':' + lvl) { el.hidden = true; return; }
+    var isCur = ym === currentYM();
+    var label = isCur ? '이번 달' : (Number(ym.split('-')[1]) + '월');
+    el.className = 'bud-alert ' + lvl;
+    if (lvl === 'over') {
+      els.budAlertEm.textContent = '🚨';
+      els.budAlertText.innerHTML = label + ' 예산 초과! <b>' + fmt(spent - budget) + '원</b> 더 썼어요';
+    } else {
+      els.budAlertEm.textContent = '⚠️';
+      els.budAlertText.innerHTML = label + ' 예산 <b>' + Math.round(spent / budget * 100) + '%</b> 사용 중 · 남은 돈 <b>' + fmt(budget - spent) + '원</b>';
+    }
+    els.budAlertTail.textContent = '예산 ›';
+    el.hidden = false;
   }
 
   /* 💡 오늘 하루 쓸 수 있는 돈: (이번 달 예산 - 이번 달 지출) ÷ 오늘 포함 남은 날 */
@@ -3773,6 +3972,33 @@
     box.innerHTML = ah;
   }
 
+  function renderListSearchSum(count, out, inc){
+    var el = els.listSearchSum;
+    if (!el) return;
+    var bits = [];
+    var q = state.listQuery.trim();
+    if (q) bits.push('‘' + q + '’');
+    if (state.listCat !== 'all') bits.push('분류 ' + catName(state.listCat));
+    if (state.listAcct !== 'all') {
+      var af = state.listAcct === 'none' ? null : acctBy(state.listAcct);
+      bits.push('자산 ' + (af ? acctShort(af) : '연결 안 함'));
+    }
+    if (state.listType !== 'all') bits.push(state.listType === 'in' ? '수입만' : '지출만');
+    if (!bits.length) {
+      el.hidden = true;
+      el.innerHTML = '';
+      if (els.listSum) els.listSum.hidden = false;
+      return;
+    }
+    var net = inc - out;
+    var sign = net < 0 ? '-' : (net > 0 ? '+' : '');
+    el.innerHTML = '<span class="q">🔍 ' + esc(bits.join(' · ')) + '</span> ' +
+      '<span class="big">총 ' + count + '건 · 합계 ' + sign + fmt(Math.abs(net)) + '원</span>' +
+      ' <span class="sub">지출 -' + fmt(out) + '원 · 수입 +' + fmt(inc) + '원</span>';
+    el.hidden = false;
+    if (els.listSum) els.listSum.hidden = true;
+  }
+
   function renderList(){
     var q = state.listQuery.trim().toLowerCase();
     var list = monthTx(state.view).filter(function(t){
@@ -3788,6 +4014,8 @@
 
     var out = 0, inc = 0;
     list.forEach(function(t){ if (t.type === 'in') inc += t.amount; else out += t.amount; });
+    /* 검색어·필터가 걸려 있으면 결과 총합을 리스트 맨 위에 큰 배너로 확실히 보여 준다 */
+    renderListSearchSum(list.length, out, inc);
     els.listSum.innerHTML =
       '<span class="mo">' + monthLabel(state.view).replace(' 가계부', '') + '</span> 총 <b>' + list.length + '건</b>' +
       ' · 지출 <span class="o"><b>-' + fmt(out) + '원</b></span>' +
@@ -4670,6 +4898,23 @@
     settled.innerHTML = settled.hidden ? '' : done.map(loanRowHTML).join('');
 
     $('#menuLoan').textContent = (open.length ? open.length + '건' : '0건');
+
+    /* 미정산 빚 리마인드: 홈 배지 + 빚 시트 안 줄 */
+    var rem = loanRemindInfo();
+    if (els.loanBadge) {
+      els.loanBadge.hidden = rem.count === 0;
+      if (rem.count) {
+        els.loanBadgeText.innerHTML = '미정산 빚 <b>' + rem.count + '건</b> (최대 ' + rem.maxDays + '일 경과)';
+        els.loanBadge.setAttribute('aria-label', '미정산 빚 ' + rem.count + '건 · 빚 목록 열기');
+      }
+    }
+    var rb = $('#loanRemind'), rbt = $('#loanRemindText');
+    if (rb) {
+      rb.hidden = rem.count === 0;
+      if (rem.count && rbt) {
+        rbt.innerHTML = '미정산 빚 <b>' + rem.count + '건</b> · 최대 <b>' + rem.maxDays + '일</b>째 그대로예요';
+      }
+    }
     maskNow();
   }
 
@@ -4897,6 +5142,74 @@
     toast('정산을 되돌렸어요');
   }
 
+  /* ---------------- 빠른 입력: 최근 내역 자동완성 칩 ----------------
+     최근 내역을 ‘이름 + 금액 + 자산’으로 묶어 몇 번 썼는지·마지막이 언제인지 세어 두고,
+     입력한 글자와 이름이 겹치는 것을 최신·자주 쓴 순으로 최대 4개 보여 준다.
+     칩을 탭하면 ‘커피 4500 국민’처럼 입력칸이 통째로 채워진다. */
+  var acPoolCache = null;
+  var acCurrent = [];
+  function acPool(){
+    if (acPoolCache) return acPoolCache;
+    var map = {};
+    allTx().forEach(function(t){
+      if (!t.name) return;
+      var a = acctBy(t.accountId);
+      var key = t.name + '|' + t.amount + '|' + (a ? a.id : '');
+      var g = map[key];
+      if (!g) {
+        g = map[key] = { name: t.name, amount: t.amount, type: t.type, acct: a, n: 0, last: '' };
+      }
+      g.n++;
+      var k = String(t.date || '') + ' ' + String(t.time || '00:00');
+      if (k > g.last) g.last = k;
+    });
+    acPoolCache = Object.keys(map).map(function(k){ return map[k]; });
+    return acPoolCache;
+  }
+  function acFillText(g){
+    var parts = [g.name, String(g.amount)];
+    if (g.acct) parts.push(acctShort(g.acct));
+    return parts.join(' ');
+  }
+  function acSuggestions(raw){
+    var q = String(raw || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!q) return [];
+    /* 금액을 이미 처가 시작했으면 이름 부분으로만 찾는다 ('커피 4' → '커피') */
+    var nameQ = q.replace(/[\d,\s]+원?$/, '').trim();
+    var hay = nameQ || q;
+    var list = [];
+    acPool().forEach(function(g){
+      var nm = String(g.name).toLowerCase();
+      var at = nm.indexOf(hay);
+      if (at < 0) return;
+      list.push({ g: g, head: at === 0 ? 1 : 0 });
+    });
+    list.sort(function(x, y){
+      if (x.head !== y.head) return y.head - x.head;
+      if (x.g.n !== y.g.n) return y.g.n - x.g.n;
+      return String(y.g.last).localeCompare(String(x.g.last));
+    });
+    return list.slice(0, 4).map(function(x){ return x.g; });
+  }
+  function renderAcRow(){
+    var box = els.acRow;
+    if (!box) return;
+    var raw = (els.input.value || '').trim();
+    if (!raw) { box.hidden = true; box.innerHTML = ''; acCurrent = []; return; }
+    var flat = raw.replace(/\s+/g, ' ');
+    var list = acSuggestions(raw).filter(function(g){ return acFillText(g) !== flat; });
+    acCurrent = list;
+    if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = list.map(function(g, i){
+      return '<button type="button" class="ac-chip" data-ac="' + i + '" aria-label="' + esc(acFillText(g)) + '으로 채우기">' +
+        '<span class="nm">' + esc(g.name) + '</span>' +
+        '<span class="am">' + (g.type === 'in' ? '+' : '') + fmt(g.amount) + '</span>' +
+        (g.acct ? '<span class="ac">' + esc(acctShort(g.acct)) + '</span>' : '') +
+      '</button>';
+    }).join('');
+    box.hidden = false;
+  }
+
   /* ---------------- render: preview ---------------- */
   function applyOverride(p){
     var o = state.override;
@@ -4941,6 +5254,9 @@
     var ex = expandAlias(rawText);
     var sp = splitPeople(ex.text);
     var text = sp.text;
+    /* '6개월' · '3개월 할부' 같은 개월 수는 금액이 아니라 할부 횟수 — 먼저 떼어 낸다 */
+    var inst = installmentOf(text);
+    if (inst) text = inst.text;
     var catHint = null;
     var cw = catWordAt(text);
     if (cw) { text = cw.text; catHint = cw.cat; }
@@ -4982,12 +5298,20 @@
       return loanSettleOf(e, { dutch: dutch });
     });
 
+    /* 할부: 낱건 지출에만 붙는다 (여러 건·빚·더치페이와 섞으면 애매해서 일반 기록으로 둔다) */
+    var instInfo = null;
+    if (inst && entries.length === 1 && !entries[0].loanDir && entries[0].type === 'out' && !dutch) {
+      var amounts = instAmounts(entries[0].amount, inst.months);
+      if (amounts) instInfo = { months: inst.months, total: entries[0].amount, amounts: amounts, per: amounts[0] };
+    }
+
     return {
       text: rawText,
       alias: ex.alias,
       expanded: ex.alias ? ex.text : '',
       people: sp.people,
       dutch: dutch,
+      inst: instInfo,
       clean: clean,
       matched: accts.length > 0,
       acct: accts.length ? accts[0] : entryAcct(),
@@ -5036,7 +5360,9 @@
     els.dateBtn.classList.toggle('on', state.entryDate !== todayISO());
     renderAcctPill();
     if (els.dutchLine) { els.dutchLine.hidden = true; els.dutchLine.innerHTML = ''; }
+    if (els.instLine) { els.instLine.hidden = true; els.instLine.innerHTML = ''; }
     showLoanLine(null);
+    try { renderAcRow(); } catch (e) {}
 
     if (!text) {
       state.entries = [];
@@ -5094,6 +5420,28 @@
       }
       var p = applyOverride(entries[0]);
       var c = catOf(p);
+      if (ctx.inst && p.type === 'out') {
+        /* 카드 할부: 이번 달부터 N개월로 나눠 기록한다는 걸 미리보기에서 바로 보여 준다 */
+        var ins = ctx.inst;
+        var firstYm = ymOf(state.entryDate);
+        var lastYm = ymOf(addMonthsClamp(state.entryDate, ins.months - 1));
+        var mLabel = function(ym){ return Number(String(ym).split('-')[1]) + '월'; };
+        els.preview.className = 'pv multi';
+        els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + esc(catName(c)) + '</button>' +
+          '<span class="sep">·</span>' +
+          '<span class="pv-chip name">' + esc(p.name) + '</span>' +
+          '<span class="sep">·</span>' +
+          '<span class="pv-chip amt static">-' + fmt(ins.total) + '원</span>' +
+          '<span class="pv-chip inst">💳 ' + ins.months + '개월 할부 · 월 ' + fmt(ins.per) + '원</span>';
+        els.submitBtn.textContent = '할부로 기록';
+        els.instLine.hidden = false;
+        els.instLine.innerHTML = '<span>💳</span><span>' + mLabel(firstYm) + '~' + mLabel(lastYm) + ' ' + ins.months + '회 · ' +
+          '이번 달은 1회차 ' + fmt(ins.per) + '원만 통장에서 나가고, 나머지 ' + (ins.months - 1) + '회차는 매달 같은 날 자동으로 기록돼요' +
+          (ins.amounts[0] !== ins.amounts[ins.amounts.length - 1] ? ' · 나누어떨어지지 않는 ' + fmt(ins.amounts[0] - ins.amounts[1]) + '원은 1회차에' : '') + '</span>';
+        maskNow(els.preview.parentElement);
+        return;
+      }
       els.preview.innerHTML = badge +
         '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + esc(catName(c)) + '</button>' +
         '<span class="sep">·</span>' +
@@ -5149,10 +5497,12 @@
   }
 
   function render(){
+    acPoolCache = null;
     refreshCats();
     refreshAccts();
     renderHeader();
     renderSummary();
+    renderBudgetAlert();
     renderAccounts();
     renderLoans();
     renderRecent();
@@ -6037,13 +6387,49 @@
     return { plans: plans, auto: auto, picked: picked, shortAuto: shortAuto, shortForced: shortForced, fallback: fallback };
   }
 
+  /* 카드 할부 기록: 이번 달부터 N개월, 같은 날(월말은 당겨서) 한 달에 한 번씩 쌓는다.
+     통장 잔액은 1회차만 이번 달에 반영한다 — 2회차부터는 미리 잡아 둔 예정 기록이다. */
+  function recordInstallment(ctx, p){
+    var ins = ctx.inst;
+    var res = plansFor([{ name: p.name, amount: ins.amounts[0], type: p.type, acct: p.acct }],
+      ctx.matched ? ctx.acct : null);
+    var acct = res.plans[0] ? res.plans[0].acct : null;
+    snapshot('할부 기록');
+    var base = Date.now(), group = uid(), firstId = null;
+    ins.amounts.forEach(function(amt, i){
+      var tx = {
+        id: uid(), name: p.name + ' (' + (i + 1) + '/' + ins.months + ')',
+        amount: amt, type: p.type, cat: normalizeCat(p.type, p.cat),
+        date: addMonthsClamp(state.entryDate, i), time: i === 0 ? nowHM() : '',
+        created: base + i, instId: group, instNo: i + 1, instOf: ins.months
+      };
+      if (i === 0 && acct) tx.accountId = acct.id;
+      saveTx(tx);
+      if (!firstId) firstId = tx.id;
+    });
+    state.lastAdded = firstId;
+    state.view = ymOf(state.entryDate);
+    state.calSel = state.entryDate;
+    els.input.value = '';
+    render();
+    var firstM = Number(ymOf(state.entryDate).split('-')[1]);
+    var msg = p.name + ' ' + ins.months + '개월 할부 · 월 ' + fmt(ins.per) + '원 기록';
+    if (acct) msg += ' · ' + acct.name + '에서 이번 달 ' + fmt(ins.amounts[0]) + '원';
+    msg += ' · ' + firstM + '월부터 매달 자동 기록';
+    toast(msg);
+    els.input.focus();
+  }
+
   function record(){
-    var text = els.input.value.trim();
-    if (!text) return;
+    var text = els.input.value.trim();    if (!text) return;
     var ctx = entryParse();
     var entries = ctx.entries;
     if (!entries.length) { toast('금액을 찾지 못했어요'); return; }
     var toSave = entries.length > 1 ? entries : [applyOverride(entries[0])];
+    /* 할부로 적은 건은 이번 달부터 N개월로 나눠 한 번에 기록하고 되돌리기도 한 번에 */
+    if (ctx.inst && toSave.length === 1 && toSave[0].type === 'out' && !ctx.dutch) {
+      return recordInstallment(ctx, toSave[0]);
+    }
     var dutch = (ctx.dutch && toSave.length === 1 && toSave[0].type !== 'in') ? ctx.dutch : null;
     if (dutch) toSave[0].amount = dutch.mine; /* 지출에는 내 몫만 */
     /* 빚 자동 정산: 남은 빚이 있는 사람 이름 + 금액이면 지출·수입이 아니라 정산으로 적는다 */
@@ -6241,6 +6627,35 @@
     if (e.key === 'Enter') { e.preventDefault(); if (!els.submitBtn.disabled) record(); }
   });
   els.submitBtn.addEventListener('click', record);
+
+  /* 자동완성 칩을 탭하면 입력칸이 통째로 채워진다 (바로 고쳐 쓸 수 있게 커서는 끝에) */
+  els.acRow.addEventListener('click', function(e){
+    var b = e.target.closest('[data-ac]');
+    if (!b) return;
+    var g = acCurrent[Number(b.getAttribute('data-ac'))];
+    if (!g) return;
+    els.input.value = acFillText(g);
+    els.input.focus();
+    try { var n = els.input.value.length; els.input.setSelectionRange(n, n); } catch (err) {}
+    renderPreview();
+  });
+
+  /* 예산 80%·100% 경고 배너: 본문을 탭하면 예산 설정, ✕는 이번 달만 닫기 */
+  $('#budAlertGo').addEventListener('click', function(){ openBudget(); });
+  $('#budAlertX').addEventListener('click', function(e){
+    e.stopPropagation();
+    var ym = state.view, budget = getBudget(ym), spent = monthSums(ym).out;
+    var lvl = budAlertLevel(spent, budget);
+    if (lvl) budAlertStore(ym + ':' + lvl);
+    renderBudgetAlert();
+    toast(lvl === 'over' ? '이번 달 예산 초과 경고를 접어 뒀어요' : '이번 달 예산 경고를 접어 뒀어요 · 100%를 넘으면 다시 알려드릴게요');
+  });
+
+  /* 미정산 빚 배지: 탭하면 빚 목록을 바로 연다 */
+  if (els.loanBadge) els.loanBadge.addEventListener('click', function(){
+    try { renderLoans(); } catch (e) {}
+    openSheet('loanlist');
+  });
 
   function openDateSheet(){
     $('#entryDate').value = state.entryDate;
