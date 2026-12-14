@@ -2443,7 +2443,14 @@
     if (/^\s*[+\-×xX*/]/.test(after)) return true;        /* 1+1, 10/2 같은 계산·번호 */
     if (/[:：]\s*$/.test(raw.slice(0, p.start))) return true;
     if (/\d\s*[+\-×xX*/]\s*$/.test(raw.slice(0, p.start))) return true;  /* 1+1의 뒤 숫자, 010-1234 */
-    return COUNTER_AFTER.test(after);
+    if (!COUNTER_AFTER.test(after)) return false;
+    /* 단위·개수로 시작하는 말이 붙어도, 적힌 숫자가 네 자리 이상이면 그 말이 통째로 단위일 때만 돈이 아니다
+       ('1000ml'·'2026년'은 그대로 제외, '12000인형'·'5000대박'은 금액) */
+    var cEnd = p.end;
+    while (cEnd > p.start && /\s/.test(raw.charAt(cEnd - 1))) cEnd--;
+    var numHead = raw.slice(p.start, cEnd).replace(/[,\s]/g, '');
+    if (!/^\d{4,}$/.test(numHead)) return true;
+    return isUnitTail(raw, cEnd);
   }
 
   /* 숫자에 글자가 붙어 있는지까지 본다
@@ -2455,12 +2462,35 @@
      '5천원'·'5000원'은 금액 단위가 붙은 것이고, '커피 500 사탕 50'처럼 띄어 쓴 독립 숫자도 그대로 금액. */
   var AMOUNT_UNIT_CH = { '원': 1, '억': 1, '만': 1, '천': 1, '백': 1, '십': 1 };
   function isWordChar(ch){ return /[가-힣A-Za-z]/.test(ch); }
+  /* 숫자 바로 뒤에 공백 없이 붙은 말이 수량·단위·날짜·시간을 뜻하는지 본다
+     ('30롤'·'2세트'·'500ml'·'1000리터'·'2026년'·'12월').
+     '5000커피'·'12000택시'처럼 붙은 말이 단위가 아니면 앞 숫자를 금액으로 보는 데 쓴다. */
+  var ATTACHED_UNIT_WORD = {};
+  ('년,년도,학년,학년도,월,월말,월초,일,일째,시,시간,분,초,개,개월,명,인,번,번째,회,층,호,호선,차,대,마리,장,권,잔,병,봉,봉지,상자,박스,판,줄,포기,송이,알,벌,켤레,살,인분,조각,주일,달,달치,등,위,점,배,프로,퍼센트,평,키로,킬로,미터,센티,센티미터,그램,킬로그램,리터,밀리리터,자루,군데,가지,통,컵,그릇,톤,척,채,그루,근,단,첩,봉투,팩,캔,세트,바구니,단지')
+    .split(',').forEach(function(w){ ATTACHED_UNIT_WORD[w] = 1; });
+  var ATTACHED_UNIT_LATIN = /^(?:ml|mL|ML|ℓ|l|L|g|kg|mg|cm|mm|m|km|cc|GB|gb|MB|mb|TB|tb|kcal|Kcal|Hz|hz|W|w|V|v)$/;
+  var UNIT_TAIL_SUFFIX = /(짜리|들이|어치|정도|용|치|씩)$/;
+  function isUnitTail(raw, from){
+    var tail = '';
+    for (var i = from; i < raw.length && isWordChar(raw.charAt(i)); i++) tail += raw.charAt(i);
+    if (!tail) return false;
+    if (ATTACHED_UNIT_WORD[tail] || ATTACHED_UNIT_LATIN.test(tail)) return true;
+    return !!ATTACHED_UNIT_WORD[tail.replace(UNIT_TAIL_SUFFIX, '')];   /* '30롤짜리'·'1000ml짜리' */
+  }
   function isAttachedNonMoney(p, raw){
     if (p.hasUnit || p.hasWon || p.hasHangul) return false;
     var dEnd = p.end;
     while (dEnd > p.start && /\s/.test(raw.charAt(dEnd - 1))) dEnd--;  /* 숫자 끝(뒤 공백 빼고) */
     var next = raw.charAt(dEnd);
-    if (next && isWordChar(next) && !AMOUNT_UNIT_CH[next]) return true;   /* ② 수량·단위 */
+    if (next && isWordChar(next) && !AMOUNT_UNIT_CH[next]) {
+      /* ② 수량·단위·날짜: 뒤에 붙은 말이 단위·개수·날짜면 돈이 아니다 (30롤, 2세트, 1000ml, 2026년, 12월)
+         그런 말이 아니면 앞 숫자를 금액으로 본다 — 다만 네 자리 이상일 때만 (5000커피, 12000택시, 4500스타벅스).
+         짧은 숫자는 이름·수량의 일부로 남긴다 (GS25, 아이폰15, 7세븐, 2세트). */
+      if (isUnitTail(raw, dEnd)) return true;
+      var head = raw.slice(p.start, dEnd).replace(/[,\s]/g, '');
+      if (!/^\d{4,}$/.test(head)) return true;
+      return false;
+    }
     var prev = raw.charAt(p.start - 1);
     if (prev && isWordChar(prev) && !AMOUNT_UNIT_CH[next]) {
       /* ① 상호·모델명 — 다만 앞 글자에 붙어 있어도 네 자리 이상 숫자는 금액으로 본다
@@ -2604,10 +2634,24 @@
 
     var out = [], prevEnd = 0, inherit = null;
     phrases.forEach(function(p, pi){
-      var before = raw.slice(prevEnd, p.start);
+      var nextStart = (pi + 1 < phrases.length) ? phrases[pi + 1].start : raw.length;
+      var isLast = (pi + 1 === phrases.length);
+      var aEnd = p.end;                                     /* 금액 끝(뒤 공백 빼고) */
+      while (aEnd > p.start && /\s/.test(raw.charAt(aEnd - 1))) aEnd--;
+      /* '5000커피'·'12000택시'처럼 금액 뒤에 이름이 공백 없이 붙은 건은 그 말이 이 건의 이름이고,
+         그 앞 글은 앞 건의 이름이므로 이 건의 이름으로 쓰지 않는다.
+         마지막 건은 아래 tail 처리에 그대로 맡긴다. */
+      var attached = (!isLast && isWordChar(raw.charAt(aEnd)))
+        ? cleanupName(raw.slice(aEnd, nextStart).split(/\s/)[0]) : '';
+      var before = attached ? '' : raw.slice(prevEnd, p.start);
       var hit = takeAcct(before);
       var e = makeEntry(hit.text, p.value, p.sign);
-      var nextStart = (pi + 1 < phrases.length) ? phrases[pi + 1].start : raw.length;
+      if (attached) {
+        e.name = attached;
+        if (!p.sign) e.type = looksIncome(attached) ? 'in' : 'out';
+        e.cat = e.type === 'in' ? 'income' : classifyCat(attached);
+        e.empty = false;
+      }
       var dir = dirIn(prevEnd, nextStart);
       if (useAcct) {
         if (hit.acct) e.acct = hit.acct;      /* 자기 글 안에 적힌 자산 */
@@ -2616,7 +2660,7 @@
       }
       if (dir) applyLoanDir(e, dir);
       out.push(e);
-      prevEnd = p.end;
+      prevEnd = attached ? aEnd + attached.length : p.end;
     });
 
     var hitTail = takeAcct(raw.slice(prevEnd));
