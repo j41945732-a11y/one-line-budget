@@ -658,6 +658,80 @@
   .transfer-box select:focus{border-color:var(--frame);background:var(--surface)}
   .transfer-box .arrow{text-align:center;color:var(--ink-3);font-size:15px;font-weight:800}
 
+  /* ---------- 이체 내역 · 자산별 내역 · 자산 관리 ---------- */
+  /* 이체는 지출도 수입도 아니라 중립 회색으로 보여 준다 */
+  .cat-transfer{--c:#64748B;--ct:#475569;--cbg:#EEF1F6}
+  html[data-theme="dark"] .cat-transfer{--c:#8FA0BB;--ct:#C7D2E3;--cbg:#1E2636}
+  .row-ico.trf{font-size:13px;background:#EDF1F7;color:#475569}
+  html[data-theme="dark"] .row-ico.trf{background:#222B3C}
+  .row-amt.trf{color:var(--ink-2)}
+  .excl-badge{
+    flex:none;height:17px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;
+    font-size:9.5px;font-weight:800;letter-spacing:-.2px;line-height:1;color:var(--ink-3);background:var(--fill-2);
+  }
+  .acct-hint{margin:9px 2px 0;font-size:10.5px;font-weight:600;color:var(--ink-3);line-height:1.45;cursor:pointer}
+  .acct-excl-note{margin:7px 2px 0;font-size:10.5px;font-weight:700;color:var(--ink-3);line-height:1.45}
+  .acct-excl-note[hidden]{display:none}
+  .list-sum .trf{color:var(--ink-2);font-weight:800}
+  /* 설정 › 내 자산·잔액 */
+  .acctm-list{display:flex;flex-direction:column;margin-top:4px}
+  .acctm-row{padding:9px 0;border-top:1px solid var(--line)}
+  .acctm-row:first-child{border-top:0}
+  .acctm-row.off .acctm-main .acct-name,
+  .acctm-row.off .acctm-main .acct-bal{color:var(--ink-3)}
+  .acctm-main{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:2px 0;border-radius:10px}
+  .acctm-main:active{background:var(--fill)}
+  .acctm-sw{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 18px}
+  .acctm-sw .l{font-size:11.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.3px}
+  .acctm-sw .sw-t{width:42px;height:25px}
+  .acctm-sw .sw-t i::after{width:19px;height:19px}
+  .acctm-sw .sw-t input:checked + i::after{transform:translateX(17px)}
+  /* 자산 수정 시트의 '전체 자산 합계에 포함' 토글 */
+  .sw-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--fill)}
+  .sw-row .l{flex:1;min-width:0;display:block;font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.3px}
+  .sw-row .l i{display:block;margin-top:2px;font-size:10.5px;font-weight:600;font-style:normal;color:var(--ink-3);line-height:1.4}
+  /* 자산 하나의 거래 내역 시트 */
+  .ahv-hero{margin-top:2px;padding:12px 13px;border-radius:16px;background:var(--fill)}
+  .ahv-hero .k{font-size:11px;font-weight:800;color:var(--ink-3);letter-spacing:-.3px}
+  .ahv-hero .big{margin-top:1px;font-size:25px;font-weight:800;letter-spacing:-1px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .ahv-hero .big small{margin-left:3px;font-size:14px;font-weight:800;color:var(--ink-3);letter-spacing:0}
+  .ahv-hero .big.neg{color:var(--danger)}
+  .ahv-hero .s{margin-top:3px;font-size:10.5px;font-weight:700;color:var(--ink-3);line-height:1.4}
+  .ahv-sums{margin-top:8px}
+  .ahv-sums .cell .v.in{color:var(--blue)}
+  .ahv-note{margin:9px 2px 0;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px}
+  .ahv-note[hidden]{display:none}
+  .ahv-list{margin-top:5px}
+  .ahv-day{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 2px 3px;font-size:11.5px;font-weight:800;color:var(--ink-2)}
+  .ahv-day .tot{font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .ahv-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 2px;border-radius:10px}
+  .ahv-row + .ahv-row{border-top:1px solid var(--line)}
+  .ahv-row:active{background:var(--fill)}
+  .ahv-main{flex:1;min-width:0}
+  .ahv-top{display:flex;align-items:center;gap:5px;min-width:0}
+  .ahv-name{font-size:13.5px;font-weight:700;letter-spacing:-.4px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ahv-sub{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ahv-amt{flex:none;font-size:13.5px;font-weight:800;letter-spacing:-.5px;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+  .ahv-amt.in{color:var(--blue)}
+  .ahv-amt small{display:block;margin-top:1px;font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.2px}
+  .ahv-ico{width:28px;height:28px;border-radius:999px;flex:none;display:grid;place-items:center;background:var(--fill-2);font-size:13px;line-height:1}
+  .ahv-open{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:9px 2px 0;border-top:1px dashed var(--line-2);font-size:11px;font-weight:800;color:var(--ink-3)}
+  .ahv-open b{color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .ahv-empty{padding:16px 8px 18px;text-align:center;color:var(--ink-3);font-size:12px;font-weight:600;line-height:1.5}
+  .ahv-empty[hidden]{display:none}
+  /* 이체 상세 시트 */
+  .trf-route{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:4px;margin-top:8px}
+  .trf-route .side{min-width:0;padding:10px 11px;border-radius:14px;background:var(--fill)}
+  .trf-route .side .k{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:-.2px}
+  .trf-route .side .n{margin-top:2px;font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trf-route .ar{text-align:center;color:var(--ink-3);font-size:16px;font-weight:800}
+  .trf-amt{margin-top:10px;text-align:center}
+  .trf-amt .v{font-size:27px;font-weight:800;letter-spacing:-1.1px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .trf-amt .v small{margin-left:3px;font-size:14px;font-weight:800;color:var(--ink-3)}
+  .trf-meta{margin-top:3px;font-size:11px;font-weight:700;color:var(--ink-3)}
+  .trf-memo{margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--fill);font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.45}
+  .trf-memo[hidden]{display:none}
+
   /* ---------- loans: 빌려준 돈 · 빌린 돈 ---------- */
   .loan-sums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
   .loan-sums[hidden]{display:none}
@@ -730,6 +804,8 @@
   .quick-row{display:flex;gap:6px;margin-top:12px}
   .qbtn{flex:1;height:34px;border-radius:10px;background:var(--fill);font-size:12.5px;font-weight:800;color:var(--ink-2)}
   .qbtn.ghost{background:transparent;border:1px solid var(--line-2);color:var(--ink-3)}
+  .qbtn.fill{background:var(--green-soft);color:var(--green-ink)}
+  .qbtn:disabled{opacity:.42}
   .btn-primary{
     display:flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 17px;
     border-radius:14px;background:var(--green);color:#fff;font-size:14.5px;font-weight:800;letter-spacing:-.4px;
@@ -1313,6 +1389,7 @@
       <button class="fchip on" data-type="all">전체</button>
       <button class="fchip" data-type="out">지출</button>
       <button class="fchip" data-type="in">수입</button>
+      <button class="fchip" data-type="trf">🔁 이체</button>
     </div>
     <div class="filters assetfilters" id="assetFilters" hidden></div>
     <div class="ls-badge" id="listSearchSum" hidden></div>
@@ -1421,6 +1498,8 @@
           </div>
         </div>
         <div class="acct-rows" id="acctRows"></div>
+        <p class="acct-excl-note" id="acctExclNote" hidden></p>
+        <p class="acct-hint" id="acctHint">카드를 누르면 그 자산의 거래 내역이 보여요 · 자산 수정은 설정 › 내 자산·잔액</p>
         <div class="acct-empty" id="acctEmpty">
           통장·현금·적금·투자를 등록하면<br>내역을 적을 때 잔액이 자동으로 맞춰져요
           <button class="btn-solid" id="acctEmptyAdd" style="margin-top:11px">＋ 첫 자산 추가</button>
@@ -1676,11 +1755,28 @@
       <input type="color" id="acctColorPicker" value="#2461E7" aria-label="직접 고르기 (원하는 색상 선택)">
     </label>
 
+    <div class="sw-row">
+      <span class="l">전체 자산 합계에 포함
+        <i>끄면 전체 자산·바로 쓸 돈 합계에서 빠져요. 잔액과 내역은 그대로 보여요.</i>
+      </span>
+      <label class="sw-t"><input type="checkbox" id="acctInclude" checked aria-label="전체 자산 합계에 포함"><i></i></label>
+    </div>
+
     <div class="sheet-actions">
       <p class="sheet-error" id="acctError" hidden role="alert"></p>
       <button type="button" class="btn-danger" id="acctDelete" hidden>삭제</button>
       <button type="button" class="btn-primary" id="acctSave">저장</button>
     </div>
+  </section>
+
+  <section class="sheet" data-sheet="acctmgr" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>내 자산·잔액</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">자산 이름·종류·잔액을 고치고, 전체 자산 합계에서 뺄 자산을 정해요.</p>
+    <div class="acctm-list" id="acctMgrList"></div>
+    <div class="acct-empty" id="acctMgrEmpty" hidden>아직 등록한 자산이 없어요</div>
+    <button class="btn-primary full" id="acctMgrAdd" type="button" style="margin-top:12px">＋ 자산 추가</button>
+    <p class="sheet-note" style="text-align:left">끈 자산은 전체 자산·바로 쓸 돈 합계에서만 빠지고, 잔액과 내역은 그대로 보여요.</p>
   </section>
 
   <section class="sheet" data-sheet="acctpick" hidden>
@@ -1695,7 +1791,7 @@
   <section class="sheet" data-sheet="transfer" hidden>
     <div class="grab"></div>
     <div class="sheet-head"><h3>자산 간 이체</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
-    <p class="sheet-desc">지출로 잡지 않고 두 자산의 잔액만 옮겨요. 통장 → 적금으로 옮겨도 지출 통계는 그대로예요.</p>
+    <p class="sheet-desc">지출로 잡지 않고 두 자산의 잔액만 옮겨요. 이체한 내역은 홈·내역에 🔁 이체로 남지만, 총 지출·수입과 예산 통계에는 들어가지 않아요.</p>
     <span class="field-label">보내는 자산 · 받는 자산</span>
     <div class="transfer-box">
       <span class="trf-field" id="trfFromWrap"><span class="dot"></span><select id="trfFrom" aria-label="보내는 자산"></select></span>
@@ -1705,6 +1801,7 @@
     <label class="field-label" for="trfAmount">옮길 금액</label>
     <div class="money-input" style="margin-top:0"><input id="trfAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
     <div class="quick-row">
+      <button class="qbtn fill" id="trfAll" type="button">전액</button>
       <button class="qbtn" data-trf-add="100000">+10만</button>
       <button class="qbtn" data-trf-add="50000">+5만</button>
       <button class="qbtn" data-trf-add="10000">+1만</button>
@@ -1714,6 +1811,45 @@
     <input class="text-input" id="trfMemo" type="text" autocomplete="off" placeholder="예: 현금 빼기, 적금 넣기">
     <p class="sheet-note" id="trfNote"></p>
     <button class="btn-primary full" id="trfSave">이체하기</button>
+  </section>
+
+  <section class="sheet" data-sheet="acctview" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="acctViewTitle">자산 내역</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="ahv-hero">
+      <div class="k">지금 잔액</div>
+      <div class="big" id="acctViewBal">0<small>원</small></div>
+      <div class="s" id="acctViewMeta"></div>
+    </div>
+    <div class="loan-sums ahv-sums">
+      <div class="cell">
+        <div class="k">들어온 돈</div>
+        <div class="v in" id="acctViewIn">0원</div>
+        <div class="s" id="acctViewInSub">이 자산으로 들어옴</div>
+      </div>
+      <div class="cell">
+        <div class="k">나간 돈</div>
+        <div class="v" id="acctViewOut">0원</div>
+        <div class="s">이 자산에서 나감</div>
+      </div>
+    </div>
+    <p class="ahv-note" id="acctViewMonth" hidden></p>
+    <div class="ahv-list" id="acctViewList"></div>
+    <div class="ahv-empty" id="acctViewEmpty" hidden>이 자산으로 기록된 내역이 아직 없어요</div>
+    <button class="sync-link" id="acctViewEdit" type="button">이 자산 수정은 설정 › 내 자산·잔액에서</button>
+  </section>
+
+  <section class="sheet" data-sheet="trfview" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>이체 내역</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="trf-route" id="trfRoute"></div>
+    <div class="trf-amt"><div class="v" id="trfViewAmt">0<small>원</small></div><div class="trf-meta" id="trfViewMeta"></div></div>
+    <div class="trf-memo" id="trfViewMemo" hidden></div>
+    <p class="sheet-note" style="text-align:left;margin-top:12px">이체는 두 자산의 잔액만 옮긴 기록이에요. 지출·수입·예산 통계는 바뀌지 않아요.</p>
+    <div class="sheet-actions">
+      <button type="button" class="btn-danger" id="trfViewDelete" style="flex:1">이체 취소</button>
+    </div>
+    <p class="sheet-note">이체를 취소하면 보낸 자산은 +, 받은 자산은 -로 잔액이 이체 전으로 돌아가요.</p>
   </section>
 
   <section class="sheet" data-sheet="loan" hidden>
@@ -3160,10 +3296,13 @@
   function acctBy(id){ return id && acctCache.map[id] ? acctCache.map[id] : null; }
   function storeAcct(a){ return lsSet(KEY_ACCT + a.id, JSON.stringify(a)); }
   function removeAcct(id){ lsRemove(KEY_ACCT + id); }
+  /* 전체 자산 합계에서 빼 둔 자산인지 (예전에 저장한 자산은 포함) */
+  function acctExcluded(a){ return !!(a && a.excludeFromTotal === true); }
   function allTrf(){
     return readKeys(KEY_TRF, function(v){ return v.id && v.from && v.to && typeof v.amount === 'number' && v.amount > 0; });
   }
   function storeTrf(r){ return lsSet(KEY_TRF + r.id, JSON.stringify(r)); }
+  function removeTrf(id){ if (id) lsRemove(KEY_TRF + id); }
 
   /* ---------------- loans: 빌려준 돈 · 빌린 돈 ---------------- */
   var KEY_LOAN = 'loan:';
@@ -3365,13 +3504,14 @@
   }
   function acctTotalOf(bal){
     var t = 0;
-    acctCache.list.forEach(function(a){ t += (bal[a.id] || 0); });
+    acctCache.list.forEach(function(a){ if (acctExcluded(a)) return; t += (bal[a.id] || 0); });
     return t;
   }
-  /* 바로 쓸 돈(통장·현금) / 모아두는 돈(적금·투자) */
+  /* 바로 쓸 돈(통장·현금) / 모아두는 돈(적금·투자) — 합계에서 빼 둔 자산은 넣지 않는다 */
   function acctGroupSums(bal){
     var out = { ready: 0, saved: 0 };
     acctCache.list.forEach(function(a){
+      if (acctExcluded(a)) return;
       out[ACCT_KINDS[acctKind(a)].group] += (bal[a.id] || 0);
     });
     return out;
@@ -3621,6 +3761,10 @@
     acctKind: 'bank',
     acctColor: ACCT_COLORS[0],
     acctAuto: true,
+    acctReturn: '',
+    acctViewId: null,
+    trfViewId: null,
+    trfAll: false,
     loanDir: 'lend',
     loanEditingId: null,
     loanAccountId: '',
@@ -3943,13 +4087,59 @@
     '</button>';
   }
 
+  /* ---------------- render: 이체 한 줄 ---------------- */
+  /* 이체는 tx가 아니라 trf:에 따로 저장한다. 잔액은 trf를 보고 계산하지만
+     지출·수입·예산·무지출 통계는 tx만 보므로 이체가 섮이지 않는다.
+     화면에서는 홈 최근 내역·내역 탭에 지출·수입과 같은 줄로 보여 준다. */
+  function transferPair(r){
+    return { from: acctBy(r.from), to: acctBy(r.to) };
+  }
+  function trfName(r){
+    var p = transferPair(r);
+    return (p.from ? p.from.name : '자산 없음') + ' → ' + (p.to ? p.to.name : '자산 없음');
+  }
+  function trfRowHTML(r){
+    var sub = dayLabel(r.date) + (r.time ? ' ' + esc(r.time) : '');
+    if (r.memo) sub += ' · ' + esc(r.memo);
+    return '<button class="row cat-transfer" data-trf="' + esc(r.id) + '">' +
+      '<span class="row-ico trf">🔁</span>' +
+      '<span class="row-main">' +
+        '<span class="pill">이체</span>' +
+        '<span class="row-top"><span class="row-name">' + esc(trfName(r)) + '</span></span>' +
+        '<span class="row-sub">' + sub + '</span>' +
+      '</span>' +
+      '<span class="row-amt trf">' + fmt(r.amount) + '원</span>' +
+      '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
+    '</button>';
+  }
+  /* 한 달치 활동: 일반 기록(tx) + 이체(trf)를 날짜·시간 순으로 섮어 보여 준다 */
+  function activityOf(ym){
+    var list = monthTx(ym).map(function(t){
+      return { kind: 'tx', date: t.date || '', time: t.time || '', created: t.created || 0, tx: t };
+    });
+    allTrf().forEach(function(r){
+      if (ymOf(r.date) !== ym) return;
+      list.push({ kind: 'trf', date: r.date || '', time: r.time || '', created: r.created || 0, raw: r });
+    });
+    list.sort(function(a, b){
+      var ka = a.date + ' ' + a.time;
+      var kb = b.date + ' ' + b.time;
+      if (ka !== kb) return kb.localeCompare(ka);
+      return (b.created || 0) - (a.created || 0);
+    });
+    return list;
+  }
+  function activityRowHTML(it){
+    return (it && it.kind === 'trf') ? trfRowHTML(it.raw) : rowHTML(it.tx);
+  }
+
   function monthTx(ym){
     return sortTx(allTx().filter(function(t){ return ymOf(t.date) === ym; }));
   }
 
   function renderRecent(){
-    var list = monthTx(state.view);
-    els.recentRows.innerHTML = list.slice(0, 5).map(rowHTML).join('');
+    var list = activityOf(state.view);
+    els.recentRows.innerHTML = list.slice(0, 5).map(activityRowHTML).join('');
     els.recentEmpty.hidden = list.length > 0;
   }
 
@@ -4129,6 +4319,7 @@
     var html = '<button class="fchip' + (state.listType === 'all' ? ' on' : '') + '" data-type="all">전체</button>' +
       '<button class="fchip' + (state.listType === 'out' ? ' on' : '') + '" data-type="out">지출</button>' +
       '<button class="fchip' + (state.listType === 'in' ? ' on' : '') + '" data-type="in">수입</button>' +
+      '<button class="fchip' + (state.listType === 'trf' ? ' on' : '') + '" data-type="trf">🔁 이체</button>' +
       '<span style="width:4px;flex:none"></span>' +
       '<button class="fchip' + (state.listCat === 'all' ? ' on' : '') + '" data-cat="all">모든 분류</button>';
     allCats().forEach(function(c){
@@ -4152,7 +4343,7 @@
     box.innerHTML = ah;
   }
 
-  function renderListSearchSum(count, out, inc){
+  function renderListSearchSum(count, out, inc, trfSum, trfCount){
     var el = els.listSearchSum;
     if (!el) return;
     var bits = [];
@@ -4163,25 +4354,55 @@
       var af = state.listAcct === 'none' ? null : acctBy(state.listAcct);
       bits.push('자산 ' + (af ? acctShort(af) : '연결 안 함'));
     }
-    if (state.listType !== 'all') bits.push(state.listType === 'in' ? '수입만' : '지출만');
+    if (state.listType === 'trf') bits.push('이체만');
+    else if (state.listType !== 'all') bits.push(state.listType === 'in' ? '수입만' : '지출만');
     if (!bits.length) {
       el.hidden = true;
       el.innerHTML = '';
       if (els.listSum) els.listSum.hidden = false;
       return;
     }
-    var net = inc - out;
-    var sign = net < 0 ? '-' : (net > 0 ? '+' : '');
+    var body;
+    if (trfCount && !out && !inc) {
+      /* 이체만 걸렸을 때는 '합계 0원' 대신 옮긴 돈을 보여 준다 */
+      body = '총 ' + count + '건 · 옮긴 돈 ' + fmt(trfSum) + '원';
+    } else {
+      var net = inc - out;
+      var sign = net < 0 ? '-' : (net > 0 ? '+' : '');
+      body = '총 ' + count + '건 · 합계 ' + sign + fmt(Math.abs(net)) + '원' +
+        (trfCount ? ' · 이체 ' + trfCount + '건' : '');
+    }
     el.innerHTML = '<span class="q">🔍 ' + esc(bits.join(' · ')) + '</span> ' +
-      '<span class="big">총 ' + count + '건 · 합계 ' + sign + fmt(Math.abs(net)) + '원</span>' +
-      ' <span class="sub">지출 -' + fmt(out) + '원 · 수입 +' + fmt(inc) + '원</span>';
+      '<span class="big">' + body + '</span>' +
+      ((trfCount && !out && !inc) ? '' : ' <span class="sub">지출 -' + fmt(out) + '원 · 수입 +' + fmt(inc) + '원</span>');
     el.hidden = false;
     if (els.listSum) els.listSum.hidden = true;
   }
 
+  /* 이체 검색: '이체'·두 자산 이름·메모·금액 */
+  function trfMatches(r, q){
+    var p = transferPair(r);
+    var hay = ['이체', p.from ? p.from.name : '', p.from ? (p.from.alias || '') : '',
+               p.to ? p.to.name : '', p.to ? (p.to.alias || '') : '', r.memo || ''].join(' ').toLowerCase();
+    if (hay.indexOf(q) !== -1) return true;
+    var amt = parseMoney(q);
+    return amt > 0 && r.amount === amt;
+  }
+
   function renderList(){
     var q = state.listQuery.trim().toLowerCase();
-    var list = monthTx(state.view).filter(function(t){
+    var list = activityOf(state.view).filter(function(it){
+      if (it.kind === 'trf') {
+        if (state.listType !== 'all' && state.listType !== 'trf') return false;
+        if (state.listCat !== 'all') return false;
+        if (state.listAcct !== 'all') {
+          if (state.listAcct === 'none') return false;
+          if (it.raw.from !== state.listAcct && it.raw.to !== state.listAcct) return false;
+        }
+        return !q || trfMatches(it.raw, q);
+      }
+      var t = it.tx;
+      if (state.listType === 'trf') return false;
       if (state.listType !== 'all' && t.type !== state.listType) return false;
       if (state.listCat !== 'all' && catOf(t) !== state.listCat) return false;
       if (state.listAcct !== 'all') {
@@ -4192,14 +4413,19 @@
       return txMatches(t, q);
     });
 
-    var out = 0, inc = 0;
-    list.forEach(function(t){ if (t.type === 'in') inc += t.amount; else out += t.amount; });
+    /* 이체는 총 지출·수입 합계에 들어가지 않는다 (몇 건인지만 따로 보여 준다) */
+    var out = 0, inc = 0, trfSum = 0, trfCount = 0;
+    list.forEach(function(it){
+      if (it.kind === 'trf') { trfSum += it.raw.amount; trfCount++; return; }
+      if (it.tx.type === 'in') inc += it.tx.amount; else out += it.tx.amount;
+    });
     /* 검색어·필터가 걸려 있으면 결과 총합을 리스트 맨 위에 큰 배너로 확실히 보여 준다 */
-    renderListSearchSum(list.length, out, inc);
+    renderListSearchSum(list.length, out, inc, trfSum, trfCount);
     els.listSum.innerHTML =
       '<span class="mo">' + monthLabel(state.view).replace(' 가계부', '') + '</span> 총 <b>' + list.length + '건</b>' +
       ' · 지출 <span class="o"><b>-' + fmt(out) + '원</b></span>' +
-      ' <span class="bar2">/</span> 수입 <span class="i"><b>+' + fmt(inc) + '원</b></span>';
+      ' <span class="bar2">/</span> 수입 <span class="i"><b>+' + fmt(inc) + '원</b></span>' +
+      (trfCount ? ' · <span class="trf">🔁 이체 ' + trfCount + '건</span>' : '');
 
     maskNow();
     els.listEmpty.hidden = list.length > 0;
@@ -4208,21 +4434,24 @@
     if (!list.length) return;
 
     var groups = {}, order = [];
-    list.forEach(function(t){
-      if (!groups[t.date]) { groups[t.date] = []; order.push(t.date); }
-      groups[t.date].push(t);
+    list.forEach(function(it){
+      if (!groups[it.date]) { groups[it.date] = []; order.push(it.date); }
+      groups[it.date].push(it);
     });
 
     els.listGroups.innerHTML = order.map(function(d){
       var arr = groups[d];
       var o = 0, i2 = 0;
-      arr.forEach(function(t){ if (t.type === 'in') i2 += t.amount; else o += t.amount; });
+      arr.forEach(function(it){
+        if (it.kind === 'trf') return;
+        if (it.tx.type === 'in') i2 += it.tx.amount; else o += it.tx.amount;
+      });
       var tot = [];
       if (o) tot.push('-' + fmt(o) + '원');
       if (i2) tot.push('+' + fmt(i2) + '원');
       return '<div class="grp"><div class="day-head"><span>' + dayFull(d) + (d === todayISO() ? ' · 오늘' : '') + '</span>' +
         '<span class="tot">' + tot.join(' ') + '</span></div>' +
-        '<div class="rows">' + arr.map(rowHTML).join('') + '</div></div>';
+        '<div class="rows">' + arr.map(activityRowHTML).join('') + '</div></div>';
     }).join('');
   }
 
@@ -4954,14 +5183,15 @@
       '<span class="acct-dot" style="--ac:' + esc(a.color || kb.color) + '"></span>' +
       '<span class="acct-title"><span class="acct-name">' + esc(a.name) +
         (a.alias && a.alias !== a.name ? '<small>' + esc(a.alias) + '</small>' : '') + '</span>' +
-        '<span class="kind-badge k-' + k + '">' + kb.label + '</span></span>' +
+        '<span class="kind-badge k-' + k + '">' + kb.label + '</span>' +
+        (acctExcluded(a) ? '<span class="excl-badge" title="전체 자산 합계에서 제외됨">제외</span>' : '') + '</span>' +
       '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
       (chev ? '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' : '') +
     '</button>';
   }
 
   function acctRowsHTML(bal){
-    return acctCache.list.map(function(a){ return acctRowHTML(a, bal, 'data-acct-edit', false, true); }).join('');
+    return acctCache.list.map(function(a){ return acctRowHTML(a, bal, 'data-acct-view', false, true); }).join('');
   }
 
   function renderAccounts(){
@@ -4977,6 +5207,14 @@
     $('#acctRows').innerHTML = acctRowsHTML(bal);
     $('#acctRows').hidden = list.length === 0;
     $('#acctEmpty').hidden = list.length > 0;
+
+    /* 전체 자산에서 빼 둔 자산이 있으면 카드 아래에 알려 준다 */
+    var exN = list.filter(acctExcluded).length;
+    var exNote = $('#acctExclNote');
+    if (exNote) {
+      exNote.hidden = exN === 0;
+      exNote.textContent = exN ? exN + '개 자산은 전체 자산 합계에서 빼두었어요 · 설정 › 내 자산·잔액' : '';
+    }
 
     /* 바로 쓸 돈 / 모아두는 돈 */
     var g = acctGroupSums(bal);
@@ -6382,8 +6620,9 @@
     }).join('');
   }
 
-  function openAcctForm(id){
+  function openAcctForm(id, from){
     state.acctEditingId = id || null;
+    state.acctReturn = from === 'mgr' ? 'mgr' : '';
     var a = id ? acctBy(id) : null;
     showAcctError('');
     $('#acctSheetTitle').textContent = a ? '자산 수정' : '자산 추가';
@@ -6402,6 +6641,9 @@
     del.classList.remove('armed');
     del.textContent = '삭제';
     del.dataset.armed = '';
+
+    var inc = $('#acctInclude');
+    if (inc) inc.checked = !acctExcluded(a);
 
     var note = $('#acctNowNote');
     if (a) {
@@ -6443,6 +6685,7 @@
     if (!isFinite(opening) || opening < 0) opening = 0;
     var id = state.acctEditingId;
     var old = id ? acctBy(id) : null;
+    var incEl = $('#acctInclude');
     var data = {
       id: id || uid(),
       name: name,
@@ -6450,6 +6693,7 @@
       kind: ACCT_KINDS[state.acctKind] ? state.acctKind : 'bank',
       color: state.acctColor || ACCT_KINDS[state.acctKind].color,
       opening: opening,
+      excludeFromTotal: !!(incEl && !incEl.checked),
       created: (old && old.created) || Date.now()
     };
     snapshot(id ? '자산 수정' : '자산 추가');
@@ -6465,6 +6709,9 @@
       return;
     }
     try { closeSheet(); } catch (e) {}
+    var back = state.acctReturn === 'mgr';
+    state.acctReturn = '';
+    if (back) { try { renderAcctMgr(); openSheet('acctmgr'); } catch (e) {} }
     var rendered = true;
     try { render(); } catch (e) { rendered = false; }
     if (!rendered) {
@@ -6489,12 +6736,72 @@
     var id = state.acctEditingId;
     if (!id) return;
     var linked = allTx().filter(function(t){ return t.accountId === id; }).length;
+    var trfN = allTrf().filter(function(r){ return r.from === id || r.to === id; }).length;
     snapshot('자산 삭제');
     removeAcct(id);
     if (state.entryAccountId === id) state.entryAccountId = null;
+    if (state.acctViewId === id) state.acctViewId = null;
+    var back = state.acctReturn === 'mgr';
+    state.acctReturn = '';
     closeSheet();
     render();
-    toast(linked ? '자산만 지웠어요 · 내역 ' + linked + '건은 그대로 남아요' : '자산을 지웠어요');
+    if (back) { renderAcctMgr(); openSheet('acctmgr'); }
+    var left = linked + trfN;
+    toast(left ? '자산만 지웠어요 · 내역 ' + left + '건은 그대로 남아요' : '자산을 지웠어요');
+  }
+
+  /* ---------------- 설정 › 내 자산·잔액 ---------------- */
+  function acctmRowHTML(a, bal){
+    var b = bal[a.id] || 0;
+    var k = acctKind(a), kb = ACCT_KINDS[k];
+    var ex = acctExcluded(a);
+    return '<div class="acctm-row' + (ex ? ' off' : '') + '">' +
+      '<button class="acctm-main" type="button" data-acctm-edit="' + esc(a.id) + '">' +
+        '<span class="acct-dot" style="--ac:' + esc(a.color || kb.color) + '"></span>' +
+        '<span class="acct-title"><span class="acct-name">' + esc(a.name) +
+          (a.alias && a.alias !== a.name ? '<small>' + esc(a.alias) + '</small>' : '') + '</span>' +
+          '<span class="kind-badge k-' + k + '">' + kb.label + '</span></span>' +
+        '<span class="acct-bal' + (b < 0 ? ' neg' : '') + '">' + (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '원</span>' +
+        '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
+      '</button>' +
+      '<div class="acctm-sw"><span class="l">전체 자산 합계에 포함</span>' +
+        '<label class="sw-t"><input type="checkbox" data-acctm-excl="' + esc(a.id) + '"' + (ex ? '' : ' checked') +
+          ' aria-label="' + esc(a.name) + ' 전체 자산 합계에 포함"><i></i></label>' +
+      '</div>' +
+    '</div>';
+  }
+  function renderAcctMgr(){
+    var list = acctCache.list;
+    var bal = acctBalances();
+    var box = $('#acctMgrList');
+    if (!box) return;
+    box.innerHTML = list.map(function(a){ return acctmRowHTML(a, bal); }).join('');
+    box.hidden = list.length === 0;
+    $('#acctMgrEmpty').hidden = list.length > 0;
+    $('#menuAcct').textContent = list.length + '개';
+  }
+  function openAcctMgr(){
+    renderAcctMgr();
+    openSheet('acctmgr');
+    var sh = $('[data-sheet="acctmgr"]');
+    if (sh) { try { sh.scrollTop = 0; } catch (e) {} }
+  }
+  /* 설정에서 켜고 끄는 '전체 자산 포함' — 바로 자산 탭·홈 합계에 반영된다 */
+  function setAcctExcluded(id, excluded){
+    var a = acctBy(id);
+    if (!a) return;
+    if (acctExcluded(a) === !!excluded) return;
+    snapshot('전체 자산 포함');
+    a.excludeFromTotal = !!excluded;
+    storeAcct(a);
+    refreshAccts();
+    renderAcctMgr();
+    render();
+    if (state.acctViewId === id && anySheetOpen() && currentSheet() &&
+        currentSheet().getAttribute('data-sheet') === 'acctview') renderAcctView();
+    toast(excluded
+      ? a.name + '을 전체 자산 합계에서 뺐어요'
+      : a.name + '을 전체 자산 합계에 다시 넣었어요');
   }
 
   function openAcctPicker(){
@@ -6523,6 +6830,9 @@
     var to = $('#trfTo').value;
     var note = $('#trfNote');
     var save = $('#trfSave');
+    var bal = acctBalances();
+    var allBtn = $('#trfAll');
+    if (allBtn) allBtn.disabled = !((bal[from] || 0) > 0);
     var fa = acctBy(from), ta = acctBy(to);
     var fw = $('#trfFromWrap'), tw = $('#trfToWrap');
     if (fw) fw.style.setProperty('--ac', fa ? (fa.color || kindInfo(fa).color) : 'var(--ink-3)');
@@ -6532,7 +6842,6 @@
       save.disabled = true;
       return;
     }
-    var bal = acctBalances();
     var amt = parseMoney($('#trfAmount').value);
     var fb = bal[from] || 0, tb = bal[to] || 0;
     save.disabled = false;
@@ -6553,8 +6862,24 @@
     $('#trfTo').value = list[1].id;
     $('#trfAmount').value = '';
     $('#trfMemo').value = '';
+    state.trfAll = false;
     renderTrf();
     openSheet('transfer');
+  }
+
+  /* '전액': 지금 고른 보내는 자산의 잔액을 그대로 채운다 */
+  function fillTrfAll(){
+    var from = $('#trfFrom').value;
+    var a = acctBy(from);
+    var fb = acctBalances()[from] || 0;
+    if (!(fb > 0)) {
+      toast((a ? a.name : '보내는 자산') + '에는 옮길 잔액이 없어요');
+      state.trfAll = false;
+      return;
+    }
+    $('#trfAmount').value = fmt(fb);
+    state.trfAll = true;
+    renderTrf();
   }
 
   function saveTransfer(){
@@ -6568,12 +6893,180 @@
     var fa = acctBy(from), ta = acctBy(to);
     snapshot('이체');
     storeTrf({
-      id: uid(), from: from, to: to, amount: amt,
-      memo: $('#trfMemo').value.trim(), date: todayISO(), created: Date.now()
+      id: uid(), type: 'transfer', from: from, to: to, amount: amt,
+      memo: $('#trfMemo').value.trim(), date: todayISO(), time: nowHM(), created: Date.now()
     });
     closeSheet();
     render();
     toast((fa ? fa.name : '') + ' → ' + (ta ? ta.name : '') + ' ' + fmt(amt) + '원 옮겼어요');
+  }
+
+  /* ---------------- 이체 상세 · 취소 ---------------- */
+  function openTrfView(id){
+    var r = allTrf().filter(function(x){ return x.id === id; })[0];
+    if (!r) { toast('이체 기록을 찾지 못했어요'); render(); return; }
+    state.trfViewId = id;
+    renderTrfView();
+    openSheet('trfview');
+  }
+  function renderTrfView(){
+    var r = allTrf().filter(function(x){ return x.id === state.trfViewId; })[0];
+    if (!r) { closeSheet(); return; }
+    var p = transferPair(r);
+    function nm(a){ return a ? esc(a.name) : '자산 없음'; }
+    $('#trfRoute').innerHTML =
+      '<div class="side"><div class="k">보낸 자산</div><div class="n">' + nm(p.from) + '</div></div>' +
+      '<div class="ar">→</div>' +
+      '<div class="side"><div class="k">받은 자산</div><div class="n">' + nm(p.to) + '</div></div>';
+    $('#trfViewAmt').innerHTML = fmt(r.amount) + '<small>원</small>';
+    $('#trfViewMeta').textContent = dayFull(r.date) + (r.time ? ' ' + r.time : '') + ' · 지출·수입 통계에 들어가지 않아요';
+    var memo = $('#trfViewMemo');
+    memo.hidden = !r.memo;
+    memo.textContent = r.memo || '';
+    var b = $('#trfViewDelete');
+    b.dataset.armed = '';
+    b.textContent = '이체 취소';
+  }
+  function deleteTransfer(){
+    var r = allTrf().filter(function(x){ return x.id === state.trfViewId; })[0];
+    if (!r) return;
+    var b = $('#trfViewDelete');
+    if (b.dataset.armed !== '1') {
+      b.dataset.armed = '1';
+      b.textContent = '정말 취소할까요?';
+      return;
+    }
+    var p = transferPair(r);
+    snapshot('이체 취소');
+    removeTrf(r.id);
+    state.trfViewId = null;
+    closeSheet();
+    render();
+    toast('이체를 취소했어요 · ' + (p.from ? p.from.name : '보낸 자산') + ' +' + fmt(r.amount) +
+      '원, ' + (p.to ? p.to.name : '받은 자산') + ' -' + fmt(r.amount) + '원으로 되돌렸어요');
+  }
+
+  /* ---------------- 자산 하나의 거래 내역 (자산 탭에서 은행을 누르면) ---------------- */
+  /* 그 자산이 관련된 것만 모은다: 지출·수입, 이체 출금/입금, 빌려준·빌린 돈과 정산 */
+  function acctHistoryItems(a){
+    var id = a.id;
+    var out = [];
+    allTx().forEach(function(t){
+      if (t.accountId !== id) return;
+      out.push({ kind: 'tx', date: t.date || '', time: t.time || '', created: t.created || 0,
+        amount: t.amount, sign: t.type === 'in' ? 1 : -1, title: t.name || '내역',
+        sub: catName(catOf(t)), tx: t });
+    });
+    allTrf().forEach(function(r){
+      if (r.from !== id && r.to !== id) return;
+      var outbound = r.from === id;
+      var other = acctBy(outbound ? r.to : r.from);
+      out.push({ kind: 'trf', date: r.date || '', time: r.time || '', created: r.created || 0,
+        amount: r.amount, sign: outbound ? -1 : 1, title: outbound ? '이체 보냄' : '이체 받음',
+        arrow: (outbound ? '→ ' : '← ') + (other ? other.name : '자산 없음'), trf: r });
+    });
+    allLoans().forEach(function(l){
+      if (l.accountId === id) {
+        out.push({ kind: 'loan', date: l.date || '', time: '', created: l.created || 0,
+          amount: l.amount, sign: l.dir === 'borrow' ? 1 : -1, title: l.name,
+          sub: l.dir === 'lend' ? '빌려줌' : '빌린 돈' });
+      }
+      (l.history || []).forEach(function(h){
+        if (h.accountId !== id) return;
+        out.push({ kind: 'settle', date: h.date || l.date || '', time: '', created: h.created || 0,
+          amount: Number(h.amount) || 0, sign: l.dir === 'lend' ? 1 : -1, title: l.name,
+          sub: l.dir === 'lend' ? '받은 돈 · 정산' : '갚은 돈 · 정산' });
+      });
+      if (!(l.history && l.history.length) && l.settled && l.settleAccountId === id) {
+        out.push({ kind: 'settle', date: l.settledAt || l.date || '', time: '', created: l.created || 0,
+          amount: l.amount, sign: l.dir === 'lend' ? 1 : -1, title: l.name,
+          sub: l.dir === 'lend' ? '받은 돈 · 정산' : '갚은 돈 · 정산' });
+      }
+    });
+    out.sort(function(x, y){
+      var kx = x.date + ' ' + x.time, ky = y.date + ' ' + y.time;
+      if (kx !== ky) return ky.localeCompare(kx);
+      return (y.created || 0) - (x.created || 0);
+    });
+    return out;
+  }
+
+  function ahvRowHTML(it){
+    var sign = it.sign > 0 ? '+' : '-';
+    var cls = it.sign > 0 ? ' in' : '';
+    var ico, attr = '';
+    if (it.kind === 'tx') {
+      var c = catOf(it.tx);
+      ico = '<span class="row-ico cat-' + c + '">' + (ICON[c] || ICON.etc) + '</span>';
+      attr = ' data-id="' + esc(it.tx.id) + '"';
+    } else if (it.kind === 'trf') {
+      ico = '<span class="ahv-ico">🔁</span>';
+      attr = ' data-trf="' + esc(it.trf.id) + '"';
+    } else {
+      ico = '<span class="ahv-ico">' + (it.sign > 0 ? '📥' : '📤') + '</span>';
+    }
+    var sub = it.kind === 'trf'
+      ? dayLabel(it.date) + (it.time ? ' ' + esc(it.time) : '') + (it.trf.memo ? ' · ' + esc(it.trf.memo) : '')
+      : it.sub + ' · ' + dayLabel(it.date) + (it.time ? ' ' + esc(it.time) : '');
+    var small = (it.kind === 'trf' && it.arrow) ? '<small>' + esc(it.arrow) + '</small>' : '';
+    return '<button class="ahv-row" type="button"' + attr + '>' + ico +
+      '<span class="ahv-main"><span class="ahv-top"><span class="ahv-name">' + esc(it.title) + '</span></span>' +
+      '<span class="ahv-sub">' + sub + '</span></span>' +
+      '<span class="ahv-amt' + cls + '">' + sign + fmt(it.amount) + '원' + small + '</span>' +
+    '</button>';
+  }
+
+  function renderAcctView(){
+    var a = acctBy(state.acctViewId);
+    if (!a) { closeSheet(); return; }
+    var kb = kindInfo(a);
+    $('#acctViewTitle').textContent = a.name;
+    var b = acctBalances()[a.id] || 0;
+    var big = $('#acctViewBal');
+    big.innerHTML = (b < 0 ? '-' : '') + fmt(Math.abs(b)) + '<small>원</small>';
+    big.classList.toggle('neg', b < 0);
+    $('#acctViewMeta').textContent = kb.full + ' · 초기 잔액 ' + fmt(Number(a.opening) || 0) + '원' +
+      (acctExcluded(a) ? ' · 전체 자산 합계에서 제외됨' : '');
+
+    var items = acctHistoryItems(a);
+    var inSum = 0, outSum = 0, mIn = 0, mOut = 0;
+    items.forEach(function(it){
+      if (it.sign > 0) { inSum += it.amount; if (ymOf(it.date) === state.view) mIn += it.amount; }
+      else { outSum += it.amount; if (ymOf(it.date) === state.view) mOut += it.amount; }
+    });
+    $('#acctViewIn').textContent = inSum ? '+' + fmt(inSum) + '원' : '0원';
+    $('#acctViewOut').textContent = outSum ? '-' + fmt(outSum) + '원' : '0원';
+    $('#acctViewInSub').textContent = '전체 ' + items.filter(function(it){ return it.sign > 0; }).length + '건';
+
+    var note = $('#acctViewMonth');
+    note.hidden = !items.length;
+    note.textContent = monthLabel(state.view).replace(' 가계부', '') + '에는 +' + fmt(mIn) + '원 · -' + fmt(mOut) + '원';
+    $('#acctViewEmpty').hidden = items.length > 0;
+
+    var wrap = $('#acctViewList');
+    if (!items.length) { wrap.innerHTML = ''; return; }
+    var groups = {}, order = [];
+    items.forEach(function(it){
+      if (!groups[it.date]) { groups[it.date] = []; order.push(it.date); }
+      groups[it.date].push(it);
+    });
+    wrap.innerHTML = order.map(function(d){
+      var arr = groups[d];
+      var net = 0;
+      arr.forEach(function(it){ net += (it.sign > 0 ? it.amount : -it.amount); });
+      var t = (net > 0 ? '+' : (net < 0 ? '-' : '')) + fmt(Math.abs(net)) + '원';
+      return '<div class="ahv-day"><span>' + dayFull(d) + '</span><span class="tot">' + t + '</span></div>' +
+        arr.map(ahvRowHTML).join('');
+    }).join('') +
+      '<div class="ahv-open"><span>초기 잔액</span><b>' + fmt(Number(a.opening) || 0) + '원</b></div>';
+  }
+
+  function openAcctView(id){
+    state.acctViewId = id;
+    renderAcctView();
+    openSheet('acctview');
+    var sh = $('[data-sheet="acctview"]');
+    if (sh) { try { sh.scrollTop = 0; } catch (e) {} }
   }
 
   /* ---------------- recording ---------------- */
@@ -7077,7 +7570,7 @@
       var m = b.getAttribute('data-menu');
       closeSheet();
       if (m === 'budget') { setTimeout(openBudget, 140); }
-      else if (m === 'acct') { setTimeout(function(){ goTab('fixed'); }, 140); }
+      else if (m === 'acct') { setTimeout(openAcctMgr, 140); }
       else if (m === 'loan') { setTimeout(function(){ renderLoans(); openSheet('loanlist'); }, 140); }
       else if (m === 'fixed') { setTimeout(function(){ renderRecur(); openSheet('recur'); }, 140); }
       else if (m === 'fav') { setTimeout(function(){ renderFavs(); openSheet('favlist'); }, 140); }
@@ -7292,6 +7785,14 @@
   });
 
   /* row taps */
+  function trfTap(e){
+    var b = e.target.closest('[data-trf]');
+    if (!b) return;
+    openTrfView(b.getAttribute('data-trf'));
+  }
+  els.recentRows.addEventListener('click', trfTap);
+  els.listGroups.addEventListener('click', trfTap);
+
   function txTap(e){
     var b = e.target.closest('[data-id]');
     if (!b) return;
@@ -7500,11 +8001,46 @@
   });
   $('#acctAddTop').addEventListener('click', function(){ openAcctForm(null); });
   $('#acctEmptyAdd').addEventListener('click', function(){ openAcctForm(null); });
+  /* 자산 카드를 누르면 그 자산이 관련된 거래 내역을 모아 보여 준다 (수정은 설정에서) */
   $('#acctRows').addEventListener('click', function(e){
-    var b = e.target.closest('[data-acct-edit]');
+    var b = e.target.closest('[data-acct-view]');
     if (!b) return;
-    openAcctForm(b.getAttribute('data-acct-edit'));
+    openAcctView(b.getAttribute('data-acct-view'));
   });
+  var acctHintEl = $('#acctHint');
+  if (acctHintEl) acctHintEl.addEventListener('click', openAcctMgr);
+
+  /* 설정 › 내 자산·잔액 */
+  var acctMgrListEl = $('#acctMgrList');
+  if (acctMgrListEl) {
+    acctMgrListEl.addEventListener('click', function(e){
+      var b = e.target.closest('[data-acctm-edit]');
+      if (!b) return;
+      openAcctForm(b.getAttribute('data-acctm-edit'), 'mgr');
+    });
+    acctMgrListEl.addEventListener('change', function(e){
+      var inp = e.target.closest('[data-acctm-excl]');
+      if (!inp) return;
+      setAcctExcluded(inp.getAttribute('data-acctm-excl'), !inp.checked);
+    });
+  }
+  var acctMgrAddEl = $('#acctMgrAdd');
+  if (acctMgrAddEl) acctMgrAddEl.addEventListener('click', function(){ openAcctForm(null, 'mgr'); });
+
+  /* 자산별 거래 내역 시트 */
+  var acctViewListEl = $('#acctViewList');
+  if (acctViewListEl) acctViewListEl.addEventListener('click', function(e){
+    var t = e.target.closest('[data-trf]');
+    if (t) { openTrfView(t.getAttribute('data-trf')); return; }
+    var b = e.target.closest('[data-id]');
+    if (b) openEdit(b.getAttribute('data-id'));
+  });
+  var acctViewEditEl = $('#acctViewEdit');
+  if (acctViewEditEl) acctViewEditEl.addEventListener('click', function(){ openAcctMgr(); });
+
+  /* 이체 상세 시트 */
+  var trfDelEl = $('#trfViewDelete');
+  if (trfDelEl) trfDelEl.addEventListener('click', deleteTransfer);
   $('#acctTransferBtn').addEventListener('click', function(){
     if (acctCache.list.length < 2) { toast('자산을 2개 이상 추가하면 이체할 수 있어요'); return; }
     openTransfer();
@@ -7604,14 +8140,24 @@
     else if (t.id === 'acctDelete') deleteAcctForm();
   });
 
-  $('#trfFrom').addEventListener('change', renderTrf);
+  $('#trfFrom').addEventListener('change', function(){
+    /* 전액으로 채운 상태에서 보내는 자산을 바꾸면 새 자산 잔액으로 다시 채운다 */
+    if (state.trfAll) {
+      var fb = acctBalances()[$('#trfFrom').value] || 0;
+      if (fb > 0) $('#trfAmount').value = fmt(fb);
+      else { $('#trfAmount').value = ''; state.trfAll = false; }
+    }
+    renderTrf();
+  });
   $('#trfTo').addEventListener('change', renderTrf);
-  $('#trfAmount').addEventListener('input', function(){ formatMoneyInput(this); renderTrf(); });
+  $('#trfAmount').addEventListener('input', function(){ formatMoneyInput(this); state.trfAll = false; renderTrf(); });
   $('#trfAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); renderTrf(); });
+  $('#trfAll').addEventListener('click', fillTrfAll);
   $$('[data-trf-add]').forEach(function(b){
     b.addEventListener('click', function(){
       var input = $('#trfAmount');
       var add = b.getAttribute('data-trf-add');
+      state.trfAll = false;
       if (add === 'clear') { input.value = ''; renderTrf(); return; }
       var cur = parseMoney(input.value);
       input.value = fmt(cur + parseInt(add, 10));
@@ -7751,7 +8297,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.2.0';
+  var APP_VERSION = 'v1.3.0';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
