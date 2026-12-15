@@ -5982,6 +5982,11 @@
     $('#qiMeta').hidden = state.entryDate === todayISO();
     renderPreview();
     renderTab();
+    /* 설정 › 내 자산·잔액 시트가 열려 있으면 함께 최신으로 맞춘다 (되돌리기·다른 화면 수정 대비) */
+    try {
+      var cs = anySheetOpen() ? currentSheet() : null;
+      if (cs && cs.getAttribute('data-sheet') === 'acctmgr') renderAcctMgr();
+    } catch (e) {}
     renderSync();
     renderHideBtn();
     state.lastAdded = null;
@@ -7040,7 +7045,8 @@
 
     var note = $('#acctViewMonth');
     note.hidden = !items.length;
-    note.textContent = monthLabel(state.view).replace(' 가계부', '') + '에는 +' + fmt(mIn) + '원 · -' + fmt(mOut) + '원';
+    note.textContent = monthLabel(state.view).replace(' 가계부', '') + '에는 +' + fmt(mIn) + '원 · ' +
+      (mOut ? '-' + fmt(mOut) : '0') + '원';
     $('#acctViewEmpty').hidden = items.length > 0;
 
     var wrap = $('#acctViewList');
