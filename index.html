@@ -1830,7 +1830,7 @@
       <div class="cell">
         <div class="k">나간 돈</div>
         <div class="v" id="acctViewOut">0원</div>
-        <div class="s">이 자산에서 나감</div>
+        <div class="s" id="acctViewOutSub">이 자산에서 나감</div>
       </div>
     </div>
     <p class="ahv-note" id="acctViewMonth" hidden></p>
@@ -7041,7 +7041,10 @@
     });
     $('#acctViewIn').textContent = inSum ? '+' + fmt(inSum) + '원' : '0원';
     $('#acctViewOut').textContent = outSum ? '-' + fmt(outSum) + '원' : '0원';
-    $('#acctViewInSub').textContent = '전체 ' + items.filter(function(it){ return it.sign > 0; }).length + '건';
+    var inN = 0, outN = 0;
+    items.forEach(function(it){ if (it.sign > 0) inN++; else outN++; });
+    $('#acctViewInSub').textContent = '들어온 기록 ' + inN + '건';
+    $('#acctViewOutSub').textContent = '나간 기록 ' + outN + '건';
 
     var note = $('#acctViewMonth');
     note.hidden = !items.length;
