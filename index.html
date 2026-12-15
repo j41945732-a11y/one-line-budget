@@ -49,6 +49,8 @@
     --green-ink:#0D7B4E;
     --blue:#2461E7;
     --blue-soft:#ECF2FD;
+    --amber:#B4690E;
+    --amber-soft:#FDF4E6;
     --danger:#E4483B;
     --shadow-card:0 1px 2px rgba(16,32,64,.04), 0 10px 26px rgba(16,32,64,.055);
     --shadow-up:0 -8px 24px rgba(16,32,64,.06);
@@ -75,6 +77,8 @@
     --green-ink:#5AE3AC;
     --blue:#7CA5FF;
     --blue-soft:#16223C;
+    --amber:#F3B455;
+    --amber-soft:#2C2313;
     --danger:#FF6B5C;
     --shadow-card:0 1px 2px rgba(0,0,0,.3), 0 10px 26px rgba(0,0,0,.35);
     --shadow-up:0 -8px 24px rgba(0,0,0,.45);
@@ -252,6 +256,9 @@
   .pv-chip.amt::after{content:'⇄';font-size:10px;color:var(--ink-3);margin-left:1px;font-weight:700}
   /* 할부 미리보기의 금액은 누를 수 있는 칩이 아니라서 ⇄ 표시를 뺀다 */
   .pv-chip.amt.static::after{content:'';margin:0}
+  /* 입력에 적은 날짜(어제·14일)가 오늘과 다르면 미리보기에 날짜 배지를 붙인다 */
+  .pv-chip.date{background:var(--amber-soft);color:var(--amber);box-shadow:none}
+  .pv-dtag{color:var(--amber);font-weight:800;margin-right:3px}
   .pv.multi{height:auto;min-height:34px;flex-wrap:wrap;white-space:normal;overflow:visible;align-items:center;padding:5px 9px;row-gap:4px}
   .record-btn{
     flex:none;height:34px;padding:0 12px;border-radius:11px;background:var(--green);
@@ -1240,7 +1247,7 @@
         <span class="qi-pen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.4-10.4a2.05 2.05 0 0 0-2.9-2.9L5.1 17.1 4 20Z"/><path d="M14.4 6.6l2.9 2.9"/></svg>
         </span>
-        <input id="entryInput" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="치킨 2만, 알바 +10만 처럼 입력">
+        <input id="entryInput" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="치킨 2만, 어제 택시 5천 처럼 입력">
         <button class="qi-date" id="dateBtn" aria-label="기록 날짜 바꾸기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="4"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10.2h17"/><path d="M8.8 15.2l2 2 3.6-3.8"/></svg>
         </button>
@@ -2575,6 +2582,93 @@
     };
   }
 
+  /* ---------------- 자연어 날짜 인식 ----------------
+     '어제 치킨 2만' · '14일 다이소 5천' · '12월 10일 택시 1.2' · '12/14 GS25 4천5백'처럼
+     날짜를 말로 적으면 그 날짜로 기록한다 (까먹고 못 적은 지난 내역을 적을 때).
+     반대로 '1.8'(=18,000원)·'6개월' 할부·'GS25'·'30롤'·'14'(금액) 같은 숫자는 날짜로 보지 않는다. */
+  var DATE_REL = [
+    { re: /그저께|그제/, d: -2 },
+    { re: /어제/, d: -1 },
+    { re: /오늘/, d: 0 }
+  ];
+  /* 월·일 / 점 표기 / 일자 — 앞뒤가 숫자·글자에 붙어 있으면 날짜가 아니다 */
+  var DATE_NUM_RE = /(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\d{1,2})\s*\/\s*(\d{1,2})(?![\d\/])|(1[0-2])\.(0[1-9]|[12]\d|3[01])|(\d{1,2})\s*일(?![째차치])/g;
+
+  function daysInMonth(y, mo){
+    return new Date(y, mo, 0).getDate();
+  }
+  /* 'N일' — 이번 달의 그 날. 오늘보다 뒤 숫자면(12월 15일에 28일) 까먹은 지난달 내역으로 본다 */
+  function dateThisMonthOn(day){
+    var t = new Date(), y = t.getFullYear(), mo = t.getMonth() + 1;
+    if (day > t.getDate()) { mo -= 1; if (mo < 1) { mo = 12; y -= 1; } }
+    return y + '-' + pad(mo) + '-' + pad(Math.min(day, daysInMonth(y, mo)));
+  }
+  /* 'M월 D일' — 올해의 그 날. 오늘보다 미래가 되면 전년도로 당긴다 */
+  function dateThisYearOn(month, day){
+    var y = new Date().getFullYear();
+    var iso = y + '-' + pad(month) + '-' + pad(Math.min(day, daysInMonth(y, month)));
+    if (iso > todayISO()) {
+      y -= 1;
+      iso = y + '-' + pad(month) + '-' + pad(Math.min(day, daysInMonth(y, month)));
+    }
+    return iso;
+  }
+
+  /* 글 안에서 날짜로 읽히는 자리들을 찾는다: [{start, end, iso}] */
+  function findDateTokens(s){
+    var found = [], m, mm, rx;
+    DATE_REL.forEach(function(r){
+      rx = new RegExp(r.re.source, 'g');
+      while ((mm = rx.exec(s)) !== null) {
+        found.push({ start: mm.index, end: mm.index + mm[0].length, iso: shiftISO(todayISO(), r.d) });
+        if (mm[0] === '') rx.lastIndex++;
+      }
+    });
+    rx = new RegExp(DATE_NUM_RE.source, 'g');
+    while ((m = rx.exec(s)) !== null) {
+      if (m[0] === '') { rx.lastIndex++; continue; }
+      var start = m.index, end = m.index + m[0].length;
+      var prev = start > 0 ? s.charAt(start - 1) : '';
+      /* '2026/12/15'·'1924일'처럼 다른 숫자에 붙은 건 날짜가 아니다 */
+      if (prev && (/\d/.test(prev) || isWordChar(prev))) continue;
+      var iso = '';
+      if (m[1] !== undefined) {
+        iso = dateThisYearOn(parseInt(m[1], 10), parseInt(m[2], 10));
+      } else if (m[3] !== undefined) {
+        var mo1 = parseInt(m[3], 10), d1 = parseInt(m[4], 10);
+        if (mo1 < 1 || mo1 > 12 || d1 < 1 || d1 > 31) continue;
+        iso = dateThisYearOn(mo1, d1);
+      } else if (m[5] !== undefined) {
+        /* 점 표기는 월·일이 둘 다 두 자리일 때만: '12.14'는 날짜, '1.8'(=1만8천원)·'10.5'는 금액 */
+        iso = dateThisYearOn(parseInt(m[5], 10), parseInt(m[6], 10));
+      } else {
+        var d2 = parseInt(m[7], 10);
+        if (d2 < 1 || d2 > 31) continue;
+        iso = dateThisMonthOn(d2);
+      }
+      if (!iso) continue;
+      found.push({ start: start, end: end, iso: iso });
+    }
+    found.sort(function(a, b){ return a.start - b.start; });
+    /* 겹쳐 잡힌 건 앞의 것만 남긴다 */
+    var out = [];
+    found.forEach(function(t){
+      var last = out[out.length - 1];
+      if (last && t.start < last.end) return;
+      out.push(t);
+    });
+    return out;
+  }
+  /* 찾은 날짜 자리를 공백으로 지운다 (글자 수는 그대로 두어 금액 위치가 밀리지 않게) */
+  function blankDates(s, toks){
+    if (!toks.length) return s;
+    var res = s;
+    toks.forEach(function(t){
+      res = res.slice(0, t.start) + new Array(t.end - t.start + 1).join(' ') + res.slice(t.end);
+    });
+    return res;
+  }
+
   /* 띄어쓰기·쉼표·줄바꿈으로 여러 건을 한 번에 파싱
      opts.useAcct = true 이면 건마다 자기 글 안의 자산 이름만 찾아 떼어 낸다.
      (자산 이름이 없는 건은 바로 앞에 나온 자산을 이어받고, 뒤에 새 자산 이름이 나오면 그걸로 바꾼다) */
@@ -2582,6 +2676,11 @@
     var useAcct = !!(opts && opts.useAcct);
     var raw = normalizeDigits(String(text || '')).trim();
     if (!raw) return [];
+
+    /* 날짜를 말로 적었으면('어제'·'14일'·'12월 10일') 그 자리를 먼저 기억해 두고 지운다.
+       지운 자리는 공백으로 남기므로 금액 위치는 밀리지 않는다. */
+    var dateToks = findDateTokens(raw);
+    if (dateToks.length) raw = blankDates(raw, dateToks);
 
     /* 빌림/빌려줌 키워드 위치를 먼저 기억해 두고, 글자 수는 그대로 둔 채 공백으로 지운다
        (금액 위치가 밀리지 않아 건마다 어느 키워드가 붙었는지 알 수 있다) */
@@ -2626,6 +2725,7 @@
         }
         var loneDir = dirIn(0, raw.length);
         if (loneDir) applyLoanDir(one, loneDir);
+        if (dateToks.length) one.date = dateToks[dateToks.length - 1].iso;
         if (one.empty) { one.name = one.type === 'in' ? '수입' : '지출'; one.empty = false; }
         return [one];
       }
@@ -2653,6 +2753,8 @@
         e.empty = false;
       }
       var dir = dirIn(prevEnd, nextStart);
+      e._s0 = prevEnd;
+      e._amtEnd = aEnd;
       if (useAcct) {
         if (hit.acct) e.acct = hit.acct;      /* 자기 글 안에 적힌 자산 */
         else if (inherit) e.acct = inherit;   /* 없으면 바로 앞 자산 이어받기 */
@@ -2660,7 +2762,7 @@
       }
       if (dir) applyLoanDir(e, dir);
       out.push(e);
-      prevEnd = attached ? aEnd + attached.length : p.end;
+      prevEnd = attached ? aEnd + attached.length : aEnd;
     });
 
     var hitTail = takeAcct(raw.slice(prevEnd));
@@ -2679,6 +2781,26 @@
     out.forEach(function(e){
       if (e.empty) { e.name = e.type === 'in' ? '수입' : '지출'; e.empty = false; }
     });
+
+    /* 건마다 날짜 붙이기
+       · 날짜가 하나만 적혔으면 그 날짜가 이 문장 전체의 날짜 (어제 치킨 2만 커피 5천 → 둘 다 어제)
+       · 날짜가 여럿이면 건마다 앞 건 날짜를 이어받다가, 그 건 금액 앞에 적힌 날짜로 바뀐다
+         (어제 치킨 2만 14일 커피 5천 → 어제 / 12월 14일) */
+    var curDate = '';
+    out.forEach(function(e, i){
+      var own = '';
+      if (dateToks.length === 1) {
+        own = dateToks[0].iso;
+      } else if (dateToks.length) {
+        var limit = (i === out.length - 1) ? raw.length : e._amtEnd;
+        dateToks.forEach(function(t){ if (t.start >= e._s0 && t.start < limit) own = t.iso; });
+      }
+      if (own) curDate = own;
+      e.date = curDate || '';
+      delete e._s0;
+      delete e._amtEnd;
+    });
+
     return out.slice(0, 30);
   }
 
@@ -5281,6 +5403,12 @@
     return '<span class="pv-chip cat cat-' + c + '"><span class="dot"></span>' + esc(catName(c)) + '</span>';
   }
 
+  /* 입력에 적은 날짜(어제·14일)가 오늘이 아니면 미리보기에 날짜 배지로 보여 준다 */
+  function dateBadgeOf(iso){
+    if (!iso || iso === todayISO()) return '';
+    return '<span class="pv-chip date">📅 ' + esc(dayLabel(iso)) + '</span>';
+  }
+
   /* "3명" · "4인" 같은 인원수를 떼어 낸다 (더치페이) */
   function splitPeople(text){
     var s = String(text || '');
@@ -5404,7 +5532,8 @@
     var el = els.loanLine;
     if (!el) return;
     var borrow = e.loanDir === 'borrow';
-    var txt = (borrow ? '빌린 돈 ' : '빌려준 돈 ') + fmt(e.amount) + '원으로 등록 · ' +
+    var txt = (e.date && e.date !== todayISO() ? '<b>' + esc(dayLabel(e.date)) + '</b> 날짜로 · ' : '') +
+      (borrow ? '빌린 돈 ' : '빌려준 돈 ') + fmt(e.amount) + '원으로 등록 · ' +
       (acct ? esc(acct.name) + ' ' + (borrow ? '+' : '-') + fmt(e.amount) + '원' : '자산 연결 없이') +
       ' · 지출·수입 통계에는 안 들어가요';
     el.hidden = false;
@@ -5451,6 +5580,14 @@
     els.submitBtn.disabled = false;
     els.preview.className = 'pv';
 
+    /* 입력에 날짜를 적었으면 달력 버튼도 켜 두고, 아래 '날짜 OO로 기록돼요' 안내는 감춘다 */
+    var hasDate = entries.some(function(e){ return !!e.date; });
+    /* 날짜 배지가 붙으면 한 줄에 다 들어가지 않아 금액이 잘리므로 줄바꿈되는 배치로 둔다 */
+    if (hasDate && entries.length === 1) els.preview.className = 'pv multi';
+    els.dateBtn.classList.toggle('on', state.entryDate !== todayISO() || hasDate);
+    var metaEl = document.getElementById('qiMeta');
+    if (metaEl) metaEl.hidden = state.entryDate === todayISO() || hasDate;
+
     var badge = ctx.alias
       ? '<span class="pv-badge">⚡ ' + esc(ctx.alias.key) + '</span><span class="spark">✦</span><span class="lab">→</span>'
       : '<span class="spark">✦</span><span class="lab">자동 분류:</span>';
@@ -5462,6 +5599,7 @@
         var borrow = le.loanDir === 'borrow';
         els.preview.className = 'pv multi';
         els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          dateBadgeOf(le.date) +
           '<span class="pv-chip loan reg">🤝 ' + (borrow ? '빌린 돈 등록' : '빌려준 돈 등록') +
           ' · ' + esc(le.name) + ' ' + fmt(le.amount) + '원</span>';
         els.submitBtn.textContent = borrow ? '빌린 돈 등록' : '빌려준 돈 등록';
@@ -5474,6 +5612,7 @@
         /* 빚 정산으로 인식 — 탭하면 일반 기록으로 바꿔 적을 수 있다 */
         els.preview.className = 'pv multi';
         els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          dateBadgeOf(entries[0].date) +
           '<button class="pv-chip loan " data-pvloan="0">🤝 ' + esc(st.name) + ' ' +
           (st.dir === 'lend' ? '받을 돈 정산 (+' : '빚 갚기 (-') + fmt(st.total) + '원)</button>';
         els.submitBtn.textContent = '정산하기';
@@ -5486,11 +5625,13 @@
       if (ctx.inst && p.type === 'out') {
         /* 카드 할부: 이번 달부터 N개월로 나눠 기록한다는 걸 미리보기에서 바로 보여 준다 */
         var ins = ctx.inst;
-        var firstYm = ymOf(state.entryDate);
-        var lastYm = ymOf(addMonthsClamp(state.entryDate, ins.months - 1));
+        var instDate = p.date || state.entryDate;
+        var firstYm = ymOf(instDate);
+        var lastYm = ymOf(addMonthsClamp(instDate, ins.months - 1));
         var mLabel = function(ym){ return Number(String(ym).split('-')[1]) + '월'; };
         els.preview.className = 'pv multi';
         els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          dateBadgeOf(p.date) +
           '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + esc(catName(c)) + '</button>' +
           '<span class="sep">·</span>' +
           '<span class="pv-chip name">' + esc(p.name) + '</span>' +
@@ -5505,7 +5646,11 @@
         maskNow(els.preview.parentElement);
         return;
       }
-      els.preview.innerHTML = badge +
+      /* 한 줄 미리보기에서는 '자동 분류:' 글자 대신 날짜 배지를 넣어 금액이 밀리지 않게 한다 */
+      var singleHead = ctx.alias
+        ? badge + dateBadgeOf(p.date)
+        : '<span class="spark">✦</span>' + (dateBadgeOf(p.date) || '<span class="lab">자동 분류:</span>');
+      els.preview.innerHTML = singleHead +
         '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + esc(catName(c)) + '</button>' +
         '<span class="sep">·</span>' +
         '<span class="pv-chip name">' + esc(p.name) + '</span>' +
@@ -5525,23 +5670,37 @@
     }
 
     var showN = Math.min(entries.length, 5);
+    /* 날짜가 하나면 앞에 배지 하나로, 날짜가 갈리면 칩마다 어느 날짜인지 적어 준다 */
+    var dateLabels = [];
+    entries.forEach(function(e){
+      if (!e.date || e.date === todayISO()) return;
+      var lb = dayLabel(e.date);
+      if (dateLabels.indexOf(lb) < 0) dateLabels.push(lb);
+    });
+    var oneDate = dateLabels.length === 1;
     var shown = entries.slice(0, showN).map(function(e, i){
+      var dtag = (!oneDate && e.date && e.date !== todayISO())
+        ? '<span class="pv-dtag">' + esc(dayLabel(e.date)) + '</span>' : '';
       if (e.loanDir) {
-        return '<span class="pv-chip loan reg">🤝 ' + (e.loanDir === 'borrow' ? '빌림' : '빌려줌') +
+        return '<span class="pv-chip loan reg">' + dtag + '🤝 ' + (e.loanDir === 'borrow' ? '빌림' : '빌려줌') +
           ' · ' + esc(e.name) + ' ' + chipFmt(e.amount) + '</span>';
       }
       var sti = ctx.settles ? ctx.settles[i] : null;
       if (sti && !sti.skip) {
-        return '<button class="pv-chip loan" data-pvloan="' + i + '">🤝 ' + esc(sti.name) + ' ' +
+        return '<button class="pv-chip loan" data-pvloan="' + i + '">' + dtag + '🤝 ' + esc(sti.name) + ' ' +
           (sti.dir === 'lend' ? '받을 돈 정산 +' : '빚 갚기 -') + chipFmt(sti.total) + '</button>';
       }
       var c2 = catOf(e);
-      return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' +
+      return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' + dtag +
         (e.acct ? esc(acctShort(e.acct)) + ' · ' : '') +
         esc(e.name) + ' ' + (e.type === 'in' ? '+' : '-') + chipFmt(e.amount) + '</button>';
     }).join('');
+    var dateSummary = '';
+    if (oneDate) {
+      dateSummary = '<span class="pv-chip date">📅 ' + esc(dateLabels[0]) + '</span>';
+    }
     els.preview.className = 'pv multi';
-    els.preview.innerHTML = badge +
+    els.preview.innerHTML = badge + dateSummary +
       '<span class="lab">' + entries.length + '건 감지:</span>' + shown +
       (entries.length > showN ? '<span class="pv-chip name">+' + (entries.length - showN) + '</span>' : '');
     els.submitBtn.textContent = '모두 기록';
@@ -5579,12 +5738,13 @@
     renderCatBudget();
     renderFixed();
     renderGoals();
+    /* 날짜 안내를 먼저 세팅하고 미리보기를 그린다 (입력에 날짜를 적었으면 미리보기가 안내를 감춘다) */
+    els.dateText.textContent = dayLabel(state.entryDate);
+    $('#qiMeta').hidden = state.entryDate === todayISO();
     renderPreview();
     renderTab();
     renderSync();
     renderHideBtn();
-    els.dateText.textContent = dayLabel(state.entryDate);
-    $('#qiMeta').hidden = state.entryDate === todayISO();
     state.lastAdded = null;
     maskNow();
   }
@@ -6454,6 +6614,8 @@
      통장 잔액은 1회차만 이번 달에 반영한다 — 2회차부터는 미리 잡아 둔 예정 기록이다. */
   function recordInstallment(ctx, p){
     var ins = ctx.inst;
+    /* '어제 노트북 120만 6개월'처럼 날짜를 적었으면 그 날부터 N개월로 나눈다 */
+    var iso = p.date || state.entryDate;
     var res = plansFor([{ name: p.name, amount: ins.amounts[0], type: p.type, acct: p.acct }],
       ctx.matched ? ctx.acct : null);
     var acct = res.plans[0] ? res.plans[0].acct : null;
@@ -6463,7 +6625,7 @@
       var tx = {
         id: uid(), name: p.name + ' (' + (i + 1) + '/' + ins.months + ')',
         amount: amt, type: p.type, cat: normalizeCat(p.type, p.cat),
-        date: addMonthsClamp(state.entryDate, i), time: i === 0 ? nowHM() : '',
+        date: addMonthsClamp(iso, i), time: i === 0 ? nowHM() : '',
         created: base + i, instId: group, instNo: i + 1, instOf: ins.months
       };
       if (i === 0 && acct) tx.accountId = acct.id;
@@ -6471,11 +6633,11 @@
       if (!firstId) firstId = tx.id;
     });
     state.lastAdded = firstId;
-    state.view = ymOf(state.entryDate);
-    state.calSel = state.entryDate;
+    state.view = ymOf(iso);
+    state.calSel = iso;
     els.input.value = '';
     render();
-    var firstM = Number(ymOf(state.entryDate).split('-')[1]);
+    var firstM = Number(ymOf(iso).split('-')[1]);
     var msg = p.name + ' ' + ins.months + '개월 할부 · 월 ' + fmt(ins.per) + '원 기록';
     if (acct) msg += ' · ' + acct.name + '에서 이번 달 ' + fmt(ins.amounts[0]) + '원';
     msg += ' · ' + firstM + '월부터 매달 자동 기록';
@@ -6513,7 +6675,7 @@
     snapshot(onlySettle ? '빚 정산'
       : onlyLoan ? (loanList[0].loanDir === 'borrow' ? '빌린 돈 등록' : '빌려준 돈 등록')
       : '기록');
-    var firstId = null;
+    var firstId = null, viewDate = '';
     var base = Date.now();
     res.plans.forEach(function(plan, i){
       var p = dutch ? toSave[0] : plan.p;
@@ -6521,11 +6683,11 @@
       var tx = {
         id: uid(), name: p.name, amount: p.amount, type: p.type,
         cat: normalizeCat(p.type, p.cat),
-        date: state.entryDate, time: nowHM(), created: base + i
+        date: p.date || state.entryDate, time: nowHM(), created: base + i
       };
       if (plan.acct) tx.accountId = plan.acct.id;
       saveTx(tx);
-      if (!firstId) firstId = tx.id;
+      if (!firstId) { firstId = tx.id; viewDate = tx.date; }
     });
     /* 받을 돈(빌려준 돈)으로 자동 등록 → 나중에 '받았어요'로 정산 */
     if (dutch) {
@@ -6536,7 +6698,7 @@
         name: toSave[0].name + ' 더치페이',
         amount: dutch.rest,
         memo: dutch.people + '명 중 ' + dutch.friends + '명 · 1인 ' + fmt(dutch.per) + '원',
-        date: state.entryDate,
+        date: toSave[0].date || state.entryDate,
         accountId: acc ? acc.id : '',
         settled: false,
         created: base + 90
@@ -6553,7 +6715,7 @@
         name: p.name,
         amount: Math.round(p.amount),
         memo: '',
-        date: state.entryDate,
+        date: p.date || state.entryDate,
         accountId: a ? a.id : '',
         settled: false,
         created: base + 200 + i
@@ -6565,14 +6727,17 @@
     Object.keys(settleOf).forEach(function(k){
       var st = settleOf[k];
       var acctId = st.acct ? st.acct.id : '';
+      var kEntry = toSave[Number(k)];
+      var stDate = (kEntry && kEntry.date) || state.entryDate;
       var left = 0;
-      st.allocs.forEach(function(a){ left += applyLoanSettle(a.loan, a.pay, acctId, state.entryDate); });
+      st.allocs.forEach(function(a){ left += applyLoanSettle(a.loan, a.pay, acctId, stDate); });
       done.push({ st: st, left: left });
     });
 
+    var firstDate = viewDate || (toSave[0] && toSave[0].date) || state.entryDate;
     state.lastAdded = firstId;
-    state.view = ymOf(state.entryDate);
-    state.calSel = state.entryDate;
+    state.view = ymOf(firstDate);
+    state.calSel = firstDate;
     els.input.value = '';
     render();
 
@@ -6607,6 +6772,7 @@
         else if (res.shortAuto) msg += ' · 잔액이 충분한 계좌가 없어 가장 잔액이 많은 ' + used.name + '에서 뺐어요';
         else msg += ' · 돈 있는 ' + used.name + '에서 뺐어요';
       }
+      if (t.date && t.date !== todayISO()) msg += ' · ' + dayLabel(t.date) + '로 기록';
       toast(msg);
     } else {
       var total = res.plans.reduce(function(a, x){ return a + (x.p.type === 'in' ? x.p.amount : -x.p.amount); }, 0);
@@ -6619,6 +6785,10 @@
           (names.length > 2 ? ' 외 ' + (names.length - 2) : '') + '에서';
       }
       if (res.shortAuto || res.shortForced) msg2 += ' (일부 잔액 부족)';
+      var dateSet = [];
+      toSave.forEach(function(p){ if (p.date && dateSet.indexOf(p.date) < 0) dateSet.push(p.date); });
+      if (dateSet.length === 1 && dateSet[0] !== todayISO()) msg2 += ' · ' + dayLabel(dateSet[0]) + '로 기록';
+      else if (dateSet.length > 1) msg2 += ' · 날짜 ' + dateSet.length + '가지';
       toast(msg2);
     }
     els.input.focus();
