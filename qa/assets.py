@@ -232,6 +232,42 @@ def main():
                 bad.append("FAIL 빈 상태에 추가 버튼 없음")
             shot("olb-assets-loans-empty.png")
 
+            # 빚이 3건을 넘으면 자산 탭에는 3건만 + '전체 보기' 줄
+            page.evaluate("""() => {
+                const now = Date.now();
+                for (let i = 0; i < 5; i++) {
+                    const id = 'lnx' + i;
+                    localStorage.setItem('loan:' + id, JSON.stringify({
+                        id: id, dir: i % 2 ? 'borrow' : 'lend', name: '친구' + i,
+                        amount: 10000 * (i + 1), date: '2026-12-1' + (i + 1),
+                        accountId: '', settled: false, created: now + i, memo: '' }));
+                }
+            }""")
+            page.reload(wait_until="load")
+            page.wait_for_timeout(700)
+            page.click('[data-tab="fixed"]')
+            page.wait_for_timeout(500)
+            res["loan_many"] = page.evaluate("""() => ({
+                rows: document.querySelectorAll('#loanHomeList .loan-row').length,
+                more: document.querySelector('#loanHomeMore').hidden ? '' : document.querySelector('#loanHomeMore').innerText.trim(),
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+            })""")
+            lm = res["loan_many"]
+            if lm["rows"] != 3:
+                bad.append("FAIL 빚이 많을 때 자산 탭 줄 수 %d (기대 3)" % lm["rows"])
+            if "전체 보기" not in lm["more"]:
+                bad.append("FAIL '전체 보기' 줄이 없음: %r" % lm["more"])
+            if lm["overflow"] and lm["overflow"] > 0:
+                bad.append("FAIL 빚이 많을 때 가로 넘침 %dpx" % lm["overflow"])
+            page.click("#loanHomeMore")
+            page.wait_for_timeout(600)
+            res["more_opens"] = page.evaluate("""() => { const s = [...document.querySelectorAll('#overlay .sheet')]
+                .filter(x => !x.hidden); return s.length ? s[0].getAttribute('data-sheet') : null; }""")
+            if res["more_opens"] != "loanlist":
+                bad.append("FAIL 전체 보기가 빚 목록 시트를 안 엶: %r" % res["more_opens"])
+            page.evaluate("document.querySelector('[data-sheet=loanlist] .sheet-x').click()")
+            page.wait_for_timeout(350)
+
             # ---------- ④ 계좌 기록의 '그때의 잔액' ----------
             page.evaluate("""(d) => { Object.keys(d).forEach(k => localStorage.setItem(k, d[k])); }""", seed())
             page.reload(wait_until="load")
