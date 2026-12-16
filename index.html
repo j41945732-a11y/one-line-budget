@@ -6297,38 +6297,41 @@
     return list.map(function(n, i){ return (i + 1) + '. ' + n.text; }).join('\n');
   }
 
-  /* iOS Safari·홈 화면 웹앱·미니앱(WKWebView)까지 되도록 두 가지 방법을 다 쓴다 */
+  /* iOS Safari·홈 화면 웹앱·피클 미니앱(WKWebView)까지 되도록 여러 방법을 차례로 쓴다 */
+  /* 사용자 탭 안에서 바로 끝나는 textarea + execCommand 복사 (iOS는 키보드가 안 올라오게 readonly) */
+  function legacyCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:50%;left:50%;width:1px;height:1px;margin:0;padding:0;border:0;outline:none;opacity:0;background:transparent;font-size:16px;transform:translate(-50%,-50%);';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.setSelectionRange(0, text.length);
+      var range = document.createRange();
+      range.selectNodeContents(ta);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    try { ta.blur(); } catch (e) {}
+    try { if (ta.parentNode) ta.parentNode.removeChild(ta); } catch (e) {}
+    return !!ok;
+  }
   function copyText(text, cb){
-    var settle = function(ok){ if (cb) { var f = cb; cb = null; f(!!ok); } };
-    var fallback = function(){
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.contentEditable = 'true';
-      ta.style.cssText = 'position:fixed;top:50%;left:50%;width:1px;height:1px;margin:0;padding:0;border:0;outline:none;opacity:0;background:transparent;font-size:16px;transform:translate(-50%,-50%);';
-      document.body.appendChild(ta);
-      var ok = false;
-      try {
-        ta.focus();
-        var range = document.createRange();
-        range.selectNodeContents(ta);
-        var sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-        ta.setSelectionRange(0, text.length);
-        ok = document.execCommand('copy');
-      } catch (e) { ok = false; }
-      try { ta.blur(); } catch (e) {}
-      try { if (ta.parentNode) ta.parentNode.removeChild(ta); } catch (e) {}
-      settle(ok);
-    };
+    /* 1) 탭 안에서 바로 끝나는 방식 먼저: 미니앱 화면(iPhone·Android 웹뷰)은 클립보드 API를 거절한다 */
+    if (legacyCopy(text)) { cb(true); return; }
+    /* 2) 최신 클립보드 API */
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
-        navigator.clipboard.writeText(text).then(function(){ settle(true); }, fallback);
+        navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(false); });
         return;
-      } catch (e) { /* 폴백으로 */ }
+      } catch (e) { /* 아래로 */ }
     }
-    fallback();
+    cb(false);
   }
 
   function copyNotes(){
