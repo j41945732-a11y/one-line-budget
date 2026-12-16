@@ -918,6 +918,84 @@
   html[data-theme="dark"] .toast{background:#E9EEF7;color:#0B1220}
   html[data-theme="dark"] .toast-undo{color:#1D4ED8}
 
+  /* ---------- 💡 불편·메모 (플로팅 버튼 + 메모통 시트) ---------- */
+  /* 하단 내비게이션 바로 위 오른쪽에 떠 있는 알약형 버튼 */
+  .fbn{
+    position:fixed;z-index:39;
+    right:max(13px, calc((100vw - 520px) / 2 + 13px));
+    bottom:calc(58px + env(safe-area-inset-bottom) + 9px);
+    display:inline-flex;align-items:center;gap:5px;
+    height:36px;padding:0 12px;border-radius:999px;
+    background:var(--surface);color:var(--ink);
+    border:1px solid var(--line-2);
+    box-shadow:0 2px 6px rgba(16,32,64,.07), 0 8px 20px rgba(16,32,64,.11);
+    font-size:12.5px;font-weight:800;letter-spacing:-.35px;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .fbn:active{transform:scale(.96)}
+  .fbn .em{font-size:13.5px;line-height:1;letter-spacing:0}
+  .fbn .n{
+    min-width:19px;height:19px;margin-left:1px;padding:0 5px;border-radius:999px;
+    background:var(--navy);color:#fff;font-size:10.5px;font-weight:800;line-height:19px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-variant-numeric:tabular-nums;letter-spacing:0;
+  }
+  html[data-theme="dark"] .fbn{box-shadow:0 2px 6px rgba(0,0,0,.32), 0 8px 20px rgba(0,0,0,.4)}
+  html[data-theme="dark"] .fbn .n{color:#0A0E15}
+  /* 시트·드로어가 열려 있으면 버튼을 감춰 겹치지 않게 한다 */
+  body.sheet-open .fbn,body.drawer-open .fbn{opacity:0;pointer-events:none}
+  @media (min-width:720px){ .fbn{right:calc((100vw - 560px) / 2 + 13px)} }
+
+  .fb-in{display:flex;gap:8px;margin:12px 0 10px}
+  .fb-in input{
+    flex:1;min-width:0;height:46px;padding:0 13px;border-radius:12px;
+    border:1.5px solid var(--line-2);background:var(--fill);outline:none;
+    font-size:16px;font-weight:700;letter-spacing:-.35px;
+  }
+  .fb-in input::placeholder{color:var(--ink-3);font-weight:600;letter-spacing:-.35px}
+  .fb-in input:focus{border-color:var(--frame);background:var(--surface)}
+  .fb-add{
+    flex:none;height:46px;padding:0 19px;border-radius:12px;
+    background:var(--navy);color:#fff;font-size:14px;font-weight:800;letter-spacing:-.4px;
+  }
+  .fb-add:active{opacity:.86}
+  html[data-theme="dark"] .fb-add{color:#0A0E15}
+  .fb-tools{display:flex;justify-content:flex-end;margin:0 2px 2px}
+  .fb-clear{
+    padding:4px 0;font-size:11.5px;font-weight:800;color:var(--ink-3);
+    text-decoration:underline;text-underline-offset:2px;
+  }
+  .fb-clear:active{opacity:.6}
+  .fb-list{display:flex;flex-direction:column}
+  .fb-row{display:flex;align-items:flex-start;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line)}
+  .fb-ck{
+    flex:none;width:22px;height:22px;margin-top:1px;border-radius:6px;
+    border:1.6px solid var(--line-2);background:var(--surface);
+    display:grid;place-items:center;color:transparent;font-size:11.5px;font-weight:900;line-height:1;
+    transition:background .15s,border-color .15s,color .15s;
+  }
+  .fb-row.done .fb-ck{background:var(--navy);border-color:var(--navy);color:#fff}
+  html[data-theme="dark"] .fb-row.done .fb-ck{color:#0A0E15}
+  .fb-num{flex:none;min-width:13px;margin-top:2px;font-size:13px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right}
+  .fb-tx{flex:1;min-width:0;font-size:14.5px;font-weight:700;letter-spacing:-.35px;color:var(--ink);line-height:1.45;word-break:break-word}
+  .fb-row.done .fb-tx{color:var(--ink-3);text-decoration:line-through}
+  .fb-when{flex:none;margin-top:3px;font-size:11px;font-weight:700;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .fb-del{flex:none;width:24px;height:24px;margin-top:-1px;border-radius:999px;display:grid;place-items:center;color:var(--ink-3);font-size:12px;font-weight:800}
+  .fb-del:active{background:var(--fill)}
+  .fb-empty{padding:22px 10px 20px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink-3);line-height:1.65}
+  .fb-copy{
+    display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:48px;margin-top:14px;
+    border-radius:14px;background:var(--blue-soft);color:var(--blue);
+    font-size:14.5px;font-weight:800;letter-spacing:-.4px;transition:.15s;
+  }
+  .fb-copy:active{transform:scale(.99)}
+  .fb-copy:disabled{background:var(--fill);color:var(--ink-3)}
+  .fb-manual{
+    display:block;width:100%;min-height:84px;margin-top:10px;padding:10px 12px;border-radius:12px;
+    border:1.5px solid var(--line-2);background:var(--fill);color:var(--ink);
+    font-size:16px;font-weight:600;line-height:1.5;resize:none;outline:none;
+  }
+
   /* ---------- 맞춤 예산 추천기 ---------- */
   .wiz-open{
     display:flex;align-items:center;gap:10px;width:100%;margin:0 0 13px;padding:11px 13px;
@@ -1554,6 +1632,11 @@
     </button>
   </div>
 </nav>
+
+<!-- ======= 💡 불편·메모 플로팅 버튼 ======= -->
+<button class="fbn" id="fbnBtn" type="button" aria-label="불편·아이디어 메모통 열기">
+  <span class="em">💡</span><span>불편·메모</span><span class="n" id="fbnBadge" hidden>0</span>
+</button>
 
 <!-- ======= side drawer ======= -->
 <div class="drawer-scrim" id="drawerScrim" hidden></div>
@@ -2348,6 +2431,22 @@
       <button class="btn-danger" id="logoutCancel" type="button">취소</button>
       <button class="btn-primary" id="logoutDo" type="button">로그아웃</button>
     </div>
+  </section>
+
+  <section class="sheet" data-sheet="feedback" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>💡 불편 · 아이디어 메모통</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="fb-in">
+      <input id="fbInput" type="text" autocomplete="off" enterkeyhint="done" maxlength="200" placeholder="떠오른 불편함이나 아이디어를 한 줄로 적기" aria-label="불편함이나 아이디어 한 줄">
+      <button class="fb-add" id="fbAdd" type="button">담기</button>
+    </div>
+    <div class="fb-tools" id="fbTools" hidden>
+      <button class="fb-clear" id="fbClear" type="button">완료 항목 비우기</button>
+    </div>
+    <div class="fb-list" id="fbList"></div>
+    <div class="fb-empty" id="fbEmpty">아직 담아둔 게 없어요<br>불편한 점이 떠오르면 한 줄로 적어 두세요</div>
+    <button class="fb-copy" id="fbCopy" type="button" disabled><span>📋</span><span>모아둔 내용 한 번에 복사하기</span></button>
+    <textarea class="fb-manual" id="fbManual" readonly hidden aria-label="복사할 내용"></textarea>
   </section>
 </div>
 
@@ -5989,6 +6088,7 @@
     } catch (e) {}
     renderSync();
     renderHideBtn();
+    renderFbn();
     state.lastAdded = null;
     maskNow();
   }
@@ -6031,6 +6131,233 @@
     document.body.classList.remove('sheet-open');
   }
   function anySheetOpen(){ return !els.overlay.hidden; }
+
+  /* ---------------- 💡 불편·메모통 -------------
+     가계부를 쓰다 떠오른 불편함·아이디어를 한 줄로 담아 두는 곳.
+     기기 localStorage('note:')에 한 건씩 저장하고, 설정의 JSON 백업/복원에도 함께 넣는다.
+     서버 보관함 동기화(DATA_PREFIX)에는 넣지 않는다: 메모는 이 기기에만 남긴다. */
+  var KEY_NOTE = 'note:';
+  var NOTES = [];
+  var noteUndoFn = null;
+
+  function storeNote(n){ return lsSet(KEY_NOTE + n.id, JSON.stringify(n)); }
+  function removeNote(id){ lsRemove(KEY_NOTE + id); }
+  function loadNotes(){
+    NOTES = readKeys(KEY_NOTE, function(v){
+      return v && v.id && typeof v.text === 'string' && v.text.length > 0;
+    }).sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
+  }
+  function notePending(){ return NOTES.filter(function(n){ return !n.done; }); }
+  function noteById(id){
+    for (var i = 0; i < NOTES.length; i++) if (NOTES[i].id === id) return NOTES[i];
+    return null;
+  }
+  /* 백업 파일에 넣을 메모들 (note: 로 시작하는 키) */
+  function noteDoc(){
+    var out = {};
+    lsKeys().forEach(function(k){
+      if (k.indexOf(KEY_NOTE) !== 0) return;
+      var v = lsGet(k);
+      if (v !== null && v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  function isNoteKey(k){ return String(k).indexOf(KEY_NOTE) === 0; }
+
+  /* 작성 시각: 오늘=오후 3:20 · 어제=어제 · 그 밖=12월 12일 */
+  function noteDay(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function noteWhen(ts){
+    var d = new Date(ts || Date.now());
+    var now = new Date();
+    var y = new Date(now.getTime());
+    y.setDate(y.getDate() - 1);
+    if (noteDay(d) === noteDay(now)) {
+      var h = d.getHours();
+      return (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + pad(d.getMinutes());
+    }
+    if (noteDay(d) === noteDay(y)) return '어제';
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+    return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
+  }
+
+  /* 플로팅 버튼: 대기 중인 메모 수를 배지로 보여 준다 (0개면 숨김) */
+  function renderFbn(){
+    var btn = $('#fbnBtn');
+    if (!btn) return;
+    var n = notePending().length;
+    var badge = $('#fbnBadge');
+    if (badge) {
+      badge.textContent = n > 99 ? '99+' : String(n);
+      badge.hidden = n <= 0;
+    }
+    btn.setAttribute('aria-label', n > 0 ? '불편·아이디어 메모통 열기 · 담아둔 메모 ' + n + '개' : '불편·아이디어 메모통 열기');
+  }
+
+  function renderNotes(){
+    var list = $('#fbList');
+    if (!list) return;
+    var pend = notePending();
+    var done = NOTES.length - pend.length;
+    list.innerHTML = NOTES.map(function(n){
+      var no = n.done ? '' : String(pend.indexOf(n) + 1);
+      return '<div class="fb-row' + (n.done ? ' done' : '') + '">' +
+        '<button class="fb-ck" type="button" role="checkbox" aria-checked="' + (n.done ? 'true' : 'false') +
+          '" data-note-ck="' + esc(n.id) + '" aria-label="' + (n.done ? '완료 취소' : '완료 표시') + '">✓</button>' +
+        '<span class="fb-num">' + (no ? no + '.' : '') + '</span>' +
+        '<span class="fb-tx" data-note-tx="' + esc(n.id) + '">' + esc(n.text) + '</span>' +
+        '<span class="fb-when">(' + esc(noteWhen(n.created)) + ')</span>' +
+        '<button class="fb-del" type="button" data-note-del="' + esc(n.id) + '" aria-label="이 메모 지우기">✕</button>' +
+      '</div>';
+    }).join('');
+    var empty = $('#fbEmpty');
+    if (empty) empty.hidden = NOTES.length > 0;
+    var tools = $('#fbTools');
+    if (tools) tools.hidden = done <= 0;
+    var copy = $('#fbCopy');
+    if (copy) copy.disabled = NOTES.length === 0;
+    var manual = $('#fbManual');
+    if (manual && NOTES.length === 0) { manual.hidden = true; manual.value = ''; }
+  }
+
+  function openFeedback(){
+    loadNotes();
+    renderNotes();
+    renderFbn();
+    var manual = $('#fbManual');
+    if (manual) { manual.hidden = true; manual.value = ''; }
+    openSheet('feedback');
+  }
+
+  function addNote(){
+    var inp = $('#fbInput');
+    if (!inp) return;
+    var text = String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!text) {
+      toast('한 줄을 먼저 적어 주세요');
+      try { inp.focus(); } catch (e) {}
+      return;
+    }
+    var n = { id: uid(), text: text, done: false, created: Date.now() };
+    if (!storeNote(n)) { /* 저장 실패는 lsSet이 토스트로 알린다 */ }
+    loadNotes();
+    inp.value = '';
+    renderNotes();
+    renderFbn();
+    toast('메모에 담았어요');
+    try { inp.focus(); } catch (e) {}
+  }
+
+  function toggleNote(id){
+    var n = noteById(id);
+    if (!n) return;
+    n.done = !n.done;
+    n.doneAt = n.done ? Date.now() : 0;
+    storeNote(n);
+    loadNotes();
+    renderNotes();
+    renderFbn();
+  }
+
+  function deleteNote(id){
+    var n = noteById(id);
+    if (!n) return;
+    removeNote(id);
+    loadNotes();
+    renderNotes();
+    renderFbn();
+    toast('메모를 지웠어요', function(){
+      storeNote(n);
+      loadNotes();
+      renderNotes();
+      renderFbn();
+      toast('메모를 되살렸어요');
+    });
+  }
+
+  function clearDoneNotes(){
+    var gone = NOTES.filter(function(n){ return n.done; });
+    if (!gone.length) return;
+    gone.forEach(function(n){ removeNote(n.id); });
+    loadNotes();
+    renderNotes();
+    renderFbn();
+    toast('완료한 메모 ' + gone.length + '개를 비웠어요', function(){
+      gone.forEach(function(n){ storeNote(n); });
+      loadNotes();
+      renderNotes();
+      renderFbn();
+      toast('완료한 메모를 되살렸어요');
+    });
+  }
+
+  /* 복사할 글: 대기 중인 메모(없으면 전체)를 번호 붙여 한 줄씩 */
+  function notesCopyText(){
+    var pend = notePending();
+    var list = pend.length ? pend : NOTES;
+    return list.map(function(n, i){ return (i + 1) + '. ' + n.text; }).join('\n');
+  }
+
+  /* iOS Safari·홈 화면 웹앱·미니앱(WKWebView)까지 되도록 두 가지 방법을 다 쓴다 */
+  function copyText(text, cb){
+    var settle = function(ok){ if (cb) { var f = cb; cb = null; f(!!ok); } };
+    var fallback = function(){
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.contentEditable = 'true';
+      ta.style.cssText = 'position:fixed;top:50%;left:50%;width:1px;height:1px;margin:0;padding:0;border:0;outline:none;opacity:0;background:transparent;font-size:16px;transform:translate(-50%,-50%);';
+      document.body.appendChild(ta);
+      var ok = false;
+      try {
+        ta.focus();
+        var range = document.createRange();
+        range.selectNodeContents(ta);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+      } catch (e) { ok = false; }
+      try { ta.blur(); } catch (e) {}
+      try { if (ta.parentNode) ta.parentNode.removeChild(ta); } catch (e) {}
+      settle(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        navigator.clipboard.writeText(text).then(function(){ settle(true); }, fallback);
+        return;
+      } catch (e) { /* 폴백으로 */ }
+    }
+    fallback();
+  }
+
+  function copyNotes(){
+    var text = notesCopyText();
+    if (!text) { toast('복사할 메모가 없어요'); return; }
+    var cnt = text.split('\n').length;
+    var manual = $('#fbManual');
+    copyText(text, function(ok){
+      if (ok) {
+        if (manual) { manual.hidden = true; manual.value = ''; }
+        toast('메모 ' + cnt + '개를 복사했어요 · 붙여넣기 해 주세요');
+        return;
+      }
+      /* 둘 다 막히면 내용을 띄워 직접 긁어 복사할 수 있게 한다 */
+      if (manual) {
+        manual.value = text;
+        manual.hidden = false;
+        try { manual.focus(); manual.setSelectionRange(0, text.length); } catch (e) {}
+      }
+      toast('자동 복사가 안 돼요 · 아래 내용을 길게 눌러 복사해 주세요');
+    });
+  }
+
+  function noteUndo(){
+    var f = noteUndoFn;
+    noteUndoFn = null;
+    if (els.toast) els.toast.classList.remove('show');
+    if (f) f();
+  }
 
   /* ---------------- 바텀시트: 아래로 밀어 닫기 ---------------- */
   var sheetDrag = null;
@@ -6098,7 +6425,7 @@
   els.overlay.addEventListener('touchcancel', endSheetDrag);
 
   var toastTimer = null;
-  function toast(msg){
+  function toast(msg, noteUndoCallback){
     var el = els.toast;
     /* 방금 저장에 실패했으면 알리는 토스트에 같이 붙여 준다 */
     if (storageWarnPending) {
@@ -6108,10 +6435,16 @@
     var undoable = toastUndo && undoStack.length > 0;
     toastUndo = false;
     if (state.hideAmt) msg = String(msg).replace(/\d[\d,]*(?=\s*원)/g, '•••');
-    el.innerHTML = esc(msg) + (undoable ? '<button type="button" class="toast-undo" data-undo>↩ 되돌리기</button>' : '');
+    noteUndoFn = (!undoable && typeof noteUndoCallback === 'function') ? noteUndoCallback : null;
+    el.innerHTML = esc(msg) +
+      (undoable ? '<button type="button" class="toast-undo" data-undo>↩ 되돌리기</button>'
+                : (noteUndoFn ? '<button type="button" class="toast-undo" data-note-undo>↩ 되돌리기</button>' : ''));
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, undoable ? 5000 : 2200);
+    toastTimer = setTimeout(function(){
+      el.classList.remove('show');
+      noteUndoFn = null;
+    }, (undoable || noteUndoFn) ? 5000 : 2200);
   }
 
   /* ---------------- undo (실행 취소) ---------------- */
@@ -7489,6 +7822,7 @@
   $('#undoBtn').addEventListener('click', undoLast);
   document.addEventListener('click', function(e){
     if (e.target.closest('[data-undo]')) { undoLast(); }
+    if (e.target.closest('[data-note-undo]')) { noteUndo(); }
   });
   renderUndoBtn();
   $('#calBtn').addEventListener('click', function(){ goTab('analysis'); });
@@ -7773,6 +8107,23 @@
   });
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && anySheetOpen()) closeSheet();
+  });
+
+  /* 💡 불편·메모통 */
+  $('#fbnBtn').addEventListener('click', openFeedback);
+  $('#fbAdd').addEventListener('click', addNote);
+  $('#fbInput').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); addNote(); }
+  });
+  $('#fbClear').addEventListener('click', clearDoneNotes);
+  $('#fbCopy').addEventListener('click', copyNotes);
+  $('#fbList').addEventListener('click', function(e){
+    var ck = e.target.closest('[data-note-ck]');
+    if (ck) { toggleNote(ck.getAttribute('data-note-ck')); return; }
+    var del = e.target.closest('[data-note-del]');
+    if (del) { deleteNote(del.getAttribute('data-note-del')); return; }
+    var tx = e.target.closest('[data-note-tx]');
+    if (tx) toggleNote(tx.getAttribute('data-note-tx'));
   });
 
   /* search + filters */
@@ -8638,6 +8989,9 @@
 
   function backupJSON(){
     var doc = dataDoc();
+    /* 💡 불편·메모도 백업에 함께 (복원하면 메모까지 그대로 돌아온다) */
+    var notes = noteDoc();
+    Object.keys(notes).forEach(function(k){ doc[k] = notes[k]; });
     var text = JSON.stringify({ app: 'one-line-budget', version: APP_VERSION, exportedAt: new Date().toISOString(), data: doc }, null, 1);
     try {
       var blob = new Blob([text], { type: 'application/json' });
@@ -8648,7 +9002,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e) {} a.remove(); }, 1500);
-      toast('백업 파일을 만들었어요 · 기록 ' + fmt(allTx().length) + '건');
+      toast('백업 파일을 만들었어요 · 기록 ' + fmt(allTx().length) + '건' + (Object.keys(notes).length ? ' · 메모 ' + Object.keys(notes).length + '개' : ''));
     } catch (e) {
       toast('백업 파일을 만들지 못했어요');
     }
@@ -8673,13 +9027,21 @@
     try { obj = JSON.parse(raw); } catch (e) { obj = null; }
     if (!obj || typeof obj !== 'object') { fail('JSON 형식이 아니에요. 백업 파일 내용을 그대로 붙여넣어 주세요.'); return; }
     var doc = (obj.data && typeof obj.data === 'object') ? obj.data : obj;
-    var keys = Object.keys(doc).filter(isDataKey);
+    var keys = Object.keys(doc).filter(function(k){ return isDataKey(k) || isNoteKey(k); });
     if (!keys.length) { fail('가계부 기록을 찾지 못했어요'); return; }
     snapshot('백업 복원');
     var merged = dataDoc();
-    keys.forEach(function(k){ if (typeof doc[k] === 'string') merged[k] = doc[k]; });
+    var noteKeys = [];
+    keys.forEach(function(k){
+      if (typeof doc[k] !== 'string') return;
+      if (isNoteKey(k)) { noteKeys.push(k); return; }
+      merged[k] = doc[k];
+    });
     applyDoc(merged);
+    /* 메모는 기기에만 있는 값이라 백업에 든 것을 하나씩 덮어쓴다 */
+    noteKeys.forEach(function(k){ lsSet(k, doc[k]); });
     refreshAccts();
+    if (noteKeys.length) { loadNotes(); renderNotes(); renderFbn(); }
     closeSheet();
     render();
     toast('백업에서 ' + keys.length + '개 항목을 복원했어요');
@@ -9092,6 +9454,7 @@
   } catch (e) {}
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
   renderHideBtn();
+  loadNotes();
   render();
   initSync();
   setTimeout(runNotices, 900);
