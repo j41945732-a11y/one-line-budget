@@ -49,6 +49,15 @@ NOT_DATE = [
 ]
 
 
+# 점(.)으로 쓴 소수는 날짜가 아니라 금액이다 (요청: '1.25 이런거는 무조건 금액으로')
+DOT_MONEY = [
+    ("12.14 GS25 4천5백", ["-12만", "GS25"]),
+    ("10.25", ["-102,500원"]),
+    ("01.25", ["-12,500원"]),
+    ("12.14", ["-121,400원"]),
+]
+
+
 def seed():
     data = {
         "acct:acc-kb": {"id": "acc-kb", "name": "국민은행", "alias": "국민", "kind": "bank",
@@ -85,6 +94,14 @@ def main():
                 return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }""")
             y = date.fromisoformat(today)
             ago = lambda n: (y - timedelta(days=n)).isoformat()
+
+            def add_month(iso, n):
+                d0 = date.fromisoformat(iso)
+                mm = d0.month - 1 + n
+                yy = d0.year + mm // 12
+                mm = mm % 12 + 1
+                last = (date(yy + (mm // 12), mm % 12 + 1, 1) - timedelta(days=1)).day
+                return "%04d-%02d-%02d" % (yy, mm, min(d0.day, last))
             # 'N일' — 오늘보다 큰 숫자면 지난달
             def on_day(n):
                 yy, mm = y.year, y.month
@@ -135,7 +152,7 @@ def main():
                 return new
 
             # ---------- 1) 미리보기만 보는 검사 ----------
-            for q in [c[0] for c in REGRESS] + [MONEY_18, "오늘 치킨 2만"] + NOT_DATE:
+            for q in [c[0] for c in REGRESS] + [MONEY_18, "오늘 치킨 2만"] + NOT_DATE + [c[0] for c in DOT_MONEY]:
                 out[q] = pv_of(q)
 
             # ---------- 2) 날짜 인식 (미리보기) ----------
@@ -147,7 +164,6 @@ def main():
                 ("28일 치킨 2만", ["📅 11월 28일", "치킨", "-20,000원"]),
                 ("12월 10일 택시 1.2", ["📅 12월 10일", "택시", "-12,000원"]),
                 ("12/14 GS25 4천5백", ["GS25", "-4,500원"]),
-                ("12.14 GS25 4천5백", ["GS25", "-4,500원"]),
                 ("14일날 다이소 5천", ["다이소", "-5,000원"]),
                 ("12월 10일에 택시 1.2", ["📅 12월 10일", "택시", "-12,000원"]),
                 ("어제 손기택 1.8", ["📅 어제", "손기택"]),
@@ -246,6 +262,12 @@ def main():
             bad.append("FAIL date preview %r: '날짜 오늘로' 안내가 남아 있음" % q)
         if not out[q]["dateOn"]:
             bad.append("FAIL date preview %r: 달력 버튼이 켜지지 않음" % q)
+    for q, wants in DOT_MONEY:
+        for w in wants:
+            if w not in out[q]["pv"]:
+                bad.append("FAIL 소수 금액 %r: 없음 %r -> %r" % (q, w, out[q]["pv"]))
+        if "📅" in out[q]["pv"] or out[q]["dateOn"]:
+            bad.append("FAIL 소수 금액 %r: 날짜로 오인 -> %r" % (q, out[q]["pv"]))
     # 오늘로 읽히는 날짜에는 배지를 띄우지 않는다
     if "📅" in out["오늘 치킨 2만"]["pv"]:
         bad.append("FAIL '오늘'에 날짜 배지가 붙음")
@@ -260,8 +282,8 @@ def main():
         "어제 치킨 2만 커피 5천": [("치킨", 20000, ago(1)), ("커피", 5000, ago(1))],
         "어제 치킨 2만 13일 커피 5천": [("치킨", 20000, ago(1)), ("커피", 5000, "2026-12-13")],
         "어제 노트북 120만 6개월": [("노트북 (1/6)", 200000, ago(1)),
-                                ("노트북 (2/6)", 200000, "2027-01-14"),
-                                ("노트북 (3/6)", 200000, "2027-02-14")],
+                                ("노트북 (2/6)", 200000, add_month(ago(1), 1)),
+                                ("노트북 (3/6)", 200000, add_month(ago(1), 2))],
         "(수동) 치킨 2만": [("치킨", 20000, ago(5))],
         "(수동+어제) 커피 5천": [("커피", 5000, ago(1))],
         "치킨 2만 어제": [("치킨", 20000, ago(1))],

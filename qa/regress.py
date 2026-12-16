@@ -62,7 +62,7 @@ def main():
                 return page.evaluate("""() => { const s = [...document.querySelectorAll('#overlay .sheet')]
                     .filter(x => !x.hidden); return s.length ? s[0].getAttribute('data-sheet') : null; }""")
 
-            items = ["budget", "catmgr", "acct", "loan", "goal", "alias", "fixed", "fav", "date", "month"]
+            items = ["budget", "catmgr", "acct", "loan", "alias", "fixed", "fav", "date", "month"]
             for m in items:
                 page.click("#menuBtn"); page.wait_for_timeout(450)
                 page.click('[data-dw-sheet="menu"]'); page.wait_for_timeout(500)
@@ -74,6 +74,11 @@ def main():
                 page.keyboard.press("Escape")
                 page.evaluate("document.querySelectorAll('#overlay .sheet').forEach(s => { if(!s.hidden) s.querySelector('.sheet-x').click(); })")
                 page.wait_for_timeout(400)
+
+            # 목표 저축통은 뺐다 — 메뉴에도, 자산 탭에도 남아 있으면 안 된다
+            print("goal menu item:", page.evaluate("() => !!document.querySelector('[data-menu=goal]')"))
+            print("goal home card:", page.evaluate("() => !!document.querySelector('#goalListHome')"))
+            print("loan home card:", page.evaluate("() => !!document.querySelector('#loanHomeCard')"))
 
             # 이체 시트/예산 저장 등 핵심 동작
             page.click('[data-tab="fixed"]'); page.wait_for_timeout(500)
