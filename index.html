@@ -6238,7 +6238,7 @@
       return;
     }
     var n = { id: uid(), text: text, done: false, created: Date.now() };
-    if (!storeNote(n)) { /* 저장 실패는 lsSet이 토스트로 알린다 */ }
+    storeNote(n); /* 저장이 실패하면 lsSet이 토스트로 알린다 */
     loadNotes();
     inp.value = '';
     renderNotes();
