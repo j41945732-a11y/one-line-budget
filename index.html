@@ -320,6 +320,12 @@
   .row-amt.in{color:var(--blue)}
   .row-chev{flex:none;width:15px;height:15px;color:var(--line-2)}
   .row-chev path{stroke-width:2.6}
+  /* 최근 내역·타임라인의 빚 활동 줄 (빌려준 돈/빌린 돈/정산) */
+  .loan-ev .pill.lend{background:var(--green-soft);color:var(--green-ink)}
+  .loan-ev .pill.borrow{background:color-mix(in srgb,#FA7A22 12%,transparent);color:#B8500B}
+  html[data-theme="dark"] .loan-ev .pill.borrow{color:#FFA062}
+  .loan-ev .row-ico{background:var(--green-soft);color:var(--green-ink)}
+  .loan-ev.loan-borrow .row-ico{background:color-mix(in srgb,#FA7A22 12%,transparent);color:#B8500B}
 
   .vacant{padding:20px 8px 22px;text-align:center;color:var(--ink-3)}
   .vacant .ico{width:38px;height:38px;border-radius:999px;background:var(--fill);display:grid;place-items:center;margin:0 auto 9px;color:var(--ink-3)}
@@ -769,6 +775,9 @@
   .loan-amt.lend{color:var(--green-ink)}
   .loan-amt.borrow{color:#B8500B}
   .loan-sub{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loan-interest{display:block;margin-top:2px;font-size:10.5px;font-weight:800;color:var(--green-ink);letter-spacing:-.2px;line-height:1.35;overflow-wrap:anywhere}
+  .loan-interest.borrow{color:#B8500B}
+  html[data-theme="dark"] .loan-interest.borrow{color:#FFA062}
   .loan-act{flex:none;height:28px;padding:0 10px;border-radius:9px;background:var(--fill);color:var(--ink-2);font-size:11.5px;font-weight:800;letter-spacing:-.3px}
   .loan-act:active{background:var(--fill-2)}
   .loan-act.lend{background:var(--green-soft);color:var(--green-ink)}
@@ -784,6 +793,18 @@
   #loanHomeEmpty span{display:block;margin-top:3px;font-size:11.5px}
   .loan-empty[hidden]{display:none}
   .loan-empty .btn-solid{display:flex;width:fit-content;max-width:100%;flex:none;margin:11px auto 0;padding:0 18px}
+  .loan-logs-wrap{margin-top:4px;min-width:0}
+  .loan-logs-wrap[hidden]{display:none}
+  .loan-logs{list-style:none;margin:0;padding:0;border-radius:12px;background:var(--fill);overflow:hidden}
+  .loan-logs li{display:flex;align-items:flex-start;gap:7px;padding:8px 10px;font-size:11.5px;font-weight:700;color:var(--ink-2);line-height:1.45;min-width:0}
+  .loan-logs li + li{border-top:1px solid var(--line)}
+  .loan-logs .ll-date{flex:none;color:var(--ink-3);font-weight:800;font-variant-numeric:tabular-nums}
+  .loan-logs .ll-body{flex:1;min-width:0;overflow-wrap:anywhere}
+  .loan-logs .ll-amt{font-weight:800;font-variant-numeric:tabular-nums}
+  .loan-logs .ll-amt.in{color:var(--green-ink)}
+  .loan-logs .ll-amt.out{color:#B8500B}
+  html[data-theme="dark"] .loan-logs .ll-amt.out{color:#FFA062}
+  .loan-logs .ll-note{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
 
   /* ---------- sheets ---------- */
   .overlay{
@@ -1967,6 +1988,9 @@
       <button type="button" class="qbtn ghost" data-loan-add="clear">지우기</button>
     </div>
 
+    <label class="field-label" for="loanInterest">이자 (선택)</label>
+    <div class="money-input" style="margin-top:0"><input id="loanInterest" type="text" inputmode="numeric" autocomplete="off" placeholder="없으면 비워 두세요"><span class="won">원</span></div>
+
     <label class="field-label" for="loanMemo">메모 (선택)</label>
     <input class="text-input" id="loanMemo" type="text" autocomplete="off" placeholder="예: 급식비, 다음 달에 받기">
 
@@ -1976,6 +2000,11 @@
     <span class="field-label">연결 자산 (선택)</span>
     <div class="chip-row" id="loanAccts"></div>
     <p class="sheet-note" id="loanAcctNote">자산을 연결하면 잔액이 바로 맞춰져요. 토스뱅크에서 빌려주면 토스 잔액이 줄고, 토스로 돌려받으면 다시 늘어요.</p>
+
+    <div class="loan-logs-wrap" id="loanLogsWrap" hidden>
+      <span class="field-label" style="margin-top:12px">변동 내역</span>
+      <ul class="loan-logs" id="loanLogList"></ul>
+    </div>
 
     <div class="sheet-actions">
       <p class="sheet-error" id="loanError" hidden role="alert"></p>
@@ -2856,6 +2885,41 @@
     return res;
   }
 
+  /* ---------------- 이자 금액 떼어 내기 -------------
+     '한재호 6200 빌려줌 이자 800' · '이자 800원' · '이자 +800' · '한재호 6200 이자 800 빌려줌'처럼
+     빌림/빌려줌과 함께 '이자 <금액>'을 적으면 그 금액은 이자로 떼어 낸다(원금에서 빠진다).
+     빌림/빌려줌 키워드가 없으면 건드리지 않는다 — '이자 800'은 그냥 수입 내역. */
+  var INTEREST_WORD_RE = /(^|[^가-힣A-Za-z])이자(?=\s|[+:]|\d|$|[일이삼사오육칠팔구십억만천백])/;
+  function takeInterest(text){
+    var s = normalizeDigits(String(text || ''));
+    if (!LOAN_WORD_RE.test(s)) return { text: s, interest: 0 };
+    var m = INTEREST_WORD_RE.exec(s);
+    if (!m) return { text: s, interest: 0 };
+    var wordStart = m.index + m[1].length, wordEnd = wordStart + 2;
+    var phrases = findPhrases(s);
+    var pick = null;
+    for (var i = 0; i < phrases.length; i++) {
+      var p = phrases[i];
+      if (!(p.value > 0)) continue;
+      if (p.start >= wordEnd && /^\s*[+:]?\s*$/.test(s.slice(wordEnd, p.start))) {
+        pick = { p: p, a: wordStart, b: p.end }; break;
+      }
+      if (p.end <= wordStart && /^\s*[+:]?\s*$/.test(s.slice(p.end, wordStart))) {
+        pick = { p: p, a: p.start, b: wordEnd }; break;
+      }
+    }
+    if (!pick || !(pick.p.value > 0)) return { text: s, interest: 0 };
+    /* 이자로 뗄 금액 말에 원금으로 남을 다른 금액이 있어야 이자로 본다 */
+    var others = phrases.filter(function(p){
+      if (p === pick.p) return false;
+      if (p.start >= pick.a && p.end <= pick.b) return false;
+      return p.value > 0;
+    });
+    if (!others.length) return { text: s, interest: 0 };
+    var cut = new Array(pick.b - pick.a + 1).join(' ');
+    return { text: s.slice(0, pick.a) + cut + s.slice(pick.b), interest: Math.round(pick.p.value) };
+  }
+
   /* 띄어쓰기·쉼표·줄바꿈으로 여러 건을 한 번에 파싱
      opts.useAcct = true 이면 건마다 자기 글 안의 자산 이름만 찾아 떼어 낸다.
      (자산 이름이 없는 건은 바로 앞에 나온 자산을 이어받고, 뒤에 새 자산 이름이 나오면 그걸로 바꾼다) */
@@ -3392,14 +3456,124 @@
     });
     return { count: count, maxDays: maxDays, lend: lend, borrow: borrow, days: LOAN_REMIND_DAYS };
   }
+  /* 이름 비교용 키 — 앞뒤 공백 정리·공백 하나로·소문자 (같은 이름 빚 합치기) */
+  function loanNameKey(name){
+    return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+  /* 계좌별 반영분: 합산한 빚은 parts에 계좌별 금액이 나뉘어 있다.
+     parts가 없는 기존 기록은 {amount, accountId} 한 조각으로 본다. */
+  function loanParts(l){
+    if (l && Array.isArray(l.parts) && l.parts.length) {
+      return l.parts.map(function(p){ return { amount: Number(p.amount) || 0, accountId: p.accountId || '' }; });
+    }
+    return l ? [{ amount: Number(l.amount) || 0, accountId: l.accountId || '' }] : [];
+  }
+  /* 빚의 변동 내역: logs가 없으면 날짜·원금·이자와 정산 history로 기본 1줄을 만들어 보여 준다. */
+  function loanLogs(l){
+    if (!l) return [];
+    if (Array.isArray(l.logs) && l.logs.length) return l.logs;
+    var out = [{ date: l.date || '', amount: Number(l.amount) || 0, interest: Number(l.interest) || 0,
+      note: l.memo || '', type: 'add', accountId: l.accountId || '', created: l.created || 0 }];
+    if (l.history && l.history.length) {
+      l.history.forEach(function(h, hi){
+        out.push({ date: h.date || l.date || '', amount: Number(h.amount) || 0, interest: 0, note: '정산', type: 'settle',
+          accountId: h.accountId || '', created: (h.created || (l.created || 0) + hi + 1) });
+      });
+    } else if (l.settled) {
+      out.push({ date: l.settledAt || l.date || '', amount: Number(l.amount) || 0, interest: 0, note: '정산 완료', type: 'settle',
+        accountId: l.settleAccountId || '', created: (l.created || 0) + 1 });
+    }
+    return out;
+  }
+  /* logs가 없는 기존 빚에 logs를 만들어 준다(첫 기록은 등록 1줄 + 기존 정산 history). */
+  function ensureLoanLogs(l){
+    if (!l) return [];
+    if (!Array.isArray(l.logs) || !l.logs.length) l.logs = loanLogs(l).slice();
+    return l.logs;
+  }
+  /* 같은 이름(공백·대소문자 무시) + 같은 방향의 미정산 빚 찾기 */
+  function findOpenLoanSame(name, dir, exceptId){
+    var key = loanNameKey(name);
+    if (!key) return null;
+    var list = allLoans();
+    for (var i = 0; i < list.length; i++) {
+      var l = list[i];
+      if (l.settled || (exceptId && l.id === exceptId)) continue;
+      if (l.dir !== dir) continue;
+      if (loanNameKey(l.name) === key) return l;
+    }
+    return null;
+  }
+  /* 미정산 빚 l 에 새 금액·이자를 합친다.
+     자산 반영은 새로 넣은 금액만 새 계좌에서 이뤄지도록 계좌별 반영분을 parts로 나눠 둔다.
+     (기존 반영분은 그대로, 새 금액만 새 accountId에 붙는다 — 중복 차감 없음) */
+  function mergeIntoLoan(l, addAmount, addInterest, addAccountId, addDate, note){
+    var amt = Math.round(Number(addAmount) || 0);
+    var itr = Math.round(Number(addInterest) || 0);
+    if (!l || !(amt > 0)) return l;
+    var parts = loanParts(l);
+    parts.push({ amount: amt, accountId: addAccountId || '' });
+    l.parts = parts;
+    l.amount = (Number(l.amount) || 0) + amt;
+    if (itr > 0) l.interest = (Number(l.interest) || 0) + itr;
+    ensureLoanLogs(l).push({ date: addDate || todayISO(), time: nowHM(), amount: amt, interest: itr,
+      note: note || '', type: 'add', accountId: addAccountId || '', created: Date.now() });
+    storeLoan(l);
+    return l;
+  }
+  /* 예전에 같은 이름·방향의 미정산 빚이 따로 저장돼 있으면 하나로 합친다.
+     자산 잔액이 1원도 바뀌지 않도록 계좌별 반영분은 parts에 그대로 살려 둔다. */
+  function mergeDuplicateOpenLoans(){
+    var all = allLoans();
+    var open = all.filter(function(l){ return !l.settled && loanRemain(l) > 0; });
+    if (open.length < 2) return [];
+    var groups = {}, order = [];
+    open.forEach(function(l){
+      var k = l.dir + '|' + loanNameKey(l.name);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(l);
+    });
+    var merged = [];
+    order.forEach(function(k){
+      var g = groups[k];
+      if (g.length < 2) return;
+      g.sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+      var keep = g[0];
+      var logs = ensureLoanLogs(keep).slice();
+      var parts = loanParts(keep);
+      for (var i = 1; i < g.length; i++) {
+        var o = g[i];
+        loanParts(o).forEach(function(p){ parts.push({ amount: p.amount, accountId: p.accountId }); });
+        keep.amount = (Number(keep.amount) || 0) + (Number(o.amount) || 0);
+        var oi = Number(o.interest) || 0;
+        if (oi > 0) keep.interest = (Number(keep.interest) || 0) + oi;
+        loanLogs(o).forEach(function(glog){
+          logs.push({ date: glog.date || '', amount: Number(glog.amount) || 0,
+            interest: Number(glog.interest) || 0, note: glog.note || '', type: glog.type || 'add' });
+        });
+        if (o.history && o.history.length) keep.history = (keep.history || []).concat(o.history);
+        if (o.date && (!keep.date || o.date < keep.date)) keep.date = o.date;
+        if (!keep.memo && o.memo) keep.memo = o.memo;
+        removeLoan(o.id);
+      }
+      keep.logs = logs;
+      keep.parts = parts;
+      storeLoan(keep);
+      merged.push(keep);
+    });
+    return merged;
+  }
   /* 정산 한 건을 빚에 더한다 — 정산 시트와 빠른 입력이 똑같은 규칙을 쓴다.
-     남은 금액을 돌려준다 (0이면 다 갚은 것). */
-  function applyLoanSettle(l, pay, accountId, date){
+     남은 금액을 돌려준다 (0이면 다 갚은 것). extraInterest는 원금 밖에 받은(갚은) 이자. */
+  function applyLoanSettle(l, pay, accountId, date, extraInterest){
     if (!l || !(pay > 0)) return loanRemain(l);
     var d = date || todayISO();
+    ensureLoanLogs(l);
     l.history = l.history || [];
     l.history.push({ date: d, amount: Math.round(pay), accountId: accountId || '', created: Date.now() });
     var left = Math.max(0, (Number(l.amount) || 0) - loanPaid(l));
+    l.logs.push({ date: d, time: nowHM(), amount: Math.round(pay), interest: Math.round(Number(extraInterest) || 0),
+      note: left <= 0 ? '정산 완료' : '일부 정산', type: 'settle', accountId: accountId || '', created: Date.now() });
     if (left <= 0) {
       l.settled = true;
       l.settledAt = d;
@@ -3485,12 +3659,13 @@
     return out;
   }
 
-  /* 빠른 입력 한 건 → 정산 계획 (정산할 자산까지 정한다) */
+  /* 빠른 입력 한 건 → 정산 계획 (정산할 자산까지 정한다)
+     남은 빚보다 많이 적으면 남은 금액까지 정산하고 초과분(p.over)은 '이자' 수입/지출로 기록한다. */
   function loanSettleOf(entry, ctx){
     if (!entry || (ctx && ctx.dutch)) return null;
     var p = loanSettlePlan(entry.name, entry.amount, entry.sign);
     if (!p) return null;
-    if (p.over > 0) { p.skip = true; return p; }
+    p.over = p.over || 0;
     var first = p.allocs[0].loan;
     var a = entry.acct || (first.accountId ? acctBy(first.accountId) : null);
     if (!a) {
@@ -3515,9 +3690,13 @@
     /* 빌려준 돈은 연결한 자산에서 빠지고, 빌린 돈은 들어온 것으로 본다.
        정산하면 받은/갚은 돈이 정산 자산에 반대로 반영된다. (지출·수입 통계는 그대로) */
     allLoans().forEach(function(l){
-      if (l.accountId && out[l.accountId] !== undefined) {
-        out[l.accountId] += (l.dir === 'borrow' ? l.amount : -l.amount);
-      }
+      /* 계좌별 반영분(parts)대로 계산 — 합산한 빚도 계좌마다 넣은 금액만큼만 반영된다 */
+      loanParts(l).forEach(function(pt){
+        var pid = pt.accountId || '';
+        if (pid && out[pid] !== undefined) {
+          out[pid] += (l.dir === 'borrow' ? pt.amount : -pt.amount);
+        }
+      });
       if (l.history && l.history.length) {
         /* 부분 정산: 실제로 받은(갚은) 만큼만 그때 고른 자산에 반영한다 */
         l.history.forEach(function(h){
@@ -4138,7 +4317,40 @@
       '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
     '</button>';
   }
-  /* 한 달치 활동: 일반 기록(tx) + 이체(trf)를 날짜·시간 순으로 섮어 보여 준다 */
+  /* 빚 한 줄 (최근 내역·내역 타임라인용): 등록·합산은 빌려준 돈 -, 빌린 돈 +,
+     정산은 받을 돈 정산 +, 갚을 돈 정산 -. (지출·수입 통계에는 넣지 않는다) */
+  function loanActSign(l, g){
+    var isSettle = (g && g.type) === 'settle';
+    var isLend = l.dir === 'lend';
+    return (isSettle ? isLend : !isLend) ? 1 : -1;
+  }
+  function loanActivityRowHTML(l, g){
+    var isSettle = (g && g.type) === 'settle';
+    var isLend = l.dir === 'lend';
+    var amt = Math.round(Number(g && g.amount) || 0);
+    var itr = Math.round(Number(g && g.interest) || 0);
+    var sign = loanActSign(l, g) > 0 ? '+' : '-';
+    var badge = isSettle ? (isLend ? '받을 돈 정산' : '갚을 돈 정산') : (isLend ? '빌려준 돈' : '빌린 돈');
+    var sub = dayLabel(g && g.date) + ((g && g.time) ? ' ' + esc(g.time) : '');
+    if (!isSettle && itr > 0) sub += ' · 이자 +' + fmt(itr) + '원';
+    if (isSettle && itr > 0) sub += ' · 이자 +' + fmt(itr) + '원은 ' + (isLend ? '수입' : '지출') + ' 기록';
+    if (g && g.note) sub += ' · ' + esc(g.note);
+    var a = acctBy(g && g.accountId);
+    var icon = isSettle ? '🤝' : (isLend ? '📤' : '📥');
+    return '<button class="row loan-ev ' + (isLend ? 'loan-lend' : 'loan-borrow') + '" data-loan-open="' + esc(l.id) + '">' +
+      '<span class="row-ico">' + icon + '</span>' +
+      '<span class="row-main">' +
+        '<span class="pill loan-pill ' + (isLend ? 'lend' : 'borrow') + '">' + esc(badge) + '</span>' +
+        '<span class="row-top"><span class="row-name">' + esc(l.name) + '</span>' +
+          (a ? '<span class="row-acct" style="--ac:' + esc(a.color || kindInfo(a).color) + '">' + esc(a.name) + '</span>' : '') +
+        '</span>' +
+        '<span class="row-sub">' + sub + '</span>' +
+      '</span>' +
+      '<span class="row-amt' + (loanActSign(l, g) > 0 ? ' in' : '') + '">' + sign + fmt(amt) + '원</span>' +
+      '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
+    '</button>';
+  }
+  /* 한 달치 활동: 일반 기록(tx) + 이체(trf) + 빚 등록·정산(loan)을 날짜·시간 순으로 섞어 보여 준다 */
   function activityOf(ym){
     var list = monthTx(ym).map(function(t){
       return { kind: 'tx', date: t.date || '', time: t.time || '', created: t.created || 0, tx: t };
@@ -4146,6 +4358,15 @@
     allTrf().forEach(function(r){
       if (ymOf(r.date) !== ym) return;
       list.push({ kind: 'trf', date: r.date || '', time: r.time || '', created: r.created || 0, raw: r });
+    });
+    /* 빚은 변동 내역(logs)의 등록·합산·정산을 한 줄씩 보여 준다 (수정 로그는 뺀다) */
+    allLoans().forEach(function(l){
+      loanLogs(l).forEach(function(g, gi){
+        if (!g || g.type === 'edit') return;
+        if (ymOf(g.date) !== ym) return;
+        list.push({ kind: 'loan', date: g.date || '', time: g.time || '',
+          created: Number(g.created) || ((l.created || 0) + gi + 1), loan: l, log: g, logIdx: gi });
+      });
     });
     list.sort(function(a, b){
       var ka = a.date + ' ' + a.time;
@@ -4156,7 +4377,9 @@
     return list;
   }
   function activityRowHTML(it){
-    return (it && it.kind === 'trf') ? trfRowHTML(it.raw) : rowHTML(it.tx);
+    if (it && it.kind === 'trf') return trfRowHTML(it.raw);
+    if (it && it.kind === 'loan') return loanActivityRowHTML(it.loan, it.log);
+    return rowHTML(it.tx);
   }
 
   function monthTx(ym){
@@ -4369,7 +4592,7 @@
     box.innerHTML = ah;
   }
 
-  function renderListSearchSum(count, out, inc, trfSum, trfCount){
+  function renderListSearchSum(count, out, inc, trfSum, trfCount, loanCount){
     var el = els.listSearchSum;
     if (!el) return;
     var bits = [];
@@ -4391,12 +4614,12 @@
     var body;
     if (trfCount && !out && !inc) {
       /* 이체만 걸렸을 때는 '합계 0원' 대신 옮긴 돈을 보여 준다 */
-      body = '총 ' + count + '건 · 옮긴 돈 ' + fmt(trfSum) + '원';
+      body = '총 ' + count + '건 · 옮긴 돈 ' + fmt(trfSum) + '원' + (loanCount ? ' · 빚 ' + loanCount + '건' : '');
     } else {
       var net = inc - out;
       var sign = net < 0 ? '-' : (net > 0 ? '+' : '');
       body = '총 ' + count + '건 · 합계 ' + sign + fmt(Math.abs(net)) + '원' +
-        (trfCount ? ' · 이체 ' + trfCount + '건' : '');
+        (trfCount ? ' · 이체 ' + trfCount + '건' : '') + (loanCount ? ' · 빚 ' + loanCount + '건' : '');
     }
     el.innerHTML = '<span class="q">🔍 ' + esc(bits.join(' · ')) + '</span> ' +
       '<span class="big">' + body + '</span>' +
@@ -4414,6 +4637,17 @@
     var amt = parseMoney(q);
     return amt > 0 && r.amount === amt;
   }
+  /* 빚 활동 검색: 이름·배지(빌려준 돈/받을 돈 정산 등)·메모·금액 */
+  function loanActMatches(it, q){
+    var l = it.loan, g = it.log || {};
+    var isSettle = g.type === 'settle';
+    var isLend = l.dir === 'lend';
+    var badge = isSettle ? (isLend ? '받을 돈 정산' : '갚을 돈 정산') : (isLend ? '빌려준 돈' : '빌린 돈');
+    var hay = [l.name || '', badge, l.memo || '', g.note || ''].join(' ').toLowerCase();
+    if (hay.indexOf(q) !== -1) return true;
+    var amt = parseMoney(q);
+    return amt > 0 && Math.round(Number(g.amount) || 0) === amt;
+  }
 
   function renderList(){
     var q = state.listQuery.trim().toLowerCase();
@@ -4427,6 +4661,20 @@
         }
         return !q || trfMatches(it.raw, q);
       }
+      if (it.kind === 'loan') {
+        if (state.listType === 'trf') return false;
+        if (state.listType !== 'all') {
+          var ls = loanActSign(it.loan, it.log) > 0 ? 'in' : 'out';
+          if (ls !== state.listType) return false;
+        }
+        if (state.listCat !== 'all') return false;
+        if (state.listAcct !== 'all') {
+          var la = (it.log && it.log.accountId) || '';
+          if (state.listAcct === 'none') { if (la) return false; }
+          else if (la !== state.listAcct) return false;
+        }
+        return !q || loanActMatches(it, q);
+      }
       var t = it.tx;
       if (state.listType === 'trf') return false;
       if (state.listType !== 'all' && t.type !== state.listType) return false;
@@ -4439,19 +4687,21 @@
       return txMatches(t, q);
     });
 
-    /* 이체는 총 지출·수입 합계에 들어가지 않는다 (몇 건인지만 따로 보여 준다) */
-    var out = 0, inc = 0, trfSum = 0, trfCount = 0;
+    /* 이체·빚은 총 지출·수입 합계에 들어가지 않는다 (몇 건인지만 따로 보여 준다) */
+    var out = 0, inc = 0, trfSum = 0, trfCount = 0, loanCount = 0;
     list.forEach(function(it){
       if (it.kind === 'trf') { trfSum += it.raw.amount; trfCount++; return; }
+      if (it.kind === 'loan') { loanCount++; return; }
       if (it.tx.type === 'in') inc += it.tx.amount; else out += it.tx.amount;
     });
     /* 검색어·필터가 걸려 있으면 결과 총합을 리스트 맨 위에 큰 배너로 확실히 보여 준다 */
-    renderListSearchSum(list.length, out, inc, trfSum, trfCount);
+    renderListSearchSum(list.length, out, inc, trfSum, trfCount, loanCount);
     els.listSum.innerHTML =
       '<span class="mo">' + monthLabel(state.view).replace(' 가계부', '') + '</span> 총 <b>' + list.length + '건</b>' +
       ' · 지출 <span class="o"><b>-' + fmt(out) + '원</b></span>' +
       ' <span class="bar2">/</span> 수입 <span class="i"><b>+' + fmt(inc) + '원</b></span>' +
-      (trfCount ? ' · <span class="trf">🔁 이체 ' + trfCount + '건</span>' : '');
+      (trfCount ? ' · <span class="trf">🔁 이체 ' + trfCount + '건</span>' : '') +
+      (loanCount ? ' · <span class="trf">🤝 빚 ' + loanCount + '건</span>' : '');
 
     maskNow();
     els.listEmpty.hidden = list.length > 0;
@@ -4469,7 +4719,7 @@
       var arr = groups[d];
       var o = 0, i2 = 0;
       arr.forEach(function(it){
-        if (it.kind === 'trf') return;
+        if (it.kind !== 'tx') return;
         if (it.tx.type === 'in') i2 += it.tx.amount; else o += it.tx.amount;
       });
       var tot = [];
@@ -5151,6 +5401,7 @@
 
   function loanRowHTML(l){
     var isLend = l.dir === 'lend';
+    var itr = Number(l.interest) || 0;
     var act = l.settled
       ? '<button type="button" class="loan-act" data-loan-unsettle="' + esc(l.id) + '">되돌리기</button>'
       : '<button type="button" class="loan-act ' + (isLend ? 'lend' : 'borrow') + '" data-loan-settle="' + esc(l.id) + '">' + (isLend ? '받았어요' : '갚았어요') + '</button>';
@@ -5161,6 +5412,7 @@
         '<span class="loan-amt ' + (isLend ? 'lend' : 'borrow') + '">' + fmt(l.settled ? l.amount : loanRemain(l)) + '원' +
           (!l.settled && loanPaid(l) > 0 ? '<small>남음</small>' : '') + '</span></span>' +
         '<span class="loan-sub">' + esc(loanSubText(l)) + '</span>' +
+        (itr > 0 ? '<span class="loan-interest' + (isLend ? '' : ' borrow') + '">원금 ' + fmt(l.amount) + '원 · 이자 ' + fmt(itr) + '원 (총 ' + fmt(l.amount + itr) + '원)</span>' : '') +
       '</span>' + act +
     '</div>';
   }
@@ -5264,6 +5516,45 @@
     el.textContent = msg;
   }
 
+  function loanLogDateLabel(iso){
+    var p = String(iso || '').split('-');
+    if (p.length < 3) return String(iso || '');
+    return Number(p[1]) + '/' + Number(p[2]);
+  }
+  function loanLogRowHTML(g){
+    var typ = (g && g.type) || 'add';
+    var amt = Math.round(Number(g && g.amount) || 0);
+    var itr = Math.round(Number(g && g.interest) || 0);
+    var dlabel = loanLogDateLabel(g && g.date);
+    var amtCls = 'in', amtTxt = '', intTxt = '';
+    if (typ === 'settle') {
+      amtCls = 'out';
+      amtTxt = '-' + fmt(Math.abs(amt)) + '원';
+      if (itr !== 0) intTxt = ' (이자 ' + (itr > 0 ? '+' : '-') + fmt(Math.abs(itr)) + '원)';
+    } else if (typ === 'edit') {
+      var seg = [];
+      if (amt !== 0) { amtCls = amt < 0 ? 'out' : 'in'; seg.push((amt > 0 ? '+' : '-') + fmt(Math.abs(amt)) + '원'); }
+      if (itr !== 0) seg.push('이자 ' + (itr > 0 ? '+' : '-') + fmt(Math.abs(itr)) + '원');
+      amtTxt = seg.length ? seg.join(' · ') : '금액 변화 없음';
+    } else {
+      amtCls = amt < 0 ? 'out' : 'in';
+      amtTxt = (amt >= 0 ? '+' : '-') + fmt(Math.abs(amt)) + '원';
+      if (itr !== 0) intTxt = ' (이자 ' + (itr > 0 ? '+' : '-') + fmt(Math.abs(itr)) + '원)';
+    }
+    var note = String((g && g.note) || '').trim();
+    return '<li><span class="ll-date">' + esc(dlabel) + (dlabel ? ' ·' : '') + '</span>' +
+      '<span class="ll-body"><span class="ll-amt ' + amtCls + '">' + esc(amtTxt) + '</span>' + esc(intTxt) +
+      (note ? '<span class="ll-note">' + esc(note) + '</span>' : '') + '</span></li>';
+  }
+  function renderLoanLogs(l){
+    var wrap = $('#loanLogsWrap'), list = $('#loanLogList');
+    if (!wrap || !list) return;
+    if (!l) { wrap.hidden = true; list.innerHTML = ''; return; }
+    var logs = loanLogs(l);
+    wrap.hidden = !logs.length;
+    list.innerHTML = logs.map(loanLogRowHTML).join('');
+  }
+
   function openLoanForm(id){
     state.loanEditingId = id || null;
     var l = id ? loanById(id) : null;
@@ -5272,10 +5563,13 @@
     state.loanAccountId = l ? (l.accountId || '') : '';
     $('#loanName').value = l ? l.name : '';
     $('#loanAmount').value = l ? fmt(l.amount) : '';
+    var intEl = $('#loanInterest');
+    if (intEl) intEl.value = (l && Number(l.interest) > 0) ? fmt(Number(l.interest)) : '';
     $('#loanMemo').value = l ? (l.memo || '') : '';
     $('#loanDate').value = l ? (l.date || todayISO()) : todayISO();
     renderLoanDirs();
     renderLoanAccts();
+    renderLoanLogs(l);
 
     var del = $('#loanDelete');
     del.hidden = !l;
@@ -5306,9 +5600,14 @@
       return;
     }
     var old = state.loanEditingId ? loanById(state.loanEditingId) : null;
+    var intEl = $('#loanInterest');
+    var interest = parseMoney(intEl ? intEl.value : '');
+    if (!isFinite(interest) || interest < 0) interest = 0;
+    interest = Math.round(interest);
+    var dir = state.loanDir === 'borrow' ? 'borrow' : 'lend';
     var data = {
       id: old ? old.id : uid(),
-      dir: state.loanDir === 'borrow' ? 'borrow' : 'lend',
+      dir: dir,
       name: name,
       amount: Math.round(amount),
       memo: String($('#loanMemo').value || '').trim(),
@@ -5317,9 +5616,42 @@
       settled: old ? !!old.settled : false,
       created: (old && old.created) || Date.now()
     };
+    if (interest > 0) data.interest = interest;
     if (data.settled) {
       data.settledAt = old.settledAt || data.date;
       data.settleAccountId = old.settleAccountId || '';
+    }
+    if (old) {
+      /* 수정: 기존 변동 내역은 그대로 두고, 금액·이자가 바뀌면 수정 한 줄을 남긴다 */
+      var oldLogs = ensureLoanLogs(old).slice();
+      var diffA = data.amount - (Number(old.amount) || 0);
+      var diffI = interest - (Number(old.interest) || 0);
+      if (diffA !== 0 || diffI !== 0) {
+        oldLogs.push({ date: todayISO(), time: nowHM(), amount: diffA, interest: diffI, note: '수정', type: 'edit',
+          accountId: data.accountId || '', created: Date.now() });
+      }
+      if (oldLogs.length) data.logs = oldLogs;
+      /* 합산으로 계좌별 반영분이 나뉜 빚은 금액·연결 자산을 그대로 두면 그 반영분을 유지한다 */
+      if (Array.isArray(old.parts) && old.parts.length && data.amount === (Number(old.amount) || 0)
+          && (data.accountId || '') === (old.accountId || '')) data.parts = old.parts;
+    } else {
+      /* 같은 이름·같은 방향의 미정산 빚이 있으면 새 카드 대신 합산 */
+      var dup = findOpenLoanSame(name, dir);
+      if (dup) {
+        snapshot('빚 합치기');
+        loanSaving = true;
+        mergeIntoLoan(dup, data.amount, interest, data.accountId || '', data.date, data.memo || '');
+        closeSheet();
+        render();
+        loanSaving = false;
+        var dacc = acctBy(data.accountId || '');
+        toast(dup.name + ' ' + (dir === 'lend' ? '받을 돈' : '갚을 돈') + '에 +' + fmt(data.amount) + '원 합쳤어요 (총 ' + fmt(dup.amount) + '원)' +
+          (interest > 0 ? ' · 이자 +' + fmt(interest) + '원 (총 ' + fmt(Number(dup.interest) || 0) + '원)' : '') +
+          (dacc ? ' · ' + dacc.name + ' ' + (dir === 'borrow' ? '+' : '-') + fmt(data.amount) + '원' : ''));
+        return;
+      }
+      data.logs = [{ date: data.date, time: nowHM(), amount: data.amount, interest: interest, note: data.memo || '',
+        type: 'add', accountId: data.accountId || '', created: Date.now() }];
     }
     snapshot(old ? '빌린 돈 수정' : '빌린 돈 추가');
     loanSaving = true;
@@ -5327,7 +5659,9 @@
     closeSheet();
     render();
     loanSaving = false;
-    toast((data.dir === 'lend' ? '빌려준 돈 ' : '빌린 돈 ') + fmt(data.amount) + '원을 기록했어요');
+    toast((data.dir === 'lend' ? '빌려준 돈 ' : '빌린 돈 ') + fmt(data.amount) + '원' +
+      (interest > 0 ? ' (이자 ' + fmt(interest) + '원 · 총 ' + fmt(data.amount + interest) + '원)' : '') +
+      '을 기록했어요');
   }
 
   function deleteLoanForm(){
@@ -5369,15 +5703,35 @@
     var isLend = l.dir === 'lend';
     var rem = loanRemain(l);
     var amt = parseMoney($('#settleAmount').value);
-    var after = Math.max(0, rem - (amt > 0 ? amt : 0));
-    $('#settleLeft').textContent = (loanPaid(l) > 0 ? '원금 ' + fmt(l.amount) + '원 · ' : '') +
-      '남은 금액 ' + fmt(rem) + '원' +
-      (amt > 0 ? ' → 정산하면 ' + fmt(after) + '원 남아요' : '');
+    var extra = amt > rem ? amt - rem : 0;
+    var isInt = extra > 0 && Number(l.interest) > 0 && extra === Number(l.interest);
+    if (extra > 0) {
+      /* 원금보다 많이 받으면(갚으면) 초과분은 '이자' 수입(지출)로 자동 기록 */
+      $('#settleLeft').textContent = '원금 ' + fmt(rem) + '원 정산 + ' + (isInt ? '이자 ' : '초과 ') + fmt(extra) +
+        '원은 ' + (isLend ? '수입으로' : '지출로') + ' 자동 기록돼요';
+    } else {
+      var after = Math.max(0, rem - (amt > 0 ? amt : 0));
+      $('#settleLeft').textContent = (loanPaid(l) > 0 ? '원금 ' + fmt(l.amount) + '원 · ' : '') +
+        '남은 금액 ' + fmt(rem) + '원' +
+        (amt > 0 ? ' → 정산하면 ' + fmt(after) + '원 남아요' : '');
+    }
+    var note = $('#settleNote');
+    if (note) {
+      note.textContent = extra > 0
+        ? '원금은 정산으로 처리하고, ' + (isInt ? '이자 ' : '초과 ') + fmt(extra) + '원은 ‘' + l.name + ' 이자’ ' +
+          (isLend ? '수입' : '지출') + '로 남아요. 고른 자산에는 합계 ' + fmt(amt) + '원이 ' +
+          (isLend ? '더해져요.' : '빠져요.')
+        : (isLend
+          ? '고른 자산에 받은 만큼 더해져요. 지출·수입 통계는 그대로예요.'
+          : '고른 자산에서 갚은 만큼 빠져요. 지출·수입 통계는 그대로예요.');
+    }
     var btn = $('#settleSave');
     if (btn) {
-      btn.textContent = (amt > 0 && amt < rem)
-        ? (isLend ? '일부만 받기' : '일부만 갚기')
-        : (isLend ? '전액 받았어요' : '전액 갚았어요');
+      btn.textContent = extra > 0
+        ? '원금 정산 + ' + (isInt ? '이자 ' : '초과 ') + (isLend ? '수입' : '지출') + ' 기록'
+        : ((amt > 0 && amt < rem)
+          ? (isLend ? '일부만 받기' : '일부만 갚기')
+          : (isLend ? '전액 받았어요' : '전액 갚았어요'));
     }
   }
 
@@ -5388,9 +5742,10 @@
     var rem = loanRemain(l);
     $('#settleTitle').textContent = (isLend ? '받을 돈' : '갚을 돈') + ' 정산';
     $('#settleDesc').innerHTML = esc(l.name) + ' · 원금 ' + fmt(l.amount) + '원' +
+      (Number(l.interest) > 0 ? ' · 이자 ' + fmt(Number(l.interest)) + '원 (총 ' + fmt(l.amount + Number(l.interest)) + '원)' : '') +
       (loanPaid(l) > 0 ? ' · 이미 정산 ' + fmt(loanPaid(l)) + '원' : '');
     $('#settleAmountLabel').textContent = isLend ? '얼마 받았나요?' : '얼마 갚았나요?';
-    $('#settleAmount').value = fmt(rem);
+    $('#settleAmount').value = fmt(rem + (Number(l.interest) || 0));
     $('#settleNote').textContent = isLend
       ? '고른 자산에 받은 만큼 더해져요. 지출·수입 통계는 그대로예요.'
       : '고른 자산에서 갚은 만큼 빠져요. 지출·수입 통계는 그대로예요.';
@@ -5418,15 +5773,31 @@
       return;
     }
     var pay = Math.min(amt, rem);
+    var extra = Math.max(0, amt - rem);
     var isLend = l.dir === 'lend';
+    var acctId = state.settleAccountId || '';
+    var d = todayISO();
     snapshot(isLend ? '받을 돈 정산' : '갚을 돈 정산');
-    var left = applyLoanSettle(l, pay, state.settleAccountId || '', todayISO());
+    var left = applyLoanSettle(l, pay, acctId, d, extra);
+    if (extra > 0) {
+      /* 원금보다 많이 받았으면(갚았으면) 초과분은 '이자' 이름의 수입(지출) 내역으로 남긴다 */
+      var tx = {
+        id: uid(), name: l.name + ' 이자', amount: extra,
+        type: isLend ? 'in' : 'out',
+        cat: isLend ? 'income' : 'etc',
+        date: d, time: nowHM(), created: Date.now()
+      };
+      if (acctId) tx.accountId = acctId;
+      saveTx(tx);
+    }
     closeSheet();
     render();
-    var a = acctBy(state.settleAccountId);
+    var a = acctBy(acctId);
+    var isInt = extra > 0 && Number(l.interest) > 0 && extra === Number(l.interest);
     toast((isLend ? '받을 돈 ' : '갚을 돈 ') + fmt(pay) + '원 정산' +
       (left > 0 ? ' · ' + fmt(left) + '원 남았어요' : ' 완료') +
-      (a ? ' · ' + a.name + ' ' + (isLend ? '+' : '-') + fmt(pay) + '원' : ''));
+      (extra > 0 ? ' · ' + (isInt ? '이자 ' : '초과 ') + fmt(extra) + '원 ' + (isLend ? '수입' : '지출') + ' 기록' : '') +
+      (a ? ' · ' + a.name + ' ' + (isLend ? '+' : '-') + fmt(amt) + '원' : ''));
   }
 
   function unsettleLoan(id){
@@ -5439,6 +5810,12 @@
       l.settled = false;
       delete l.settledAt;
       if (loanPaid(l) <= 0) delete l.settleAccountId;
+      if (Array.isArray(l.logs)) {
+        for (var i = l.logs.length - 1; i >= 0; i--) {
+          if (l.logs[i] && l.logs[i].type === 'settle') { l.logs.splice(i, 1); break; }
+        }
+        if (!l.logs.length) delete l.logs;
+      }
       storeLoan(l);
       render();
       toast(l.history && l.history.length ? '마지막 정산 ' + fmt(l.amount - loanPaid(l)) + '원어치를 되돌렸어요' : '정산을 되돌렸어요');
@@ -5448,6 +5825,12 @@
     l.settled = false;
     delete l.settledAt;
     delete l.settleAccountId;
+    if (Array.isArray(l.logs)) {
+      for (var j = l.logs.length - 1; j >= 0; j--) {
+        if (l.logs[j] && l.logs[j].type === 'settle') { l.logs.splice(j, 1); break; }
+      }
+      if (!l.logs.length) delete l.logs;
+    }
     storeLoan(l);
     render();
     toast('정산을 되돌렸어요');
@@ -5571,6 +5954,10 @@
     var ex = expandAlias(rawText);
     var sp = splitPeople(ex.text);
     var text = sp.text;
+    /* 빌림/빌려줌과 함께 적은 '이자 800'은 이자로 떼어 낸다 (원금에서 빠진다) */
+    var itr = takeInterest(text);
+    text = itr.text;
+    var interestAmt = itr.interest;
     /* '6개월' · '3개월 할부' 같은 개월 수는 금액이 아니라 할부 횟수 — 먼저 떼어 낸다 */
     var inst = installmentOf(text);
     if (inst) text = inst.text;
@@ -5614,6 +6001,8 @@
       if (e.loanDir) return null;   /* 빌림·빌려줌은 정산이 아니라 새 빚 등록 */
       return loanSettleOf(e, { dutch: dutch });
     });
+    /* 이자 금액은 빌림/빌려줌으로 등록하는 한 건에만 붙인다 */
+    if (interestAmt > 0 && entries.length === 1 && entries[0].loanDir) entries[0].interest = interestAmt;
 
     /* 할부: 낱건 지출에만 붙는다 (여러 건·빚·더치페이와 섞으면 애매해서 일반 기록으로 둔다) */
     var instInfo = null;
@@ -5647,6 +6036,14 @@
     var txt;
     if (st.skip) {
       txt = '빚이 <b>' + fmt(st.rem) + '원</b> 남아 있어요 · 남은 금액까지만 정산돼요';
+    } else if (st.over > 0) {
+      /* 남은 빚보다 많이 적은 경우: 남은 금액까지 정산 + 초과분은 이자 수입/지출 */
+      var intSum = 0;
+      st.allocs.forEach(function(a){ intSum += Number(a.loan.interest) || 0; });
+      var isIntQ = intSum > 0 && st.over === intSum;
+      txt = (isLend ? '받을 돈' : '갚을 돈') + ' 정산 · 원금 <b>' + fmt(st.total) + '원</b> 정산 + ' +
+        (isIntQ ? '이자 ' : '초과 ') + '<b>' + fmt(st.over) + '원</b>은 ' + (isLend ? '수입으로' : '지출로') + ' 자동 기록돼요' +
+        (st.acct ? ' · ' + esc(st.acct.name) + ' ' + (isLend ? '+' : '-') + fmt(st.total + st.over) + '원' : ' · 자산 연결 없이');
     } else {
       var left = 0;
       st.allocs.forEach(function(a){ left += Math.max(0, loanRemain(a.loan) - a.pay); });
@@ -5664,8 +6061,10 @@
     var el = els.loanLine;
     if (!el) return;
     var borrow = e.loanDir === 'borrow';
+    var itr = Number(e.interest) || 0;
     var txt = (e.date && e.date !== todayISO() ? '<b>' + esc(dayLabel(e.date)) + '</b> 날짜로 · ' : '') +
-      (borrow ? '빌린 돈 ' : '빌려준 돈 ') + fmt(e.amount) + '원으로 등록 · ' +
+      (borrow ? '빌린 돈 ' : '빌려준 돈 ') + fmt(e.amount) + '원으로 등록' +
+      (itr > 0 ? ' · 이자 ' + (borrow ? '' : '+') + fmt(itr) + '원 (총 <b>' + fmt(e.amount + itr) + '원</b>)' : '') + ' · ' +
       (acct ? esc(acct.name) + ' ' + (borrow ? '+' : '-') + fmt(e.amount) + '원' : '자산 연결 없이') +
       ' · 지출·수입 통계에는 안 들어가요';
     el.hidden = false;
@@ -5733,7 +6132,10 @@
         els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
           dateBadgeOf(le.date) +
           '<span class="pv-chip loan reg">🤝 ' + (borrow ? '빌린 돈 등록' : '빌려준 돈 등록') +
-          ' · ' + esc(le.name) + ' ' + fmt(le.amount) + '원</span>';
+          ' · ' + esc(le.name) + (le.interest > 0
+            ? ' · ' + (borrow ? '갚을 돈 ' : '받을 돈 ') + fmt(le.amount) + '원 (이자 ' + (borrow ? '' : '+') +
+              fmt(le.interest) + '원 · 총 ' + fmt(le.amount + le.interest) + '원)'
+            : ' ' + fmt(le.amount) + '원') + '</span>';
         els.submitBtn.textContent = borrow ? '빌린 돈 등록' : '빌려준 돈 등록';
         showLoanRegLine(le, le.acct || entryAcct());
         maskNow(els.preview.parentElement);
@@ -5746,7 +6148,8 @@
         els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
           dateBadgeOf(entries[0].date) +
           '<button class="pv-chip loan " data-pvloan="0">🤝 ' + esc(st.name) + ' ' +
-          (st.dir === 'lend' ? '받을 돈 정산 (+' : '빚 갚기 (-') + fmt(st.total) + '원)</button>';
+          (st.dir === 'lend' ? '받을 돈 정산 (+' : '빚 갚기 (-') + fmt(st.total) + '원' +
+          (st.over > 0 ? ' + 초과 ' + fmt(st.over) + '원 ' + (st.dir === 'lend' ? '수입' : '지출') : '') + ')</button>';
         els.submitBtn.textContent = '정산하기';
         showLoanLine(st);
         maskNow(els.preview.parentElement);
@@ -5815,12 +6218,14 @@
         ? '<span class="pv-dtag">' + esc(dayLabel(e.date)) + '</span>' : '';
       if (e.loanDir) {
         return '<span class="pv-chip loan reg">' + dtag + '🤝 ' + (e.loanDir === 'borrow' ? '빌림' : '빌려줌') +
-          ' · ' + esc(e.name) + ' ' + chipFmt(e.amount) + '</span>';
+          ' · ' + esc(e.name) + ' ' + chipFmt(e.amount) +
+          (e.interest > 0 ? ' (이자 +' + chipFmt(e.interest) + ' · 총 ' + chipFmt(e.amount + e.interest) + ')' : '') + '</span>';
       }
       var sti = ctx.settles ? ctx.settles[i] : null;
       if (sti && !sti.skip) {
         return '<button class="pv-chip loan" data-pvloan="' + i + '">' + dtag + '🤝 ' + esc(sti.name) + ' ' +
-          (sti.dir === 'lend' ? '받을 돈 정산 +' : '빚 갚기 -') + chipFmt(sti.total) + '</button>';
+          (sti.dir === 'lend' ? '받을 돈 정산 +' : '빚 갚기 -') + chipFmt(sti.total) +
+          (sti.over > 0 ? ' + 초과 ' + chipFmt(sti.over) + ' ' + (sti.dir === 'lend' ? '수입' : '지출') : '') + '</button>';
       }
       var c2 = catOf(e);
       return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' + dtag +
@@ -7102,11 +7507,12 @@
         arrow: (outbound ? '→ ' : '← ') + (other ? other.name : '자산 없음'), trf: r });
     });
     allLoans().forEach(function(l){
-      if (l.accountId === id) {
-        out.push({ kind: 'loan', date: l.date || '', time: '', created: l.created || 0,
-          amount: l.amount, sign: l.dir === 'borrow' ? 1 : -1, title: l.name,
+      loanParts(l).forEach(function(pt, pi){
+        if ((pt.accountId || '') !== id) return;
+        out.push({ kind: 'loan', date: l.date || '', time: '', created: (l.created || 0) + pi,
+          amount: pt.amount, sign: l.dir === 'borrow' ? 1 : -1, title: l.name,
           sub: l.dir === 'lend' ? '빌려줌' : '빌린 돈' });
-      }
+      });
       (l.history || []).forEach(function(h){
         if (h.accountId !== id) return;
         out.push({ kind: 'settle', date: h.date || l.date || '', time: '', created: h.created || 0,
@@ -7351,20 +7757,37 @@
     }
 
     /* 빌린 돈·빌려준 돈 등록: 빚 목록에 쌓고, 고른 자산 잔액에 바로 반영된다
-       (빌림 = 잔액 +, 빌려줌 = 잔액 - 는 acctBalances가 loan.accountId로 계산한다) */
+       (빌림 = 잔액 +, 빌려줌 = 잔액 - 는 acctBalances가 loan.accountId로 계산한다)
+       같은 이름·같은 방향의 미정산 빚이 이미 있으면 새 카드 대신 그 빚에 합산한다. */
+    var loanResults = [];
     loanList.forEach(function(p, i){
       var a = p.acct || entryAcct();
-      storeLoan({
+      var dir = p.loanDir === 'borrow' ? 'borrow' : 'lend';
+      var addAmt = Math.round(p.amount);
+      var addInt = Math.round(Number(p.interest) || 0);
+      var addDate = p.date || state.entryDate;
+      var dup = findOpenLoanSame(p.name, dir);
+      if (dup) {
+        mergeIntoLoan(dup, addAmt, addInt, a ? a.id : '', addDate, '');
+        loanResults.push({ merged: true, loan: dup, dir: dir, addAmt: addAmt, addInt: addInt, acct: a, date: addDate });
+        return;
+      }
+      var loanRec = {
         id: uid(),
-        dir: p.loanDir === 'borrow' ? 'borrow' : 'lend',
+        dir: dir,
         name: p.name,
-        amount: Math.round(p.amount),
+        amount: addAmt,
         memo: '',
-        date: p.date || state.entryDate,
+        date: addDate,
         accountId: a ? a.id : '',
         settled: false,
-        created: base + 200 + i
-      });
+        created: base + 200 + i,
+        logs: [{ date: addDate, time: nowHM(), amount: addAmt, interest: addInt, note: '', type: 'add',
+          accountId: a ? a.id : '', created: base + 200 + i }]
+      };
+      if (addInt > 0) loanRec.interest = addInt;
+      storeLoan(loanRec);
+      loanResults.push({ merged: false, loan: loanRec, dir: dir, addAmt: addAmt, addInt: addInt, acct: a, date: addDate });
     });
 
     /* 빚 정산: 정산 시트와 똑같이 빚 내역을 쌓고, 고른 자산 잔액에 반영한다 */
@@ -7375,7 +7798,23 @@
       var kEntry = toSave[Number(k)];
       var stDate = (kEntry && kEntry.date) || state.entryDate;
       var left = 0;
-      st.allocs.forEach(function(a){ left += applyLoanSettle(a.loan, a.pay, acctId, stDate); });
+      st.allocs.forEach(function(a, ai){
+        var exPi = (ai === st.allocs.length - 1) ? (st.over || 0) : 0;
+        left += applyLoanSettle(a.loan, a.pay, acctId, stDate, exPi);
+      });
+      /* 남은 빚보다 많이 적었으면 초과분은 '이자' 이름의 수입(지출) 내역으로 남긴다 */
+      if (st.over > 0) {
+        var isLendS = st.dir === 'lend';
+        var et = {
+          id: uid(), name: st.name + ' 이자', amount: st.over,
+          type: isLendS ? 'in' : 'out',
+          cat: isLendS ? 'income' : 'etc',
+          date: stDate, time: nowHM(), created: Date.now() + 5
+        };
+        if (acctId) et.accountId = acctId;
+        saveTx(et);
+        if (!firstId) { firstId = et.id; viewDate = stDate; }
+      }
       done.push({ st: st, left: left });
     });
 
@@ -7388,10 +7827,12 @@
 
     if (done.length) {
       var d0 = done[0], st0 = d0.st;
+      var ex0 = st0.over || 0;
       var lmsg = (res.plans.length ? res.plans.length + '건 기록 · ' : '') +
         '🤝 ' + st0.name + ' ' + (st0.dir === 'lend' ? '받을 돈' : '갚을 돈') + ' ' + fmt(st0.total) + '원 정산' +
         (d0.left > 0 ? ' · ' + fmt(d0.left) + '원 남았어요' : ' 완료') +
-        (st0.acct ? ' · ' + st0.acct.name + ' ' + (st0.dir === 'lend' ? '+' : '-') + fmt(st0.total) + '원' : '');
+        (ex0 > 0 ? ' · 초과 ' + fmt(ex0) + '원 ' + (st0.dir === 'lend' ? '수입' : '지출') + ' 기록' : '') +
+        (st0.acct ? ' · ' + st0.acct.name + ' ' + (st0.dir === 'lend' ? '+' : '-') + fmt(st0.total + ex0) + '원' : '');
       if (done.length > 1) lmsg += ' 외 ' + (done.length - 1) + '건';
       toast(lmsg);
     } else if (dutch) {
@@ -7400,11 +7841,20 @@
       if (dacc) dmsg += ' · ' + dacc.name + '에서 ' + fmt(dutch.total) + '원 나감';
       toast(dmsg);
     } else if (loanList.length) {
+      var lr0 = loanResults[0];
       var lp0 = loanList[0];
-      var lacc = lp0.acct || entryAcct();
-      var lmsg2 = (res.plans.length ? res.plans.length + '건 기록 · ' : '') + '🤝 ' +
-        (lp0.loanDir === 'borrow' ? '빌린 돈 ' : '빌려준 돈 ') + lp0.name + ' ' + fmt(lp0.amount) + '원 등록' +
-        (lacc ? ' · ' + lacc.name + ' ' + (lp0.loanDir === 'borrow' ? '+' : '-') + fmt(lp0.amount) + '원' : '');
+      var lacc = lr0.acct;
+      var lpItr = Number(lp0.interest) || 0;
+      var lmsg2 = (res.plans.length ? res.plans.length + '건 기록 · ' : '') + '🤝 ';
+      if (lr0 && lr0.merged) {
+        lmsg2 += lr0.loan.name + ' ' + (lr0.dir === 'lend' ? '받을 돈' : '갚을 돈') + '에 +' + fmt(lr0.addAmt) + '원 합쳤어요 (총 ' + fmt(lr0.loan.amount) + '원)' +
+          (lr0.addInt > 0 ? ' · 이자 +' + fmt(lr0.addInt) + '원 (총 ' + fmt(Number(lr0.loan.interest) || 0) + '원)' : '') +
+          (lacc ? ' · ' + lacc.name + ' ' + (lr0.dir === 'borrow' ? '+' : '-') + fmt(lr0.addAmt) + '원' : '');
+      } else {
+        lmsg2 += (lp0.loanDir === 'borrow' ? '빌린 돈 ' : '빌려준 돈 ') + lp0.name + ' ' + fmt(lp0.amount) + '원 등록' +
+          (lpItr > 0 ? ' · 이자 ' + (lp0.loanDir === 'borrow' ? '' : '+') + fmt(lpItr) + '원 (총 ' + fmt(lp0.amount + lpItr) + '원)' : '') +
+          (lacc ? ' · ' + lacc.name + ' ' + (lp0.loanDir === 'borrow' ? '+' : '-') + fmt(lp0.amount) + '원' : '');
+      }
       if (loanList.length > 1) lmsg2 += ' 외 ' + (loanList.length - 1) + '건';
       toast(lmsg2);
     } else if (res.plans.length === 1) {
@@ -7917,6 +8367,14 @@
     if (!b) return;
     openEdit(b.getAttribute('data-id'));
   }
+  /* 최근 내역·내역 타임라인의 빚 줄을 누르면 그 빚의 상세(변동 내역) 시트를 연다 */
+  function loanTap(e){
+    var b = e.target.closest('[data-loan-open]');
+    if (!b) return;
+    openLoanForm(b.getAttribute('data-loan-open'));
+  }
+  els.recentRows.addEventListener('click', loanTap);
+  els.listGroups.addEventListener('click', loanTap);
   els.recentRows.addEventListener('click', txTap);
   els.listGroups.addEventListener('click', txTap);
   els.calDayRows.addEventListener('click', txTap);
@@ -8319,6 +8777,11 @@
   });
   $('#loanAmount').addEventListener('input', function(){ formatMoneyInput(this); showLoanError(''); });
   $('#loanAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); });
+  var loanIntEl = $('#loanInterest');
+  if (loanIntEl) {
+    loanIntEl.addEventListener('input', function(){ formatMoneyInput(this); showLoanError(''); });
+    loanIntEl.addEventListener('blur', function(){ normalizeMoneyInput(this); });
+  }
   ['#loanName', '#loanMemo'].forEach(function(sel){
     var el = $(sel);
     if (el) el.addEventListener('input', function(){ showLoanError(''); });
@@ -8335,7 +8798,7 @@
   });
   $('#loanSave').addEventListener('click', saveLoanForm);
   $('#loanDelete').addEventListener('click', deleteLoanForm);
-  ['#loanName', '#loanAmount', '#loanMemo'].forEach(function(sel){
+  ['#loanName', '#loanAmount', '#loanInterest', '#loanMemo'].forEach(function(sel){
     var el = $(sel);
     if (!el) return;
     el.addEventListener('keydown', function(e){
@@ -8355,7 +8818,7 @@
   $('#settleFull').addEventListener('click', function(){
     var l = state.settleLoanId ? loanById(state.settleLoanId) : null;
     if (!l) return;
-    $('#settleAmount').value = fmt(loanRemain(l));
+    $('#settleAmount').value = fmt(loanRemain(l) + (Number(l.interest) || 0));
     renderSettleLeft();
   });
   $('#settleHalf').addEventListener('click', function(){
@@ -8416,7 +8879,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.1';
+  var APP_VERSION = 'v1.4.2';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
@@ -9214,6 +9677,8 @@
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
   renderHideBtn();
   loadNotes();
+  /* 예전에 같은 이름·방향으로 따로 저장된 미정산 빚이 있으면 하나로 합친다 (계좌 반영은 parts로 보존) */
+  try { mergeDuplicateOpenLoans(); } catch (e) {}
   render();
   initSync();
   setTimeout(runNotices, 900);
