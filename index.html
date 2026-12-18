@@ -85,7 +85,8 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  html{-webkit-text-size-adjust:100%}
+  /* 가로 넘침 잠금: 페이지·시트 어디서도 좌우로 흔들리지 않게 (세로 스크롤만) */
+  html{-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none}
   body{
     background:var(--bg);
     color:var(--ink);
@@ -95,9 +96,12 @@
     letter-spacing:-.35px;
     -webkit-font-smoothing:antialiased;
     min-height:100vh;
+    overflow-x:hidden;
+    overscroll-behavior-x:none;
     padding-bottom:calc(86px + env(safe-area-inset-bottom));
     transition:background-color .18s ease,color .18s ease;
   }
+  body.sheet-open{overflow:hidden;overscroll-behavior:none}
   button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
   button:focus{outline:none}
   button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
@@ -638,11 +642,12 @@
     position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;
     -webkit-appearance:none;appearance:none;cursor:pointer;
   }
-  .acct-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .acct-chips::-webkit-scrollbar{display:none}
+  /* 자산 칩 줄: 가로 스크롤 대신 줄바꿈으로 — 수정 창 안에서 좌우로 움직이는 요소를 없앤다 */
+  .acct-chips{display:flex;flex-wrap:wrap;gap:6px;overflow-x:hidden;padding:2px 0 4px;min-width:0;max-width:100%}
   .acct-chip{
-    flex:none;height:32px;padding:0 12px;border-radius:999px;background:var(--fill);
+    flex:none;max-width:100%;min-width:0;height:32px;padding:0 12px;border-radius:999px;background:var(--fill);
     font-size:12px;font-weight:800;color:var(--ink-2);display:inline-flex;align-items:center;gap:5px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   .acct-chip .dot{width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3))}
   .acct-chip.on{background:var(--green-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green) 35%,transparent)}
@@ -785,24 +790,33 @@
     position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
     /* iOS 키보드가 올라오면 보이는 화면(visual viewport)에 맞춰 시트를 올린다 */
     top:var(--vvt,0px);height:var(--vvh,100%);
+    overflow:hidden;overscroll-behavior:none;max-width:100vw;
   }
   .overlay-bg{position:absolute;inset:0;background:rgba(11,18,38,.42);backdrop-filter:blur(2px)}
   .sheet{
-    position:relative;width:100%;max-width:520px;overflow-y:auto;
+    position:relative;width:100%;max-width:520px;min-width:0;overflow-x:hidden;overflow-y:auto;
     max-height:88vh;max-height:min(88vh, calc(var(--vvh, 100vh) - 6px));
-    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;overscroll-behavior-x:none;-webkit-overflow-scrolling:touch;
     background:var(--surface);border-radius:24px 24px 0 0;
     padding:8px 18px calc(20px + env(safe-area-inset-bottom));
     box-shadow:0 -12px 40px rgba(11,18,38,.18);
     animation:up .22s cubic-bezier(.22,.9,.3,1);
   }
+  /* 수정 창은 세로 스크롤만 허용 — 가로 팬 제스처를 아예 받지 않는다 (더블탭 확대도 차단) */
+  .sheet[data-sheet="edit"]{touch-action:pan-y}
+  /* 시트 안 입력칸·행이 부모보다 넓어지지 않게 */
+  .sheet input,.sheet select,.sheet textarea{max-width:100%;min-width:0;box-sizing:border-box}
+  .sheet input[type="date"]{width:100%;max-width:100%;min-width:0}
+  .sheet-head{min-width:0}
+  .sheet-head h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sheet > *{max-width:100%;min-width:0}
   @keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:translateY(0);opacity:1}}
   .grab{width:38px;height:4px;border-radius:999px;background:var(--line-2);margin:4px auto 12px}
   .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
   .sheet-head h3{font-size:17px;font-weight:800;letter-spacing:-.6px}
   .sheet-x{width:30px;height:30px;border-radius:999px;background:var(--fill);color:var(--ink-2);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
   .sheet-desc{font-size:12.5px;font-weight:600;color:var(--ink-3);margin:2px 0 14px;line-height:1.5}
-  .money-input{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line-2);padding:6px 2px 8px;margin-top:6px}
+  .money-input{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line-2);padding:6px 2px 8px;margin-top:6px;min-width:0;max-width:100%}
   .money-input input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:26px;font-weight:800;letter-spacing:-1px;text-align:right;font-variant-numeric:tabular-nums}
   .money-input .won{font-size:14px;font-weight:700;color:var(--ink-3);flex:none}
   .quick-row{display:flex;gap:6px;margin-top:12px}
@@ -826,8 +840,9 @@
     padding:10px 0 calc(10px + env(safe-area-inset-bottom));
     background:var(--surface);
     box-shadow:0 -7px 12px -9px rgba(11,18,38,.22);
+    min-width:0;max-width:100%;
   }
-  .sheet-actions .btn-primary{flex:1}
+  .sheet-actions .btn-primary{flex:1;min-width:0}
   .sheet-error{
     width:100%;order:-1;margin:0 0 2px;padding:9px 12px;border-radius:11px;
     border:1px solid var(--danger);background:transparent;color:var(--danger);
@@ -836,12 +851,13 @@
   .field-label{display:block;font-size:12px;font-weight:800;color:var(--ink-2);margin:14px 2px 6px}
   .text-input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--fill);outline:none;font-size:16px;font-weight:700}
   .text-input:focus{border-color:var(--frame);background:var(--surface)}
-  .seg{display:flex;gap:6px;background:var(--fill);border-radius:12px;padding:4px}
-  .seg button{flex:1;height:36px;border-radius:9px;font-size:13px;font-weight:800;color:var(--ink-3)}
+  .seg{display:flex;gap:6px;background:var(--fill);border-radius:12px;padding:4px;min-width:0;max-width:100%}
+  .seg button{flex:1;min-width:0;height:36px;border-radius:9px;font-size:13px;font-weight:800;color:var(--ink-3)}
   .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,32,64,.09)}
   html[data-theme="dark"] .seg button.on{background:var(--fill-2);box-shadow:0 1px 3px rgba(0,0,0,.35)}
-  .cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .cat-opt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px;border-radius:12px;background:var(--fill);font-size:11.5px;font-weight:800;color:var(--ink-2)}
+  .cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0;max-width:100%}
+  .cat-opt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px;border-radius:12px;background:var(--fill);font-size:11.5px;font-weight:800;color:var(--ink-2);min-width:0;max-width:100%;overflow:hidden}
+  .cat-opt > span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cat-opt .row-ico{width:30px;height:30px;background:var(--cbg);color:var(--ct)}
   .cat-opt .row-ico svg{width:16px;height:16px}
   .cat-opt.on{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--ct);box-shadow:inset 0 0 0 1.5px var(--c)}
@@ -8400,7 +8416,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.0';
+  var APP_VERSION = 'v1.4.1';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
