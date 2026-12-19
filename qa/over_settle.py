@@ -1,4 +1,4 @@
-"""한 줄 가계부 v1.4.2+ — 빚 초과 정산 자동 수입 + 이자 + 같은 이름 합산 + 변동 내역 + 최근 내역 표시 검증.
+"""한 줄 가계부 v1.4.3+ — 빚 초과 정산 자동 수입 + 이자 + 같은 이름 합산 + 변동 내역 + 최근 내역 표시 검증.
 
 Playwright 390×844 모바일 뷰포트. 실제 미니앱 보관함은 건드리지 않고
 정적 서버 + localStorage만 쓴다(시드는 미니앱에 저장돼 있던 37키 스냅샷 그대로,
@@ -6,12 +6,12 @@ qa/over_settle_seed.json — 단, 기존 '한재호 7,700,000원' 빚 한 건은
 테스트 안에서 정산 완료 처리한다).
 
 검증 목록:
- 0) 37키 저장 데이터 로드, 버전 v1.4.2+, 콘솔 에러 0
+ 0) 37키 저장 데이터 로드, 버전 v1.4.3+, 콘솔 에러 0
  1) [이자 키워드·최근 내역] '한재호 6200 빌려줌 이자 800'
     - 미리보기 '받을 돈 6,200원 (이자 +800원 · 총 7,000원)', 자산은 원금 6,200원만 차감
     - 홈 최근 내역에 '빌려준 돈 · 한재호 · 이자 +800원 · -6,200원' 줄이 뜸
     - 최근 내역 줄을 누르면 빚 상세 시트(변동 내역) 열림
-    - 카드 '원금 6,200원 · 이자 800원 (총 7,000원)'
+    - 카드 오른쪽 금액 이자 포함 총액 '7,000원' + 아랫줄 '원금 6,200원 · 이자 800원', '받을 돈' 합계도 이자 포함
     - 정산 기본값 7,000원 + '원금 6,200원 정산 + 이자 800원은 수입으로 자동 기록돼요'
     - 저장 → 원금 정산 + 한재호 이자 +800원 수입 + 자산 +7,000원, 지출 통계 불변
  2) [같은 이름 합산] '한재호 3000 빌려줌 이자 500' 후 '한재호 4000 빌려줌'
@@ -215,7 +215,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(450)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(550)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check(ver == "v1.4.2", "버전 v1.4.2 (실제 %r)" % ver)
+            check(ver == "v1.4.3", "버전 v1.4.3 (실제 %r)" % ver)
             close_sheets(page)
             page.keyboard.press("Escape"); page.wait_for_timeout(250)
 
@@ -297,12 +297,21 @@ def main():
 
             # 카드 표시 + 정산 시트
             page.click('[data-tab="fixed"]'); page.wait_for_timeout(450)
-            check(page.inner_text("#loanHomeLend").strip() == "2,966,200원",
-                  "받을 돈 합계 +6,200원 (실제 %r)" % page.inner_text("#loanHomeLend").strip())
+            check(page.inner_text("#loanHomeLend").strip() == "2,967,000원",
+                  "받을 돈 합계 +6,200원 + 이자 800원 = 2,967,000원 (실제 %r)" % page.inner_text("#loanHomeLend").strip())
             card = norm(page.inner_text("#loanHomeList"))
-            check("원금 6,200원 · 이자 800원 (총 7,000원)" in card, "홈 카드 이자 표시: %r" % card)
+            amt2 = page.evaluate("""(id) => { const r = document.querySelector('#loanHomeList .loan-row[data-loan-edit="' + id + '"] .loan-amt');
+                return r ? r.innerText.trim() : ''; }""", L2["id"])
+            check("원금 6,200원 · 이자 800원" in card and "(총" not in card, "홈 카드 이자 표시: %r" % card)
+            check(amt2 == "7,000원", "홈 카드 오른쪽 금액 = 이자 포함 총액 7,000원 (실제 %r)" % amt2)
             page.click("#loanHomeAll"); page.wait_for_timeout(450)
-            check("원금 6,200원 · 이자 800원 (총 7,000원)" in norm(page.inner_text("#loanList")), "빚 시트 카드 이자 표시")
+            lst = norm(page.inner_text("#loanList"))
+            amt2s = page.evaluate("""(id) => { const r = document.querySelector('#loanList .loan-row[data-loan-edit="' + id + '"] .loan-amt');
+                return r ? r.innerText.trim() : ''; }""", L2["id"])
+            check("원금 6,200원 · 이자 800원" in lst, "빚 시트 카드 이자 표시")
+            check(amt2s == "7,000원", "빚 시트 카드 오른쪽 금액 = 이자 포함 총액 7,000원 (실제 %r)" % amt2s)
+            check(page.inner_text("#loanLendSum").strip() == "2,967,000원",
+                  "빚 시트 받을 돈 합계도 이자 포함 2,967,000원 (실제 %r)" % page.inner_text("#loanLendSum").strip())
             page.click('#loanList .loan-row[data-loan-edit="%s"] [data-loan-settle]' % L2["id"])
             page.wait_for_timeout(500)
             check(visible_sheet(page) == "settle", "정산 시트 열림 (실제 %r)" % visible_sheet(page))
@@ -550,7 +559,12 @@ def main():
                   "borrow 등록은 원금 10,000원만 입금: %d → %d" % (bal_pre6.get(accD, 0), bal6.get(accD, 0)))
             page.click('[data-tab="fixed"]'); page.wait_for_timeout(400)
             card6 = norm(page.inner_text("#loanHomeList"))
-            check("원금 10,000원 · 이자 1,000원 (총 11,000원)" in card6, "borrow 카드 이자 표시: %r" % card6)
+            amt6 = page.evaluate("""(id) => { const r = document.querySelector('#loanHomeList .loan-row[data-loan-edit="' + id + '"] .loan-amt');
+                return r ? r.innerText.trim() : ''; }""", L6["id"])
+            check("원금 10,000원 · 이자 1,000원" in card6 and "(총" not in card6, "borrow 카드 이자 표시: %r" % card6)
+            check(amt6 == "11,000원", "borrow 카드 오른쪽 금액 = 이자 포함 총액 11,000원 (실제 %r)" % amt6)
+            check(page.inner_text("#loanHomeBorrow").strip() == "11,000원",
+                  "갚을 돈 합계도 이자 포함 11,000원 (실제 %r)" % page.inner_text("#loanHomeBorrow").strip())
             open_settle_for(page, L6["id"])
             check(page.input_value("#settleAmount") == "11,000", "borrow 정산 기본값 11,000 (실제 %r)" % page.input_value("#settleAmount"))
             sl = norm(page.inner_text("#settleLeft"))

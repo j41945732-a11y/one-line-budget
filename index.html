@@ -775,7 +775,9 @@
   .loan-amt.lend{color:var(--green-ink)}
   .loan-amt.borrow{color:#B8500B}
   .loan-sub{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .loan-interest{display:block;margin-top:2px;font-size:10.5px;font-weight:800;color:var(--green-ink);letter-spacing:-.2px;line-height:1.35;overflow-wrap:anywhere}
+  .loan-interest{display:block;margin-top:2px;font-size:10.5px;font-weight:800;color:var(--green-ink);letter-spacing:-.2px;line-height:1.35}
+  .loan-interest .li-part{display:inline-block;white-space:nowrap}
+  .nw{white-space:nowrap}
   .loan-interest.borrow{color:#B8500B}
   html[data-theme="dark"] .loan-interest.borrow{color:#FFA062}
   .loan-act{flex:none;height:28px;padding:0 10px;border-radius:9px;background:var(--fill);color:var(--ink-2);font-size:11.5px;font-weight:800;letter-spacing:-.3px}
@@ -1111,6 +1113,8 @@
   .pv-chip.loan::after{content:'↔';font-size:10px;color:var(--ink-3);margin-left:1px;font-weight:700}
   /* 새 빚 등록 칩은 정산이 아니라 ↔ 표시를 빼 둔다 */
   .pv-chip.loan.reg::after{content:'';margin:0}
+  /* 이자까지 붙은 빚 등록 미리보기 칩: 금액이 길어도 넘치지 않고 줄 안에서 감싸지도록 */
+  .pv-chip.loan.reg{height:auto;min-height:25px;max-width:100%;flex:0 1 auto;min-width:0;white-space:normal;flex-wrap:wrap;line-height:1.4;padding:3px 8px;border-radius:12px;row-gap:0;column-gap:4px}
   html[data-theme="dark"] .pv-chip.loan{color:#7FE0B0}
 
   /* ---------- 달력 소비 색깔 지도 ---------- */
@@ -3423,10 +3427,22 @@
     return l && l.settled ? (Number(l.amount) || 0) : 0;
   }
   function loanRemain(l){ return Math.max(0, (Number(l && l.amount) || 0) - loanPaid(l)); }
-  /* 아직 정산하지 않은 받을 돈 / 갚을 돈 (남은 금액 기준) */
+  /* 빚에 붙은 이자 (0 이상) */
+  function loanInterest(l){ return Math.max(0, Number(l && l.interest) || 0); }
+  /* 이자 포함 총액: 아직 정산 전이면 남은 원금 + 이자, 정산 완료면 원금 전액 + 이자.
+     (실제 통장·현금 잔액은 여전히 입출금된 원금 기준이고, 이 금액은 '받을 돈·갚을 돈' 표시용) */
+  function loanTotal(l){
+    if (!l) return 0;
+    return (l.settled ? (Number(l.amount) || 0) : loanRemain(l)) + loanInterest(l);
+  }
+  /* 아직 정산하지 않은 받을 돈 / 갚을 돈 합계 (이자 포함 총액 기준) */
   function loanSums(){
     var out = { lend: 0, borrow: 0 };
-    allLoans().forEach(function(l){ out[l.dir] += loanRemain(l); });
+    allLoans().forEach(function(l){
+      if (l.settled) return;
+      var left = loanRemain(l);
+      if (left > 0) out[l.dir] += left + loanInterest(l);
+    });
     return out;
   }
   /* 미정산 빚 리마인드: 등록일로부터 LOAN_REMIND_DAYS일이 지난 빚을 센다.
@@ -5409,10 +5425,10 @@
       '<span class="loan-ico' + (isLend ? '' : ' borrow') + '">' + (isLend ? '📤' : '📥') + '</span>' +
       '<span class="loan-main">' +
         '<span class="loan-top"><span class="loan-name">' + esc(l.name) + '</span>' +
-        '<span class="loan-amt ' + (isLend ? 'lend' : 'borrow') + '">' + fmt(l.settled ? l.amount : loanRemain(l)) + '원' +
+        '<span class="loan-amt ' + (isLend ? 'lend' : 'borrow') + '">' + fmt(loanTotal(l)) + '원' +
           (!l.settled && loanPaid(l) > 0 ? '<small>남음</small>' : '') + '</span></span>' +
         '<span class="loan-sub">' + esc(loanSubText(l)) + '</span>' +
-        (itr > 0 ? '<span class="loan-interest' + (isLend ? '' : ' borrow') + '">원금 ' + fmt(l.amount) + '원 · 이자 ' + fmt(itr) + '원 (총 ' + fmt(l.amount + itr) + '원)</span>' : '') +
+        (itr > 0 ? '<span class="loan-interest' + (isLend ? '' : ' borrow') + '"><span class="li-part">원금 ' + fmt(l.amount) + '원</span> · <span class="li-part">이자 ' + fmt(itr) + '원</span></span>' : '') +
       '</span>' + act +
     '</div>';
   }
@@ -5487,9 +5503,16 @@
       b.classList.toggle('on', b.getAttribute('data-loan-dir') === state.loanDir);
     });
     var isLend = state.loanDir === 'lend';
-    $('#loanDesc').textContent = isLend
-      ? '빌려준 돈은 받을 돈으로 잡혀요. 받으면 ‘받았어요’를 누르면 정산돼요.'
-      : '빌린 돈은 갚을 돈으로 잡혀요. 갚으면 ‘갚았어요’를 누르면 정산돼요.';
+    var editL = state.loanEditingId ? loanById(state.loanEditingId) : null;
+    if (editL && loanInterest(editL) > 0) {
+      /* 수정(상세) 시트: 카드 오른쪽 큰 금액과 같은 '이자 포함 총액'을 먼저 보여 준다 */
+      $('#loanDesc').innerHTML = (isLend ? '받을 돈' : '갚을 돈') + ' 총액 <b>' + fmt(loanTotal(editL)) + '원</b> · ' +
+        '<span class="nw">원금 ' + fmt(editL.amount) + '원</span> + <span class="nw">이자 ' + fmt(loanInterest(editL)) + '원</span>';
+    } else {
+      $('#loanDesc').textContent = isLend
+        ? '빌려준 돈은 받을 돈으로 잡혀요. 받으면 ‘받았어요’를 누르면 정산돼요.'
+        : '빌린 돈은 갚을 돈으로 잡혀요. 갚으면 ‘갚았어요’를 누르면 정산돼요.';
+    }
     $('#loanSheetTitle').textContent = (state.loanEditingId ? '수정 · ' : '') + (isLend ? '빌려준 돈' : '빌린 돈');
     var note = $('#loanAcctNote');
     if (note) {
@@ -5742,7 +5765,7 @@
     var rem = loanRemain(l);
     $('#settleTitle').textContent = (isLend ? '받을 돈' : '갚을 돈') + ' 정산';
     $('#settleDesc').innerHTML = esc(l.name) + ' · 원금 ' + fmt(l.amount) + '원' +
-      (Number(l.interest) > 0 ? ' · 이자 ' + fmt(Number(l.interest)) + '원 (총 ' + fmt(l.amount + Number(l.interest)) + '원)' : '') +
+      (Number(l.interest) > 0 ? ' · 이자 ' + fmt(Number(l.interest)) + '원 <span class="nw">(총 ' + fmt(l.amount + Number(l.interest)) + '원)</span>' : '') +
       (loanPaid(l) > 0 ? ' · 이미 정산 ' + fmt(loanPaid(l)) + '원' : '');
     $('#settleAmountLabel').textContent = isLend ? '얼마 받았나요?' : '얼마 갚았나요?';
     $('#settleAmount').value = fmt(rem + (Number(l.interest) || 0));
@@ -8879,7 +8902,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.2';
+  var APP_VERSION = 'v1.4.3';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
