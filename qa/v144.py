@@ -99,7 +99,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(550)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(550)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check("버전 v1.4.4", ver == "v1.4.4", ver)
+            check("버전 v1.4.5", ver == "v1.4.5", ver)
             page.click('[data-sheet="about"] .sheet-x'); page.wait_for_timeout(350)
 
             # ---------- 5) 홈 카테고리별 지출 상세 시트 ----------

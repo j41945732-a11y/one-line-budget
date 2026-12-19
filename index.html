@@ -52,6 +52,9 @@
     --amber:#B4690E;
     --amber-soft:#FDF4E6;
     --danger:#E4483B;
+    /* 로딩 스켈레톤(shimmer) 색 */
+    --sk-base:#ECEFF5;
+    --sk-hi:#F8FAFD;
     --shadow-card:0 1px 2px rgba(16,32,64,.04), 0 10px 26px rgba(16,32,64,.055);
     --shadow-up:0 -8px 24px rgba(16,32,64,.06);
     --font-sans:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
@@ -80,13 +83,15 @@
     --amber:#F3B455;
     --amber-soft:#2C2313;
     --danger:#FF6B5C;
+    --sk-base:#1E2634;
+    --sk-hi:#2D3A4E;
     --shadow-card:0 1px 2px rgba(0,0,0,.3), 0 10px 26px rgba(0,0,0,.35);
     --shadow-up:0 -8px 24px rgba(0,0,0,.45);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   /* 가로 넘침 잠금: 페이지·시트 어디서도 좌우로 흔들리지 않게 (세로 스크롤만) */
-  html{-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none}
+  html{-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;overscroll-behavior-y:contain}
   body{
     background:var(--bg);
     color:var(--ink);
@@ -831,6 +836,83 @@
   html[data-theme="dark"] .loan-logs .ll-amt.out{color:#FFA062}
   .loan-logs .ll-note{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
 
+  /* ---------- 📒 당겨서 새로고침 (Pull-to-Refresh) ---------- */
+  .ptr{
+    position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 6px);
+    z-index:57;display:flex;align-items:center;gap:7px;
+    padding:7px 13px 7px 10px;border-radius:999px;
+    background:var(--surface);color:var(--ink-2);
+    border:1px solid var(--line);
+    box-shadow:0 2px 6px rgba(11,18,38,.08), 0 8px 22px rgba(11,18,38,.14);
+    font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1;
+    white-space:nowrap;pointer-events:none;
+    -webkit-user-select:none;user-select:none;
+    opacity:0;transform:translate(-50%,-150%);
+    transition:transform .24s cubic-bezier(.22,.85,.28,1),opacity .18s ease;
+    will-change:transform,opacity;
+  }
+  .ptr.show{opacity:1}
+  .ptr.drag{transition:none}
+  .ptr .ptr-ic{width:18px;height:18px;flex:none;display:grid;place-items:center;color:var(--ink-3)}
+  .ptr .ptr-ic svg{width:18px;height:18px;display:none}
+  .ptr .ptr-ic .ptr-arrow{display:block;transition:transform .16s ease,color .16s ease}
+  .ptr.armed .ptr-arrow{transform:rotate(180deg);color:var(--green)}
+  .ptr.armed{color:var(--ink)}
+  .ptr.busy .ptr-arrow{display:none}
+  .ptr.busy .ptr-spin{display:block;color:var(--green);animation:ptrSpin .7s linear infinite}
+  .ptr.done .ptr-arrow,.ptr.done .ptr-spin{display:none}
+  .ptr.done .ptr-check{display:block;color:var(--green)}
+  .ptr.done{color:var(--ink)}
+  @keyframes ptrSpin{to{transform:rotate(360deg)}}
+  body.sheet-open .ptr,body.drawer-open .ptr{display:none}
+
+  /* ---------- 로딩 스켈레톤 (shimmer) ---------- */
+  .skel{padding:2px 0 26px}
+  body.skel-on .view{display:none !important}
+  body.skel-on .fbn{opacity:0;pointer-events:none}
+  @keyframes skShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+  @keyframes skReveal{from{opacity:.35}to{opacity:1}}
+  body.skel-reveal .view:not([hidden]){animation:skReveal .22s ease}
+  .sk-sh{
+    display:block;border-radius:7px;
+    background:linear-gradient(100deg,var(--sk-base) 28%,var(--sk-hi) 48%,var(--sk-base) 68%);
+    background-size:220% 100%;
+    animation:skShimmer 1.25s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce){.sk-sh{animation:none}}
+  .skel .sk-card{
+    margin:14px 16px 0;background:var(--surface);border-radius:22px;padding:16px;
+    box-shadow:var(--shadow-card);
+    display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:12px;
+  }
+  .skel .sk-card.one{grid-template-columns:minmax(0,1fr)}
+  .skel .sk-vr{background:var(--line-2)}
+  .skel .sk-col{min-width:0;display:flex;flex-direction:column}
+  .skel .sk-crow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+  .skel .sk-crow + .sk-crow{border-top:1px solid var(--line)}
+  .skel .sk-qi{margin:17px 16px 15px}
+  .skel .sk-box{
+    display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;
+    border:1.5px solid var(--line-2);border-radius:16px;background:var(--surface);
+  }
+  .skel .sk-qi-row{display:flex;gap:8px;margin-top:9px}
+  .skel .sk-rule{height:1px;background:var(--line);border:0;margin:0}
+  .skel .sk-sec{padding:14px 16px 0}
+  .skel .sk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .skel .sk-row{display:flex;align-items:center;gap:10px;padding:8px 2px;min-width:0}
+  .skel .sk-row + .sk-row{border-top:1px solid var(--line)}
+  .skel .sk-ico{width:28px;height:28px;border-radius:999px;flex:none}
+  .skel .sk-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .skel .sk-amt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .skel .sk-search{height:44px;border-radius:13px;margin:8px 16px 0}
+  .skel .sk-chips{display:flex;gap:6px;padding:11px 16px 3px}
+  .skel .sk-chip{height:31px;border-radius:999px;flex:none}
+  .skel .sk-sum{margin:12px 18px 0;display:flex;flex-direction:column;gap:7px}
+  .skel .sk-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:6px 2px 0}
+  .skel .sk-cal i{height:44px;border-radius:11px}
+  .skel .sk-legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 6px}
+  .skel .sk-legend span{display:flex;flex-direction:column;gap:5px}
+
   /* ---------- sheets ---------- */
   .overlay{
     position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
@@ -1408,6 +1490,9 @@
   </header>
 
   <!-- ======= HOME ======= -->
+  <!-- ======= 로딩 스켈레톤 ======= -->
+  <div class="skel" id="skel" hidden aria-hidden="true"><div class="skel-inner" id="skelInner"></div></div>
+
   <section class="view" id="viewHome">
     <div class="sync-line" id="syncLine" hidden><span class="dot"></span><span id="syncText">서버 저장됨</span></div>
     <div class="bud-alert warn" id="budAlert" hidden>
@@ -1778,6 +1863,16 @@
     로그아웃
   </button>
 </aside>
+
+<!-- ======= 당겨서 새로고침 ======= -->
+<div class="ptr" id="ptr" role="status" aria-live="polite" aria-hidden="true">
+  <span class="ptr-ic">
+    <svg class="ptr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13.5"/><path d="M6.3 12.8 12 18.5l5.7-5.7"/></svg>
+    <svg class="ptr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/></svg>
+    <svg class="ptr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7.5"/></svg>
+  </span>
+  <span class="ptr-txt" id="ptrText">당겨서 새로고침</span>
+</div>
 
 <!-- ======= sheets ======= -->
 <div class="overlay" id="overlay" hidden>
@@ -9018,7 +9113,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.4';
+  var APP_VERSION = 'v1.4.5';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
@@ -9499,7 +9594,10 @@
     if (sync.timer) { clearTimeout(sync.timer); sync.timer = 0; }
     if (sync.pullTimer) { clearTimeout(sync.pullTimer); sync.pullTimer = 0; }
     renderSync();
-    doPull();
+    /* 이 기기에 기록이 없을 때 새 보관함을 처음 받아오는 동안에는 스켈레톤을 보여 준다 */
+    var noLocalConnect = Object.keys(dataDoc()).length === 0;
+    if (noLocalConnect) showSkeleton('init');
+    doPull().then(function(){ if (noLocalConnect && skelState.kind === 'init') hideSkeleton(); });
     return true;
   }
 
@@ -9691,8 +9789,8 @@
   }
 
   function doPull(){
-    if (!syncOn()) return;
-    serverGet().then(function(rows){
+    if (!syncOn()) return Promise.resolve(false);
+    return serverGet().then(function(rows){
       sync.ready = true;
       sync.error = '';
       var doMerge = sync.merge;
@@ -9719,7 +9817,7 @@
             sync.dirty = true;
             doPush();
             toast('이 기기에만 있던 기록 ' + extra + '건도 함께 서버에 저장했어요');
-            return;
+            return true;
           }
         }
         /* 서버가 기준: 폰을 바꾸거나 저장소가 날아가도 그대로 돌아온다 */
@@ -9728,17 +9826,21 @@
         render();
         sync.at = row.updated_at ? new Date(row.updated_at).getTime() : Date.now();
         renderSync();
+        return true;
       } else if (hasLocal) {
         /* 처음 연결·로컬 편집: 이 기기 내용을 서버로 올린다 */
         doPush();
+        return true;
       } else {
         renderSync();
+        return true;
       }
     }).catch(function(e){
       sync.error = 'pull';
       renderSync();
       if (sync.pullTimer) clearTimeout(sync.pullTimer);
       sync.pullTimer = setTimeout(doPull, 20000);
+      return false;
     });
   }
 
@@ -9764,7 +9866,16 @@
       state.vaultKey = '';
     }
     renderSync();
-    if (state.vaultKey) doPull();
+    if (state.vaultKey) {
+      /* 처음 여는 기기처럼 이 기기에 저장된 기록이 아직 없으면, 서버에서 처음 받아오는 동안
+         실제 카드 자리에 스켈레톤을 보여 준다. 이미 로컬 기록이 있으면 바로 화면을 띄운다. */
+      var hasLocalBoot = Object.keys(dataDoc()).length > 0;
+      if (!hasLocalBoot) showSkeleton('init');
+      var bootPull = doPull();
+      if (!hasLocalBoot && bootPull && typeof bootPull.then === 'function') {
+        bootPull.then(function(){ if (skelState.kind === 'init') hideSkeleton(); });
+      }
+    }
     /* 탭을 닫거나 가려질 때 밀린 저장을 마저 보낸다 */
     document.addEventListener('visibilitychange', function(){
       if (document.visibilityState === 'hidden' && sync.dirty && sync.ready) doPush();
@@ -9777,6 +9888,334 @@
       else if (sync.dirty) doPush();
     });
   }
+
+  /* ---------------- 📒 당겨서 새로고침 (Pull-to-Refresh) + 로딩 스켈레톤 -------------
+     화면 맨 위에서 아래로 당기면 상단에 안내 알약이 내려오고, 64px 넘게 당긴 뒤 놓으면
+     서버 보관함을 다시 불러온 뒤 화면 전체를 새로 그린다. 불러오는 동안에는 실제 카드 자리에
+     회색 반짝임(shimmer) 스켈레톤을 보여 준다.
+     시트·드로어가 열려 있거나, 맨 위가 아니거나, 가로 스와이프·입력칸 조작 중이면 끼어들지 않는다. */
+  var PTR_THRESHOLD = 64;
+  var PTR_MIN_BUSY = 420;
+  var ptrState = { tracking: false, pulling: false, busy: false, startX: 0, startY: 0, raw: 0 };
+  var skelState = { on: false, kind: '', maxTimer: 0, revealTimer: 0 };
+
+  function ptrNode(){ return document.getElementById('ptr'); }
+  function ptrTextNode(){ return document.getElementById('ptrText'); }
+
+  /* ---- 스켈레톤 ---- */
+  function skRowBars(i){
+    var nameW = 42 + ((i * 17) % 28);
+    var subW = 24 + ((i * 11) % 16);
+    var amtW = 44 + ((i * 13) % 24);
+    var dtW = 26 + ((i * 7) % 12);
+    return '<div class="sk-row">' +
+      '<i class="sk-sh sk-ico"></i>' +
+      '<div class="sk-main">' +
+        '<i class="sk-sh sk-bar" style="width:' + nameW + '%;height:13px"></i>' +
+        '<i class="sk-sh sk-bar" style="width:' + subW + '%;height:10px"></i>' +
+      '</div>' +
+      '<div class="sk-amt">' +
+        '<i class="sk-sh sk-bar" style="width:' + amtW + 'px;height:13px"></i>' +
+        '<i class="sk-sh sk-bar" style="width:' + dtW + 'px;height:9px"></i>' +
+      '</div>' +
+    '</div>';
+  }
+  function skRows(n){
+    var out = '';
+    for (var i = 0; i < n; i++) out += skRowBars(i);
+    return out;
+  }
+  function skHead(hw, tw){
+    return '<div class="sk-head">' +
+      '<i class="sk-sh sk-bar" style="width:' + (hw || 84) + 'px;height:15px"></i>' +
+      '<i class="sk-sh sk-bar" style="width:' + (tw || 52) + 'px;height:11px"></i>' +
+    '</div>';
+  }
+  function skelHomeHTML(){
+    var leg = '';
+    for (var i = 0; i < 5; i++) {
+      leg += '<span><i class="sk-sh" style="width:70%;height:9px"></i><i class="sk-sh" style="width:90%;height:12px"></i></span>';
+    }
+    return '' +
+      '<div class="sk-card">' +
+        '<div class="sk-col">' +
+          '<i class="sk-sh" style="width:52%;height:12px"></i>' +
+          '<i class="sk-sh" style="width:86%;height:30px;margin-top:9px;border-radius:9px"></i>' +
+          '<i class="sk-sh" style="width:64%;height:13px;margin-top:10px"></i>' +
+        '</div>' +
+        '<span class="sk-vr"></span>' +
+        '<div class="sk-col">' +
+          '<i class="sk-sh" style="width:44%;height:12px"></i>' +
+          '<i class="sk-sh" style="width:74%;height:30px;margin-top:9px;border-radius:9px"></i>' +
+          '<i class="sk-sh" style="width:100%;height:7px;margin-top:11px;border-radius:999px"></i>' +
+          '<i class="sk-sh" style="width:58%;height:10px;margin-top:8px"></i>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sk-qi">' +
+        '<i class="sk-sh" style="width:66px;height:15px"></i>' +
+        '<div class="sk-box" style="margin-top:10px">' +
+          '<i class="sk-sh" style="width:28px;height:28px;border-radius:999px"></i>' +
+          '<i class="sk-sh" style="width:56%;height:15px"></i>' +
+        '</div>' +
+        '<div class="sk-qi-row">' +
+          '<i class="sk-sh" style="flex:1;height:36px;border-radius:12px"></i>' +
+          '<i class="sk-sh" style="width:74px;height:36px;border-radius:12px"></i>' +
+        '</div>' +
+      '</div>' +
+      '<hr class="sk-rule">' +
+      '<div class="sk-sec">' + skHead(78, 48) + skRows(5) + '</div>' +
+      '<hr class="sk-rule" style="margin-top:14px">' +
+      '<div class="sk-sec">' + skHead(104, 58) +
+        '<i class="sk-sh" style="width:100%;height:10px;border-radius:999px;margin:12px 0"></i>' +
+        '<div class="sk-legend">' + leg + '</div>' +
+      '</div>';
+  }
+  function skelListHTML(){
+    return '' +
+      '<i class="sk-sh sk-search"></i>' +
+      '<div class="sk-chips">' +
+        '<i class="sk-sh sk-chip" style="width:52px"></i>' +
+        '<i class="sk-sh sk-chip" style="width:52px"></i>' +
+        '<i class="sk-sh sk-chip" style="width:52px"></i>' +
+        '<i class="sk-sh sk-chip" style="width:70px"></i>' +
+      '</div>' +
+      '<div class="sk-sum">' +
+        '<i class="sk-sh" style="width:46%;height:12px"></i>' +
+        '<i class="sk-sh" style="width:34%;height:11px"></i>' +
+      '</div>' +
+      '<div class="sk-sec" style="padding-top:8px">' +
+        '<div class="sk-head" style="padding:12px 2px 4px;margin-bottom:2px">' +
+          '<i class="sk-sh" style="width:70px;height:13px"></i>' +
+          '<i class="sk-sh" style="width:66px;height:12px"></i>' +
+        '</div>' +
+        skRows(8) +
+      '</div>';
+  }
+  function skelAnalysisHTML(){
+    var cells = '';
+    for (var i = 0; i < 35; i++) cells += '<i class="sk-sh"></i>';
+    return '' +
+      '<div class="sk-card one">' +
+        '<div class="sk-crow"><div class="sk-col" style="gap:7px"><i class="sk-sh" style="width:44%;height:11px"></i><i class="sk-sh" style="width:58%;height:15px"></i></div><i class="sk-sh" style="width:46px;height:13px"></i></div>' +
+        '<div class="sk-crow"><div class="sk-col" style="gap:7px"><i class="sk-sh" style="width:52%;height:11px"></i><i class="sk-sh" style="width:64%;height:15px"></i></div><i class="sk-sh" style="width:46px;height:13px"></i></div>' +
+      '</div>' +
+      '<div class="sk-sec">' +
+        '<div class="sk-head" style="justify-content:center"><i class="sk-sh" style="width:72px;height:17px"></i></div>' +
+        '<div class="sk-cal">' + cells + '</div>' +
+        '<div class="sk-sum" style="margin:14px 0 0"><i class="sk-sh" style="width:42%;height:12px"></i><i class="sk-sh" style="width:30%;height:11px"></i></div>' +
+      '</div>';
+  }
+  function skelFixedHTML(){
+    return '' +
+      '<div class="sk-card one" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">' +
+        '<div class="sk-col" style="gap:8px"><i class="sk-sh" style="width:54%;height:12px"></i><i class="sk-sh" style="width:74%;height:20px;border-radius:8px"></i><i class="sk-sh" style="width:40%;height:10px"></i></div>' +
+        '<div class="sk-col" style="gap:8px"><i class="sk-sh" style="width:54%;height:12px"></i><i class="sk-sh" style="width:74%;height:20px;border-radius:8px"></i><i class="sk-sh" style="width:40%;height:10px"></i></div>' +
+      '</div>' +
+      '<div class="sk-sec">' + skHead(88, 44) + '<div style="margin-top:6px">' + skRows(4) + '</div></div>' +
+      '<div class="sk-sec" style="padding-top:18px">' + skHead(118, 44) + '<div style="margin-top:6px">' + skRows(3) + '</div></div>';
+  }
+  function skeletonHTML(tab){
+    if (tab === 'list') return skelListHTML();
+    if (tab === 'analysis') return skelAnalysisHTML();
+    if (tab === 'fixed') return skelFixedHTML();
+    return skelHomeHTML();
+  }
+  function showSkeleton(kind){
+    var box = document.getElementById('skel');
+    var inner = document.getElementById('skelInner');
+    if (!box || !inner) return;
+    var tab = (kind === 'init') ? 'home' : state.tab;
+    if (tab !== 'list' && tab !== 'analysis' && tab !== 'fixed') tab = 'home';
+    inner.innerHTML = skeletonHTML(tab);
+    box.setAttribute('data-tab', tab);
+    box.removeAttribute('hidden');
+    box.setAttribute('aria-hidden', 'false');
+    if (skelState.revealTimer) { clearTimeout(skelState.revealTimer); skelState.revealTimer = 0; }
+    document.body.classList.remove('skel-reveal');
+    document.body.classList.add('skel-on');
+    skelState.on = true;
+    skelState.kind = kind;
+    if (skelState.maxTimer) { clearTimeout(skelState.maxTimer); skelState.maxTimer = 0; }
+    if (kind === 'init') {
+      /* 서버 응답이 아주 길어도 스켈레톤이 화면을 계속 가리지 않게 하는 안전장치 */
+      skelState.maxTimer = setTimeout(function(){ if (skelState.kind === 'init') hideSkeleton(); }, 8000);
+    }
+  }
+  function hideSkeleton(){
+    var box = document.getElementById('skel');
+    if (skelState.maxTimer) { clearTimeout(skelState.maxTimer); skelState.maxTimer = 0; }
+    skelState.on = false;
+    skelState.kind = '';
+    if (box) {
+      box.setAttribute('hidden', '');
+      box.setAttribute('aria-hidden', 'true');
+    }
+    if (document.body.classList.contains('skel-on')) {
+      document.body.classList.remove('skel-on');
+      document.body.classList.add('skel-reveal');
+      if (skelState.revealTimer) clearTimeout(skelState.revealTimer);
+      skelState.revealTimer = setTimeout(function(){
+        document.body.classList.remove('skel-reveal');
+        skelState.revealTimer = 0;
+      }, 260);
+    }
+  }
+
+  /* ---- 당겨서 새로고침 ---- */
+  function ptrBlocked(target){
+    if (ptrState.busy) return true;
+    if (skelState.on) return true;
+    if (anySheetOpen()) return true;
+    if (document.body.classList.contains('sheet-open')) return true;
+    if (document.body.classList.contains('drawer-open')) return true;
+    var dr = document.querySelector('.drawer.open');
+    if (dr) return true;
+    if ((window.scrollY || window.pageYOffset || 0) > 2) return true;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return true;
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '')) return true;
+    return false;
+  }
+
+  function ptrVisual(raw){
+    if (raw <= PTR_THRESHOLD) return raw;
+    return Math.min(PTR_THRESHOLD + (raw - PTR_THRESHOLD) * 0.35, 104);
+  }
+
+  function ptrPaint(raw){
+    var el = ptrNode();
+    if (!el) return;
+    var armed = raw >= PTR_THRESHOLD;
+    var y = -46 + ptrVisual(raw);
+    el.classList.add('show', 'drag');
+    el.classList.remove('busy', 'done');
+    el.classList.toggle('armed', armed);
+    el.setAttribute('aria-hidden', 'false');
+    el.style.opacity = String(Math.max(0, Math.min(1, raw / 32)));
+    el.style.transform = 'translate(-50%, ' + y.toFixed(1) + 'px)';
+    var t = ptrTextNode();
+    if (t) t.textContent = armed ? '놓으면 새로고침' : '당겨서 새로고침';
+  }
+
+  function ptrReset(){
+    ptrState.tracking = false;
+    ptrState.pulling = false;
+    ptrState.raw = 0;
+  }
+
+  function ptrClose(){
+    var el = ptrNode();
+    ptrReset();
+    if (!el) return;
+    el.setAttribute('aria-hidden', 'true');
+    el.classList.remove('drag', 'armed', 'show');
+    el.style.opacity = '';
+    el.style.transform = '';
+    setTimeout(function(){
+      if (ptrState.busy) return;
+      el.classList.remove('show', 'armed', 'busy', 'done', 'drag');
+      el.style.opacity = '';
+      el.style.transform = '';
+    }, 280);
+  }
+
+  function ptrRunRefresh(){
+    var el = ptrNode(), t = ptrTextNode();
+    ptrReset();
+    ptrState.busy = true;
+    if (el) {
+      el.setAttribute('aria-hidden', 'false');
+      el.classList.remove('drag', 'armed', 'done');
+      el.classList.add('show', 'busy');
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, 10px)';
+    }
+    if (t) t.textContent = '새로고침 중...';
+    showSkeleton('refresh');
+
+    var minWait = new Promise(function(resolve){ setTimeout(resolve, PTR_MIN_BUSY); });
+    var syncWait = new Promise(function(resolve){
+      try {
+        if (syncOn()) {
+          if (sync.timer) { clearTimeout(sync.timer); sync.timer = 0; }
+          var p = doPull();
+          if (p && typeof p.then === 'function') {
+            p.then(function(){ resolve(true); }, function(){ resolve(false); });
+            return;
+          }
+        }
+      } catch (e) {}
+      resolve(false);
+    });
+
+    Promise.all([minWait, syncWait]).then(function(){
+      /* 서버에서 받아온 내용(또는 이 기기에 저장된 내용)으로 화면 전체를 다시 그린다 */
+      try { render(); } catch (e) {}
+      hideSkeleton();
+      if (el) { el.classList.remove('busy'); el.classList.add('done'); }
+      if (t) t.textContent = '새로고침했어요';
+      setTimeout(function(){
+        ptrState.busy = false;
+        if (!el) return;
+        el.setAttribute('aria-hidden', 'true');
+        el.classList.remove('show', 'armed', 'busy', 'done', 'drag');
+        el.style.opacity = '';
+        el.style.transform = '';
+      }, 700);
+    }).catch(function(){
+      ptrState.busy = false;
+      hideSkeleton();
+      try { render(); } catch (e) {}
+    });
+  }
+
+  document.addEventListener('touchstart', function(e){
+    if (!e.touches || e.touches.length !== 1) { if (ptrState.pulling) ptrClose(); else ptrReset(); return; }
+    if (ptrBlocked(e.target)) { ptrReset(); return; }
+    var t = e.touches[0];
+    ptrState.tracking = true;
+    ptrState.pulling = false;
+    ptrState.startX = t.clientX;
+    ptrState.startY = t.clientY;
+    ptrState.raw = 0;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function(e){
+    if (!ptrState.tracking) return;
+    if (!e.touches || e.touches.length !== 1) { if (ptrState.pulling) ptrClose(); else ptrReset(); return; }
+    var t = e.touches[0];
+    var dy = t.clientY - ptrState.startY;
+    var dx = t.clientX - ptrState.startX;
+    if (!ptrState.pulling) {
+      /* 가로로 더 많이 움직이면 가로 스와이프(칩 줄·드로어)에 맡긴다 */
+      if (Math.abs(dx) > Math.abs(dy) + 6) { ptrReset(); return; }
+      /* 위로 스크롤하거나 입력칸을 만지고 있으면 시작하지 않는다 */
+      if (dy <= 0) { ptrReset(); return; }
+      if (dy < 4) return;
+      if (ptrBlocked(e.target)) { ptrReset(); return; }
+      ptrState.pulling = true;
+    }
+    if ((window.scrollY || window.pageYOffset || 0) > 2 || document.body.classList.contains('drawer-open')) { ptrClose(); return; }
+    if (e.cancelable) e.preventDefault();
+    ptrState.raw = dy;
+    ptrPaint(dy);
+  }, { passive: false });
+
+  document.addEventListener('touchend', function(){
+    if (!ptrState.tracking && !ptrState.pulling) return;
+    var wasPulling = ptrState.pulling;
+    var raw = ptrState.raw;
+    ptrState.tracking = false;
+    ptrState.pulling = false;
+    ptrState.raw = 0;
+    if (!wasPulling) return;
+    if (raw >= PTR_THRESHOLD) ptrRunRefresh();
+    else ptrClose();
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', function(){
+    if (ptrState.pulling) ptrClose(); else ptrReset();
+  }, { passive: true });
 
   /* ---------------- boot ---------------- */
   /* iOS 키보드·주소창 높이가 바뀌어도 시트의 저장 버튼이 가려지지 않게 한다 */
