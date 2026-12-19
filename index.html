@@ -2950,8 +2950,11 @@
   ];
   /* 월·일 / 슬래시 표기 / 일자 — 앞뒤가 숫자·글자에 붙어 있으면 날짜가 아니다
      뒤에 붙은 조사('14일에'·'12월 10일날')까지 같이 떼어 낸다.
-     점(.) 표기는 날짜로 보지 않는다 — '1.25'·'12.14'는 전부 금액이다. */
+     점(.) 표기도 '2026.12.14'나 '12.14 커피 5천'처럼 날짜로 쓰면 날짜로 읽는다 (아래 DATE_DOT_RE).
+     다만 '1.25'·'12.14'·'10.25'처럼 홀로 적힌 소수는 그대로 금액이다. */
   var DATE_NUM_RE = /(?:(?:(\d{1,2})\s*월\s*(\d{1,2})\s*일)|(?:(\d{1,2})\s*\/\s*(\d{1,2})(?![\d\/]))|(?:(\d{1,2})\s*일))(?:날|에)?(?![째차치])/g;
+  /* 점 날짜: 2026.12.14(연도.월.일) · 12.14(두 자리 월.두 자리 일) */
+  var DATE_DOT_RE = /(?:(\d{4})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})|(\d{2})\s*\.\s*(\d{2}))(?!\d|\.\d)/g;
 
   function daysInMonth(y, mo){
     return new Date(y, mo, 0).getDate();
@@ -3006,6 +3009,41 @@
       if (!iso) continue;
       found.push({ start: start, end: end, iso: iso });
     }
+    /* 점 날짜: '2026.12.14 커피 5천' · '12.14 커피 0.45'를 금액(20,261,200원 등)으로 오인하지 않는다 */
+    rx = new RegExp(DATE_DOT_RE.source, 'g');
+    while ((m = rx.exec(s)) !== null) {
+      if (m[0] === '') { rx.lastIndex++; continue; }
+      var dStart = m.index, dEnd = m.index + m[0].length;
+      var dPrev = dStart > 0 ? s.charAt(dStart - 1) : '';
+      var dNext = dEnd < s.length ? s.charAt(dEnd) : '';
+      if (dPrev && (/[\d.]/.test(dPrev) || isWordChar(dPrev))) continue;
+      /* 뒤에 숫자·소수점이 붙으면 날짜가 아니다 ('2026.12.14.5'·'12.14.15') */
+      if (dNext && (/\d/.test(dNext) || (dNext === '.' && /\d/.test(s.charAt(dEnd + 1))))) continue;
+      var dIso = '';
+      if (m[1] !== undefined) {
+        var dy = parseInt(m[1], 10), dmo = parseInt(m[2], 10), ddd = parseInt(m[3], 10);
+        if (dy >= 1900 && dy <= 2100 && dmo >= 1 && dmo <= 12 && ddd >= 1 && ddd <= daysInMonth(dy, dmo)) {
+          dIso = dy + '-' + pad(dmo) + '-' + pad(ddd);
+        }
+      } else if (m[4] !== undefined) {
+        var smo = parseInt(m[4], 10), sdd = parseInt(m[5], 10);
+        /* 두 자리 월.두 자리 일이면서 뒤에 다른 내용이 이어질 때만 날짜다
+           ('12.14'·'10.25'·'01.25'처럼 홀로 적힌 소수는 금액으로 남긴다) */
+        if (!(dNext && isWordChar(dNext)) && smo >= 1 && smo <= 12 && sdd >= 1 && sdd <= 31 && /^\s*\S/.test(s.slice(dEnd))) {
+          var sy = new Date().getFullYear();
+          if (sdd > daysInMonth(sy, smo)) sy -= 1;
+          if (sdd <= daysInMonth(sy, smo)) {
+            dIso = sy + '-' + pad(smo) + '-' + pad(sdd);
+            if (dIso > todayISO()) {
+              sy -= 1;
+              dIso = (sdd <= daysInMonth(sy, smo)) ? (sy + '-' + pad(smo) + '-' + pad(sdd)) : '';
+            }
+          }
+        }
+      }
+      if (!dIso) continue;
+      found.push({ start: dStart, end: dEnd, iso: dIso });
+    }
     found.sort(function(a, b){ return a.start - b.start; });
     /* 겹쳐 잡힌 건 앞의 것만 남긴다 */
     var out = [];
@@ -3038,7 +3076,9 @@
     if (!m) return { text: s, interest: 0 };
     var wordStart = m.index + m[1].length, wordEnd = wordStart + 2;
     var phrases = findPhrases(s);
-    var pick = null;
+    /* '이자' 바로 뒤에 오는 금액을 이자로 먼저 본다 ('한재호 6200 이자 800 빌려줌' → 이자 800).
+       뒤에 붙은 금액이 없을 때만 앞의 금액을 이자로 본다 ('800 이자 6200 빌려줌'). */
+    var pick = null, beforePick = null;
     for (var i = 0; i < phrases.length; i++) {
       var p = phrases[i];
       if (!(p.value > 0)) continue;
@@ -3046,9 +3086,10 @@
         pick = { p: p, a: wordStart, b: p.end }; break;
       }
       if (p.end <= wordStart && /^\s*[+:]?\s*$/.test(s.slice(p.end, wordStart))) {
-        pick = { p: p, a: p.start, b: wordEnd }; break;
+        beforePick = { p: p, a: p.start, b: wordEnd };
       }
     }
+    if (!pick) pick = beforePick;
     if (!pick || !(pick.p.value > 0)) return { text: s, interest: 0 };
     /* 이자로 뗄 금액 말에 원금으로 남을 다른 금액이 있어야 이자로 본다 */
     var others = phrases.filter(function(p){
@@ -3566,11 +3607,27 @@
   function loanRemain(l){ return Math.max(0, (Number(l && l.amount) || 0) - loanPaid(l)); }
   /* 빚에 붙은 이자 (0 이상) */
   function loanInterest(l){ return Math.max(0, Number(l && l.interest) || 0); }
-  /* 이자 포함 총액: 아직 정산 전이면 남은 원금 + 이자, 정산 완료면 원금 전액 + 이자.
+  /* 실제로 정산하면서 받은(갚은) 이자 — 정산 로그(settle)의 interest 합계 */
+  function loanInterestPaid(l){
+    var paid = 0;
+    if (l && Array.isArray(l.logs)) {
+      l.logs.forEach(function(g){
+        if (g && g.type === 'settle') paid += Math.max(0, Number(g.interest) || 0);
+      });
+    }
+    return paid;
+  }
+  /* 정산 완료된 빚에서 실제로 정산된 금액: 정산한 원금 + 실제로 받은(갚은) 이자.
+     원금만 정산하고 이자를 안 받았으면 약정 이자가 남아 있어도 원금만 센다. */
+  function loanSettledTotal(l){
+    return loanPaid(l) + loanInterestPaid(l);
+  }
+  /* 이자 포함 총액: 아직 정산 전이면 남은 원금 + 이자, 정산 완료면 실제로 정산된 금액(원금 + 받은 이자).
      (실제 통장·현금 잔액은 여전히 입출금된 원금 기준이고, 이 금액은 '받을 돈·갚을 돈' 표시용) */
   function loanTotal(l){
     if (!l) return 0;
-    return (l.settled ? (Number(l.amount) || 0) : loanRemain(l)) + loanInterest(l);
+    if (l.settled) return loanSettledTotal(l);
+    return loanRemain(l) + loanInterest(l);
   }
   /* 아직 정산하지 않은 받을 돈 / 갚을 돈 합계 (이자 포함 총액 기준) */
   function loanSums(){
@@ -5561,6 +5618,27 @@
     return parts.join(' · ');
   }
 
+  /* 카드 아랫줄: 원금·이자 안내. 정산 완료된 빚은 실제로 정산된 금액만 보여 주고,
+     이자를 안 받았으면 '미정산'이라고 적는다 (약정 이자가 남아 있어도 총액에 더하지 않는다) */
+  function loanInterestLine(l, itr){
+    if (!(itr > 0)) return '';
+    var cls = 'loan-interest' + (l.dir === 'lend' ? '' : ' borrow');
+    var parts;
+    if (!l.settled) {
+      parts = ['원금 ' + fmt(l.amount) + '원', '이자 ' + fmt(itr) + '원'];
+    } else {
+      var paidInt = loanInterestPaid(l);
+      if (paidInt >= itr) {
+        parts = ['원금 ' + fmt(l.amount) + '원', '이자 ' + fmt(itr) + '원'];
+      } else if (paidInt > 0) {
+        parts = ['원금 ' + fmt(loanPaid(l)) + '원', '이자 ' + fmt(paidInt) + '원 정산'];
+      } else {
+        parts = ['원금 ' + fmt(loanPaid(l)) + '원', '이자 ' + fmt(itr) + '원 미정산'];
+      }
+    }
+    return '<span class="' + cls + '"><span class="li-part">' + parts[0] + '</span> · <span class="li-part">' + parts[1] + '</span></span>';
+  }
+
   function loanRowHTML(l){
     var isLend = l.dir === 'lend';
     var itr = Number(l.interest) || 0;
@@ -5574,7 +5652,7 @@
         '<span class="loan-amt ' + (isLend ? 'lend' : 'borrow') + '">' + fmt(loanTotal(l)) + '원' +
           (!l.settled && loanPaid(l) > 0 ? '<small>남음</small>' : '') + '</span></span>' +
         '<span class="loan-sub">' + esc(loanSubText(l)) + '</span>' +
-        (itr > 0 ? '<span class="loan-interest' + (isLend ? '' : ' borrow') + '"><span class="li-part">원금 ' + fmt(l.amount) + '원</span> · <span class="li-part">이자 ' + fmt(itr) + '원</span></span>' : '') +
+        loanInterestLine(l, itr) +
       '</span>' + act +
     '</div>';
   }
@@ -5650,7 +5728,14 @@
     });
     var isLend = state.loanDir === 'lend';
     var editL = state.loanEditingId ? loanById(state.loanEditingId) : null;
-    if (editL && loanInterest(editL) > 0) {
+    if (editL && loanInterest(editL) > 0 && editL.settled && loanInterestPaid(editL) < loanInterest(editL)) {
+      /* 정산 완료된 빚: 약정 이자가 아니라 실제로 정산된 금액을 먼저 보여 준다 */
+      var ePaidInt = loanInterestPaid(editL);
+      $('#loanDesc').innerHTML = (isLend ? '받을 돈' : '갚을 돈') + ' 정산 금액 <b>' + fmt(loanTotal(editL)) + '원</b> · ' +
+        '<span class="nw">원금 ' + fmt(loanPaid(editL)) + '원</span> · ' +
+        (ePaidInt > 0 ? '<span class="nw">이자 ' + fmt(ePaidInt) + '원 정산</span>'
+          : '<span class="nw">이자 ' + fmt(loanInterest(editL)) + '원은 미정산</span>');
+    } else if (editL && loanInterest(editL) > 0) {
       /* 수정(상세) 시트: 카드 오른쪽 큰 금액과 같은 '이자 포함 총액'을 먼저 보여 준다 */
       $('#loanDesc').innerHTML = (isLend ? '받을 돈' : '갚을 돈') + ' 총액 <b>' + fmt(loanTotal(editL)) + '원</b> · ' +
         '<span class="nw">원금 ' + fmt(editL.amount) + '원</span> + <span class="nw">이자 ' + fmt(loanInterest(editL)) + '원</span>';
@@ -9113,7 +9198,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.5';
+  var APP_VERSION = 'v1.4.6';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 

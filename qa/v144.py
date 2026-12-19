@@ -99,7 +99,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(550)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(550)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check("버전 v1.4.5", ver == "v1.4.5", ver)
+            check("버전 v1.4.6", ver == "v1.4.6", ver)
             page.click('[data-sheet="about"] .sheet-x'); page.wait_for_timeout(350)
 
             # ---------- 5) 홈 카테고리별 지출 상세 시트 ----------
@@ -311,9 +311,11 @@ def main():
                 on: document.querySelector('.cal-cell.on').getAttribute('data-date'),
                 today: document.querySelector('.cal-cell.today').getAttribute('data-date'),
                 dayTitle: document.querySelector('#calDayTitle').textContent.trim() })""")
+            # 기대 문구는 실행한 날의 '오늘'에서 만든다 (예전엔 '12월 19일'이 하루 박혀 있어 다음 날부터 실패)
+            _today_md = "%d월 %d일" % (int(cal2["today"][5:7]), int(cal2["today"][8:10]))
             check("'오늘로' 누르면 오늘 날짜 선택 · 버튼 숨김",
                   cal2["btnHidden"] and cal2["on"] == cal2["today"] and cal2["month"] == "12월"
-                  and "12월 19일" in cal2["dayTitle"], cal2)
+                  and _today_md in cal2["dayTitle"], cal2)
 
             page.click("#calPrev"); page.wait_for_timeout(450)
             cal3 = page.evaluate("""() => ({ btnHidden: document.querySelector('#calToday').hidden,

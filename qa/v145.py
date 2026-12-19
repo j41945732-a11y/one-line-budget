@@ -155,7 +155,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(520)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(520)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check("버전 v1.4.5", ver == "v1.4.5", ver)
+            check("버전 v1.4.6", ver == "v1.4.6", ver)
             page.click('[data-sheet="about"] .sheet-x'); page.wait_for_timeout(320)
             page.keyboard.press("Escape"); page.wait_for_timeout(300)
             check("PTR·스켈레톤 요소 존재", page.evaluate("() => !!document.getElementById('ptr') && !!document.getElementById('skel')"))
