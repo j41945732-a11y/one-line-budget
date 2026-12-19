@@ -353,6 +353,27 @@
   .cd-amt{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right;white-space:nowrap}
   .cd-amt span{font-size:10.5px;font-weight:700;color:var(--ink-3);margin-left:4px}
 
+  /* 카테고리별 지출 상세 시트 */
+  .cs-total{padding:12px 14px;border-radius:16px;background:var(--fill);margin:6px 0 10px}
+  .cs-total .k{font-size:11.5px;font-weight:800;color:var(--ink-3)}
+  .cs-total .v{margin-top:3px;font-size:24px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .cs-total .v small{font-size:13px;font-weight:700;color:var(--ink-3);margin-left:2px}
+  .cs-total .s{margin-top:2px;font-size:11.5px;font-weight:700;color:var(--ink-3)}
+  .cs-list{display:flex;flex-direction:column;margin-top:2px}
+  .cs-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;width:100%;padding:10px 4px;border-radius:12px;text-align:left}
+  .cs-row + .cs-row{border-top:1px solid var(--line)}
+  .cs-row:active{background:var(--fill)}
+  .cs-l{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .cs-name{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:800;color:var(--ink-2)}
+  .cs-name .dot{width:8px;height:8px;border-radius:999px;background:var(--c);flex:none}
+  .cs-name b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+  .cs-bar{height:8px;border-radius:999px;background:var(--fill);overflow:hidden}
+  .cs-bar i{display:block;height:100%;border-radius:999px;background:var(--c)}
+  .cs-r{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;white-space:nowrap}
+  .cs-r b{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px;color:var(--ink)}
+  .cs-r span{font-size:11px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .cs-row[hidden]{display:none}
+
   /* ---------- monthly notice ---------- */
   .notice{
     display:flex;align-items:center;gap:7px;margin:10px 0 0;padding:7px 10px;border-radius:11px;
@@ -421,6 +442,7 @@
   .list-sum .i{color:var(--blue)}
   .list-sum .i b{color:var(--blue)}
   .list-sum .bar2{margin:0 4px;color:var(--line-2)}
+  .list-sum .trf-line{display:block;margin-top:2px}
   .filters.assetfilters{padding-top:2px}
   .fchip.asset{height:27px;font-size:11.5px;padding:0 10px}
   .fchip.asset .dot{display:inline-block;width:6px;height:6px;border-radius:999px;background:var(--ac,var(--ink-3));margin-right:4px;vertical-align:1px}
@@ -433,10 +455,11 @@
   .grp + .grp{margin-top:4px}
 
   /* ---------- analysis view ---------- */
-  .month-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 16px 4px}
+  .month-nav{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 16px 4px}
   .month-nav b{font-size:15px;font-weight:800;letter-spacing:-.4px}
   .month-nav button{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--ink-3)}
   .month-nav button:active{background:var(--fill)}
+  .month-nav .cal-today{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;height:30px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:var(--green-soft);color:var(--green-ink);font-size:12px;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
   .month-nav svg{width:17px;height:17px}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0;padding:6px 12px 2px}
   .cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--ink-3);padding:3px 0 5px}
@@ -1345,7 +1368,8 @@
   .ls-badge[hidden]{display:none}
   .ls-badge .q{display:inline;margin-right:4px;font-size:12.5px;font-weight:800;opacity:.78}
   .ls-badge .big{display:inline;font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums}
-  .ls-badge .sub{display:block;margin-top:3px;font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
+  .ls-badge .ls-extra{display:block;margin-top:3px;font-size:11.5px;font-weight:800;opacity:.92;font-variant-numeric:tabular-nums}
+  .ls-badge .sub{display:block;margin-top:2px;font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
   html[data-theme="dark"] .ls-badge{background:color-mix(in srgb,#2461E7 20%,transparent);color:#A8C4FF}
 
   @media (min-width:720px){
@@ -1523,6 +1547,7 @@
       <button id="calPrev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <b id="calMonthLabel">12월</b>
       <button id="calNext" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="cal-today" id="calToday" type="button" hidden>오늘로</button>
     </div>
     <div class="nsp" id="nspBanner" hidden>
       <span class="em">🔥</span>
@@ -2170,6 +2195,23 @@
     <button class="btn-primary full" id="monthToday">이번 달로 돌아가기</button>
   </section>
 
+  <section class="sheet" data-sheet="catsum" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>카테고리별 지출</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="cs-total">
+      <div class="k" id="catsumMonth">이번 달 총 지출</div>
+      <div class="v" id="catsumTotal">0<small>원</small></div>
+      <div class="s" id="catsumSub"></div>
+    </div>
+    <div class="cs-list" id="catsumList"></div>
+    <div class="vacant" id="catsumEmpty" hidden>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V13.5M4 20h16"/><rect x="7.6" y="9.5" width="3.4" height="10.5" rx="1" fill="currentColor" stroke="none" opacity=".55"/><rect x="13" y="5" width="3.4" height="15" rx="1" fill="currentColor" stroke="none"/></svg></div>
+      <b>이번 달 지출이 없어요</b>
+      <span>한 줄만 적으면 분류별로 보여요</span>
+    </div>
+    <p class="sheet-note" id="catsumNote">분류를 누르면 그 분류의 내역만 모아 보여요.</p>
+  </section>
+
   <section class="sheet" data-sheet="cat" hidden>
     <div class="grab"></div>
     <div class="sheet-head"><h3>분류 바꾸기</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
@@ -2363,9 +2405,9 @@
 
     <div class="sec-title"><span>🤝</span>빌린 돈 · 빌려준 돈</div>
     <div class="hilist">
-      <div class="hir"><b>손기택 2만 빌림</b><span>빌린 돈 20,000원으로 등록 · 자산은 +20,000원</span></div>
-      <div class="hir"><b>손기택 2만 빌려줌</b><span>빌려준 돈 20,000원으로 등록 · 자산은 -20,000원</span></div>
-      <div class="hir"><b>손기택 18000</b><span>이미 등록한 빚을 정산 (빌림/빌려줌을 안 적었을 때)</span></div>
+      <div class="hir"><b>김철수 2만 빌림</b><span>빌린 돈 20,000원으로 등록 · 자산은 +20,000원</span></div>
+      <div class="hir"><b>김철수 2만 빌려줌</b><span>빌려준 돈 20,000원으로 등록 · 자산은 -20,000원</span></div>
+      <div class="hir"><b>김철수 18000</b><span>이미 등록한 빚을 정산 (빌림/빌려줌을 안 적었을 때)</span></div>
     </div>
 
     <div class="sec-title"><span>🗂️</span>그 밖에</div>
@@ -4628,17 +4670,21 @@
       return;
     }
     var body;
+    /* 이체·빚 건수는 합계 줄 아래 별도 줄로 내려 깔끔하게 보여 준다 */
+    var extra = [];
+    if (trfCount) extra.push('🔁 이체 ' + trfCount + '건');
+    if (loanCount) extra.push('🤝 빚 ' + loanCount + '건');
     if (trfCount && !out && !inc) {
       /* 이체만 걸렸을 때는 '합계 0원' 대신 옮긴 돈을 보여 준다 */
-      body = '총 ' + count + '건 · 옮긴 돈 ' + fmt(trfSum) + '원' + (loanCount ? ' · 빚 ' + loanCount + '건' : '');
+      body = '총 ' + count + '건 · 옮긴 돈 ' + fmt(trfSum) + '원';
     } else {
       var net = inc - out;
       var sign = net < 0 ? '-' : (net > 0 ? '+' : '');
-      body = '총 ' + count + '건 · 합계 ' + sign + fmt(Math.abs(net)) + '원' +
-        (trfCount ? ' · 이체 ' + trfCount + '건' : '') + (loanCount ? ' · 빚 ' + loanCount + '건' : '');
+      body = '총 ' + count + '건 · 합계 ' + sign + fmt(Math.abs(net)) + '원';
     }
     el.innerHTML = '<span class="q">🔍 ' + esc(bits.join(' · ')) + '</span> ' +
       '<span class="big">' + body + '</span>' +
+      (extra.length ? ' <span class="ls-extra">' + extra.join(' · ') + '</span>' : '') +
       ((trfCount && !out && !inc) ? '' : ' <span class="sub">지출 -' + fmt(out) + '원 · 수입 +' + fmt(inc) + '원</span>');
     el.hidden = false;
     if (els.listSum) els.listSum.hidden = true;
@@ -4712,12 +4758,14 @@
     });
     /* 검색어·필터가 걸려 있으면 결과 총합을 리스트 맨 위에 큰 배너로 확실히 보여 준다 */
     renderListSearchSum(list.length, out, inc, trfSum, trfCount, loanCount);
+    var trfBits = [];
+    if (trfCount) trfBits.push('<span class="trf">🔁 이체 ' + trfCount + '건</span>');
+    if (loanCount) trfBits.push('<span class="trf">🤝 빚 ' + loanCount + '건</span>');
     els.listSum.innerHTML =
       '<span class="mo">' + monthLabel(state.view).replace(' 가계부', '') + '</span> 총 <b>' + list.length + '건</b>' +
       ' · 지출 <span class="o"><b>-' + fmt(out) + '원</b></span>' +
       ' <span class="bar2">/</span> 수입 <span class="i"><b>+' + fmt(inc) + '원</b></span>' +
-      (trfCount ? ' · <span class="trf">🔁 이체 ' + trfCount + '건</span>' : '') +
-      (loanCount ? ' · <span class="trf">🤝 빚 ' + loanCount + '건</span>' : '');
+      (trfBits.length ? '<span class="trf-line">' + trfBits.join(' · ') + '</span>' : '');
 
     maskNow();
     els.listEmpty.hidden = list.length > 0;
@@ -4799,6 +4847,9 @@
     if (ymOf(state.calSel) !== ym) state.calSel = ymOf(todayISO()) === ym ? todayISO() : ym + '-01';
 
     els.calMonthLabel.textContent = parts[1] + '월';
+    /* 오늘이 아닌 날을 골랐거나 다른 달을 보고 있을 때만 '오늘로' 버튼을 띄운다 */
+    var calTodayBtn = $('#calToday');
+    if (calTodayBtn) calTodayBtn.hidden = (ym === ymOf(todayISO()) && state.calSel === todayISO());
     var noSpend = noSpendInfo(ym, byDay);
     var html = '';
     for (var i = 0; i < firstDow; i++) html += '<div class="cal-cell blank"></div>';
@@ -6308,6 +6359,7 @@
     try {
       var cs = anySheetOpen() ? currentSheet() : null;
       if (cs && cs.getAttribute('data-sheet') === 'acctmgr') renderAcctMgr();
+      if (cs && cs.getAttribute('data-sheet') === 'catsum') renderCatSum();
     } catch (e) {}
     renderSync();
     renderHideBtn();
@@ -8079,6 +8131,9 @@
         focusQuickInput();
         return;
       }
+      /* 내역 탭 버튼을 누르면 걸려 있던 검색어·필터를 모두 풀고 전체 내역으로 보여 준다.
+         분석·자산 화면에서 특정 필터를 걸어 들어오는 길은 goTab('list')를 직접 불러 여기 걸리지 않는다. */
+      if (t === 'list') resetListFilters();
       goTab(t);
     });
   });
@@ -8111,7 +8166,7 @@
   $('#monthTitle').addEventListener('click', openMonth);
   $('#budgetPill').addEventListener('click', openBudget);
   $('#goList').addEventListener('click', function(){ goTab('list'); });
-  $('#goCats').addEventListener('click', function(){ goTab('analysis'); });
+  $('#goCats').addEventListener('click', function(){ openCatSum(); });
   $('#recurNoticeGo').addEventListener('click', applyRecur);
 
   /* 🧭 사이드 드로어: 메뉴 항목 · 프로필 · 로그아웃 */
@@ -8317,6 +8372,7 @@
     var d = new Date(p[0], p[1], 1);
     setView(d.getFullYear() + '-' + pad(d.getMonth() + 1));
   });
+  $('#calToday').addEventListener('click', function(){ setView(currentYM()); });
   $('#yearPrev').addEventListener('click', function(){ state.pickerYear--; renderMonthGrid(); });
   $('#yearNext').addEventListener('click', function(){ state.pickerYear++; renderMonthGrid(); });
   $('#monthGrid').addEventListener('click', function(e){
@@ -8422,6 +8478,66 @@
     renderListFilters();
     goTab('list');
   }
+
+  /* 내역 탭 기본 상태: 검색어·구분·분류·자산 필터 모두 '전체'로 되돌린다 */
+  function resetListFilters(){
+    state.listType = 'all';
+    state.listCat = 'all';
+    state.listAcct = 'all';
+    state.listQuery = '';
+    if (els.searchInput) els.searchInput.value = '';
+    renderListFilters();
+  }
+
+  /* ---------------- 카테고리별 지출 상세 시트 ---------------- */
+  function renderCatSum(){
+    var listEl = $('#catsumList');
+    if (!listEl) return;
+    var ym = state.view;
+    var r = catTotals(ym);
+    var totals = r.totals, sum = r.sum;
+    var counts = {};
+    allTx().forEach(function(t){
+      if (ymOf(t.date) !== ym || t.type === 'in') return;
+      var c = catOf(t);
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    var ordered = expenseCats().filter(function(c){ return (totals[c] || 0) > 0; })
+      .sort(function(a, b){ return totals[b] - totals[a]; });
+    var countSum = 0;
+    ordered.forEach(function(c){ countSum += counts[c] || 0; });
+
+    $('#catsumMonth').textContent = monthLabel(ym).replace(' 가계부', '') + ' 총 지출';
+    $('#catsumTotal').innerHTML = fmt(sum) + '<small>원</small>';
+    $('#catsumSub').textContent = sum > 0 ? ordered.length + '개 카테고리 · ' + countSum + '건' : '';
+    $('#catsumEmpty').hidden = sum > 0;
+    $('#catsumNote').hidden = !(sum > 0);
+    listEl.hidden = sum === 0;
+    listEl.innerHTML = ordered.map(function(c){
+      var amt = totals[c];
+      var pct = Math.round(amt / sum * 100);
+      var w = Math.min(100, Math.max(3, amt / sum * 100));
+      return '<button class="cs-row cat-' + c + '" type="button" data-cat-jump="' + esc(c) + '">' +
+        '<span class="cs-l"><span class="cs-name"><span class="dot"></span><b>' + esc(catName(c)) + '</b></span>' +
+        '<span class="cs-bar"><i style="width:' + w.toFixed(1) + '%"></i></span></span>' +
+        '<span class="cs-r"><b>' + fmt(amt) + '원</b><span>' + pct + '% · ' + (counts[c] || 0) + '건</span></span>' +
+      '</button>';
+    }).join('');
+  }
+  function openCatSum(){
+    renderCatSum();
+    openSheet('catsum');
+    var sh = $('[data-sheet="catsum"]');
+    if (sh) { try { sh.scrollTop = 0; } catch (e) {} }
+  }
+  var catsumListEl = $('#catsumList');
+  if (catsumListEl) catsumListEl.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cat-jump]');
+    if (!b) return;
+    closeSheet();
+    state.listAcct = 'all';
+    jumpToCat(b.getAttribute('data-cat-jump'));
+  });
 
   /* 내역 검색 자산 필터 */
   var assetFilterEl = $('#assetFilters');
@@ -8902,7 +9018,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.3';
+  var APP_VERSION = 'v1.4.4';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 

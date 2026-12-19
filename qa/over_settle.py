@@ -6,7 +6,7 @@ qa/over_settle_seed.json — 단, 기존 '한재호 7,700,000원' 빚 한 건은
 테스트 안에서 정산 완료 처리한다).
 
 검증 목록:
- 0) 37키 저장 데이터 로드, 버전 v1.4.3+, 콘솔 에러 0
+ 0) 37키 저장 데이터 로드, 버전 v1.4.4+, 콘솔 에러 0
  1) [이자 키워드·최근 내역] '한재호 6200 빌려줌 이자 800'
     - 미리보기 '받을 돈 6,200원 (이자 +800원 · 총 7,000원)', 자산은 원금 6,200원만 차감
     - 홈 최근 내역에 '빌려준 돈 · 한재호 · 이자 +800원 · -6,200원' 줄이 뜸
@@ -215,7 +215,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(450)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(550)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check(ver == "v1.4.3", "버전 v1.4.3 (실제 %r)" % ver)
+            check(ver == "v1.4.4", "버전 v1.4.4 (실제 %r)" % ver)
             close_sheets(page)
             page.keyboard.press("Escape"); page.wait_for_timeout(250)
 

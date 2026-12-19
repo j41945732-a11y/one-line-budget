@@ -185,7 +185,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(450)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(550)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check(ver == "v1.4.3", "버전 v1.4.3 (실제 %r)" % ver)
+            check(ver == "v1.4.4", "버전 v1.4.4 (실제 %r)" % ver)
             close_sheets(page)
             page.keyboard.press("Escape"); page.wait_for_timeout(250)
 
