@@ -836,6 +836,34 @@
   html[data-theme="dark"] .loan-logs .ll-amt.out{color:#FFA062}
   .loan-logs .ll-note{display:block;margin-top:1px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
 
+  /* ---------- credit: 외상 (나중에 갚기) ---------- */
+  .loan-sums .cell.credit{background:color-mix(in srgb,#6366F1 11%,transparent)}
+  .loan-sums .cell.credit .v{color:#4338CA}
+  .loan-sums .cell.creditDone{background:var(--green-soft)}
+  .loan-sums .cell.creditDone .v{color:var(--green-ink)}
+  html[data-theme="dark"] .loan-sums .cell.credit{background:color-mix(in srgb,#818CF8 20%,transparent)}
+  html[data-theme="dark"] .loan-sums .cell.credit .v,
+  html[data-theme="dark"] .loan-amt.credit,
+  html[data-theme="dark"] .loan-act.credit{color:#A5B4FC}
+  .loan-ico.credit{background:color-mix(in srgb,#6366F1 14%,transparent)}
+  .loan-amt.credit{color:#4338CA}
+  .loan-act.credit{background:color-mix(in srgb,#6366F1 13%,transparent);color:#4338CA}
+  .loan-act.credit:active{background:color-mix(in srgb,#6366F1 22%,transparent)}
+  .credit-pill{background:color-mix(in srgb,#6366F1 13%,transparent);color:#4338CA}
+  html[data-theme="dark"] .credit-pill{color:#A5B4FC}
+  .credit-ev .row-ico{background:color-mix(in srgb,#6366F1 14%,transparent);color:#4338CA}
+  .row-credit{flex:none;height:17px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;letter-spacing:-.2px;background:color-mix(in srgb,#6366F1 13%,transparent);color:#4338CA;white-space:nowrap}
+  html[data-theme="dark"] .row-credit{color:#A5B4FC}
+  .pv-chip.credit{background:color-mix(in srgb,#6366F1 14%,var(--surface));color:#4338CA;font-variant-numeric:tabular-nums}
+  html[data-theme="dark"] .pv-chip.credit{color:#C7D2FE}
+  .credit-line{background:color-mix(in srgb,#6366F1 10%,transparent);color:#3730A3}
+  html[data-theme="dark"] .credit-line{background:color-mix(in srgb,#6366F1 20%,transparent);color:#C7D2FE}
+  .loan-badge.credit-badge{background:color-mix(in srgb,#6366F1 10%,transparent);color:#3730A3}
+  .loan-badge.credit-badge:active{background:color-mix(in srgb,#6366F1 19%,transparent)}
+  html[data-theme="dark"] .loan-badge.credit-badge{background:color-mix(in srgb,#6366F1 20%,transparent);color:#C7D2FE}
+  #creditHomeEmpty span{display:block;margin-top:3px;font-size:11.5px}
+  .credit-sheet-logs{margin-top:4px}
+
   /* ---------- 📒 당겨서 새로고침 (Pull-to-Refresh) ---------- */
   .ptr{
     position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 6px);
@@ -1524,6 +1552,9 @@
     <button type="button" class="loan-badge" id="loanBadge" hidden>
       <span class="em">🔔</span><span class="tx" id="loanBadgeText"></span><span class="chev">›</span>
     </button>
+    <button type="button" class="loan-badge credit-badge" id="creditBadge" hidden>
+      <span class="em">🧾</span><span class="tx" id="creditBadgeText"></span><span class="chev">›</span>
+    </button>
 
     <div class="qi">
       <div class="qi-top">
@@ -1745,6 +1776,34 @@
           <div>빌려준 돈·빌린 돈을 적어 두면<br>잊지 않고 챙길 수 있어요</div>
         </div>
         <button class="add-line" id="loanHomeAdd">＋ 추가</button>
+      </div>
+    </section>
+
+    <section class="block" style="padding-bottom:18px" id="creditHomeSec">
+      <div class="sec-head">
+        <h2><span class="em">🧾</span>외상</h2>
+        <button class="more" id="creditHomeAll">전체
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="mini-card loan-card credit-card" id="creditHomeCard" style="margin:2px 0 0">
+        <div class="loan-sums credit-sums" id="creditHomeSums" hidden>
+          <div class="cell credit">
+            <div class="k">남은 외상</div>
+            <div class="v" id="creditHomeRemain">0원</div>
+            <div class="s">아직 안 갚은 외상</div>
+          </div>
+          <div class="cell creditDone">
+            <div class="k">갚은 외상</div>
+            <div class="v" id="creditHomePaid">0원</div>
+            <div class="s">지금까지 갚은 금액</div>
+          </div>
+        </div>
+        <div class="loan-list" id="creditHomeList"></div>
+        <button class="loan-more" id="creditHomeMore" hidden></button>
+        <div class="loan-empty" id="creditHomeEmpty">
+          <div>외상으로 산 게 있으면 여기에 쌓여요<br>‘편의점 5천 외상’처럼 적어 보세요</div>
+        </div>
       </div>
     </section>
 
@@ -2427,6 +2486,70 @@
     <button class="add-line" id="loanAddTop">＋ 기록 추가</button>
   </section>
 
+  <section class="sheet" data-sheet="creditlist" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>🧾 외상</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc">외상으로 산 날은 지출에 바로 잡히고 통장·현금은 그대로예요. 갚은 날 통장·현금에서 빠지고, 지출에는 다시 잡히지 않아요.</p>
+    <div class="mini-card loan-card" id="creditCard" style="margin:2px 0 0">
+      <div class="loan-sums" id="creditSums" hidden>
+        <div class="cell credit">
+          <div class="k">남은 외상</div>
+          <div class="v" id="creditRemainSum">0원</div>
+          <div class="s">아직 안 갚은 외상</div>
+        </div>
+        <div class="cell creditDone">
+          <div class="k">갚은 외상</div>
+          <div class="v" id="creditPaidSum">0원</div>
+          <div class="s">지금까지 갚은 금액</div>
+        </div>
+      </div>
+      <div class="loan-list" id="creditList"></div>
+      <button class="loan-more" id="creditSettledToggle" hidden>정산 완료 보기</button>
+      <div class="loan-settled" id="creditSettledList" hidden></div>
+      <div class="loan-empty" id="creditEmpty">
+        <div>외상으로 산 게 있으면 여기에 쌓여요<br>‘편의점 5천 외상’처럼 적어 보세요</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" data-sheet="credit" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="creditSheetTitle">🧾 외상</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc" id="creditDesc"></p>
+    <div class="loan-logs-wrap credit-sheet-logs" id="creditLogsWrap">
+      <span class="field-label" style="margin-top:2px">변동 내역</span>
+      <ul class="loan-logs" id="creditLogList"></ul>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-danger" id="creditUnsettle" hidden>마지막 정산 되돌리기</button>
+      <button type="button" class="btn-primary" id="creditSettleBtn">갚았어요</button>
+    </div>
+  </section>
+
+  <section class="sheet" data-sheet="creditsettle" hidden>
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="creditSettleTitle">외상 갚기</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <p class="sheet-desc" id="creditSettleDesc"></p>
+
+    <label class="field-label" for="creditSettleAmount" id="creditSettleAmountLabel">얼마 갚았나요?</label>
+    <div class="money-input" style="margin-top:0"><input id="creditSettleAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"><span class="won">원</span></div>
+    <div class="quick-row">
+      <button type="button" class="qbtn" id="creditSettleFull">전액</button>
+      <button type="button" class="qbtn" id="creditSettleHalf">절반</button>
+      <button type="button" class="qbtn ghost" data-credit-add="10000">+1만</button>
+      <button type="button" class="qbtn ghost" data-credit-add="clear">지우기</button>
+    </div>
+    <p class="sheet-note" id="creditSettleLeft" style="text-align:left"></p>
+
+    <span class="field-label">어느 자산에서 냈나요? (선택)</span>
+    <div class="chip-row" id="creditSettleAccts"></div>
+    <p class="sheet-note" id="creditSettleNote">고른 자산에서 갚은 만큼 빠져요. 지출·통계는 늘지 않아요.</p>
+    <div class="sheet-actions">
+      <p class="sheet-error" id="creditSettleError" hidden role="alert"></p>
+      <button type="button" class="btn-primary" id="creditSettleSave">갚았어요</button>
+    </div>
+  </section>
+
   <section class="sheet" data-sheet="favlist" hidden>
     <div class="grab"></div>
     <div class="sheet-head"><h3>원터치 즐겨찾기</h3><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
@@ -2503,6 +2626,14 @@
       <div class="hir"><b>김철수 2만 빌림</b><span>빌린 돈 20,000원으로 등록 · 자산은 +20,000원</span></div>
       <div class="hir"><b>김철수 2만 빌려줌</b><span>빌려준 돈 20,000원으로 등록 · 자산은 -20,000원</span></div>
       <div class="hir"><b>김철수 18000</b><span>이미 등록한 빚을 정산 (빌림/빌려줌을 안 적었을 때)</span></div>
+    </div>
+
+    <div class="sec-title"><span>🧾</span>외상 (나중에 갚기)</div>
+    <div class="hilist">
+      <div class="hir"><b>편의점 5천 외상</b><span>외상 5,000원 · 오늘 지출에 바로 잡히고 통장·현금은 그대로</span></div>
+      <div class="hir"><b>피시방 1만 외상</b><span>가게 이름 + 금액 + 외상 · ‘외상 편의점 5000’도 돼요</span></div>
+      <div class="hir"><b>편의점 5000</b><span>외상이 남아 있으면 갚음으로 기록 · 통장에서 빠지고 지출은 늘지 않아요</span></div>
+      <div class="hir"><b>편의점 5000 외상 갚음</b><span>외상 정산 · ‘편의점 외상 정산’은 남은 금액 전부</span></div>
     </div>
 
     <div class="sec-title"><span>🗂️</span>그 밖에</div>
@@ -3132,6 +3263,43 @@
       return '';
     }
 
+    /* 외상 키워드: '편의점 5천 외상' · '외상 편의점 5000' · '편의점 5000 외상으로' · '편의점 외상 정산'
+       같은 줄에 갚음·정산·상환 같은 말이 있으면 '갚는 것(settle)', 없으면 '외상으로 삼(purchase)'.
+       빚 키워드처럼 글자 수를 그대로 둔 채 공백으로 지워 금액 위치가 밀리지 않게 한다. */
+    var CREDIT_WORD_RE = /외상(?:값|으로|로서|했어요|했어|했음|함|했다|합니다|해요|해서|쓰기|쓰|은|는|도|을|를)?/;
+    var CREDIT_SETTLE_RE = /(갚|정산|상환|치워|치웠|치움|완납|클리어)/;
+    var creditMarks = [];
+    var creditSettleLine = false;
+    if (/외상/.test(raw)) {
+      var cRe = new RegExp(CREDIT_WORD_RE.source, 'g'), cm2;
+      while ((cm2 = cRe.exec(raw)) !== null) {
+        if (cm2[0] === '') { cRe.lastIndex++; continue; }
+        var afterC = raw.charAt(cm2.index + cm2[0].length);
+        if (afterC && /[가-힣A-Za-z]/.test(afterC)) continue;   /* '외상팀' 같은 다른 낱말은 건드리지 않는다 */
+        creditMarks.push({ start: cm2.index, end: cm2.index + cm2[0].length });
+      }
+      if (creditMarks.length) {
+        creditSettleLine = CREDIT_SETTLE_RE.test(raw);
+        var carr = raw.split('');
+        creditMarks.forEach(function(m2){
+          for (var ci = m2.start; ci < m2.end; ci++) carr[ci] = ' ';
+          m2.mode = creditSettleLine ? 'settle' : 'purchase';
+        });
+        raw = carr.join('');
+        if (creditSettleLine) {
+          /* 갚음·정산 같은 말도 지운다 — 이름('편의점')만 남게 (글자 수 유지) */
+          raw = raw.replace(/갚았어요|갚았어|갚았다|갚았음|갚음|갚기|갚아요|갚|정산|상환|치웠어요|치웠어|치움|치워|완납|클리어/g,
+            function(w){ return new Array(w.length + 1).join(' '); });
+        }
+      }
+    }
+    function creditIn(a, b){
+      for (var ci2 = 0; ci2 < creditMarks.length; ci2++) {
+        if (creditMarks[ci2].start >= a && creditMarks[ci2].start < b) return creditMarks[ci2].mode;
+      }
+      return '';
+    }
+
     /* 100원 미만도 기록한다 — 다만 '3명', '12월', '12:30'처럼 돈이 아닌 숫자는 빼고 */
     var all = findPhrases(raw).filter(function(p){ return p.value > 0 && !isNotMoneyPhrase(p, raw); });
     var phrases = all;
@@ -3145,6 +3313,28 @@
     }
 
     if (!phrases.length) {
+      /* '편의점 외상 정산' · '편의점 외상 갚았어'처럼 금액 없이 갚는 것만 적으면
+         남은 외상 금액 전부를 갚는 것으로 본다. */
+      if (creditSettleLine && creditMarks.length) {
+        var fullName = cleanupName(raw);
+        var fullAcct = null;
+        if (useAcct) {
+          var hitFull = takeAcct(fullName);
+          fullName = cleanupName(hitFull.text);
+          if (hitFull.acct) fullAcct = hitFull.acct;
+        }
+        var fullPlan = fullName ? creditSettlePlan(fullName, 0) : null;
+        if (fullPlan && fullPlan.pay > 0) {
+          var fullEntry = makeEntry(fullName, fullPlan.pay, null);
+          fullEntry.type = 'out';
+          fullEntry.cat = classifyCat(fullName);
+          fullEntry.creditMode = 'settle';
+          if (fullAcct) fullEntry.acct = fullAcct;
+          if (dateToks.length) fullEntry.date = dateToks[dateToks.length - 1].iso;
+          return [fullEntry];
+        }
+        return [];
+      }
       var lone = raw.match(/(억|만|천|백)\s*원/);
       if (lone) {
         var idx = lone.index + lone[0].indexOf(lone[1]);
@@ -3158,6 +3348,8 @@
         }
         var loneDir = dirIn(0, raw.length);
         if (loneDir) applyLoanDir(one, loneDir);
+        var loneCredit = creditIn(0, raw.length);
+        if (loneCredit) one.creditMode = loneCredit;
         if (dateToks.length) one.date = dateToks[dateToks.length - 1].iso;
         if (one.empty) { one.name = one.type === 'in' ? '수입' : '지출'; one.empty = false; }
         return [one];
@@ -3194,6 +3386,8 @@
         if (e.acct) inherit = e.acct;
       }
       if (dir) applyLoanDir(e, dir);
+      var cmode = creditIn(prevEnd, nextStart);
+      if (cmode) e.creditMode = cmode;
       out.push(e);
       prevEnd = attached ? aEnd + attached.length : aEnd;
     });
@@ -3203,6 +3397,8 @@
     var last = out[out.length - 1];
     var tailDir = dirIn(prevEnd, raw.length);
     if (tailDir && last && !last.loanDir) applyLoanDir(last, tailDir);
+    var tailCredit = creditIn(prevEnd, raw.length);
+    if (tailCredit && last && !last.creditMode) last.creditMode = tailCredit;
     if (hitTail.acct && last && !last.acct) last.acct = hitTail.acct;
     if (tail && last && last.empty) {
       last.name = tail;
@@ -3886,6 +4082,201 @@
     return p;
   }
 
+  /* ---------------- 외상 (credit / 나중에 갚기) ----------------
+     외상으로 산 날: 지출(tx)로 바로 잡히되 통장·현금은 그대로다.
+       → tx에는 accountId를 붙이지 않고 creditId만 붙인다 (잔액 계산에서 빠짐).
+     외상 갚은 날: 지출(tx)을 새로 만들지 않고 외상 기록(credit:)에 settle 로그만 더한다.
+       → acctBalances가 그 settle 로그(accountId)만큼만 통장·현금을 깎는다.
+       → 그래서 총 지출·분류별 지출에 두 번 잡히지 않는다. */
+  var KEY_CREDIT = 'credit:';
+  function allCredits(){
+    return readKeys(KEY_CREDIT, function(v){
+      return v && v.id && typeof v.name === 'string' && v.name.length > 0 && Array.isArray(v.logs);
+    });
+  }
+  function creditById(id){
+    if (!id) return null;
+    for (var i = 0, l = allCredits(); i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+  function storeCredit(c){ return lsSet(KEY_CREDIT + c.id, JSON.stringify(c)); }
+  function removeCredit(id){ lsRemove(KEY_CREDIT + id); }
+  function creditNameKey(name){ return loanNameKey(name); }
+  function creditSortLogs(c){
+    return (c && Array.isArray(c.logs) ? c.logs.slice() : []).sort(function(a, b){
+      var ka = String((a && a.date) || '') + ' ' + String((a && a.time) || '');
+      var kb = String((b && b.date) || '') + ' ' + String((b && b.time) || '');
+      if (ka !== kb) return ka.localeCompare(kb);
+      return (Number(a && a.created) || 0) - (Number(b && b.created) || 0);
+    });
+  }
+  function creditPurchased(c){
+    var s = 0;
+    ((c && c.logs) || []).forEach(function(g){ if (g && g.type === 'purchase') s += Number(g.amount) || 0; });
+    return s;
+  }
+  function creditPaid(c){
+    var s = 0;
+    ((c && c.logs) || []).forEach(function(g){ if (g && g.type === 'settle') s += Number(g.amount) || 0; });
+    return s;
+  }
+  function creditRemain(c){ return Math.max(0, creditPurchased(c) - creditPaid(c)); }
+  function creditSettled(c){ return creditPurchased(c) > 0 && creditRemain(c) <= 0; }
+  function creditSortKey(c){
+    var logs = creditSortLogs(c), last = logs[logs.length - 1];
+    return String((last && last.date) || c.date || '') + ' ' + (c.created || 0);
+  }
+  function creditSums(){
+    var out = { remain: 0, paid: 0, open: 0, all: 0 };
+    allCredits().forEach(function(c){
+      out.all++;
+      var rem = creditRemain(c);
+      out.remain += rem;
+      out.paid += creditPaid(c);
+      if (rem > 0) out.open++;
+    });
+    return out;
+  }
+  /* 같은 이름의 외상 기록 찾기 (미정산 우선, 없으면 가장 최근 기록에 이어 붙임) */
+  function findCreditSame(name){
+    var key = creditNameKey(name);
+    if (!key) return null;
+    var list = allCredits().filter(function(c){ return creditNameKey(c.name) === key; });
+    if (!list.length) return null;
+    list.sort(function(a, b){
+      var ao = creditRemain(a) > 0 ? 0 : 1, bo = creditRemain(b) > 0 ? 0 : 1;
+      if (ao !== bo) return ao - bo;
+      return creditSortKey(b).localeCompare(creditSortKey(a));
+    });
+    return list[0];
+  }
+  /* 외상으로 산 한 건을 장부에 더한다 — 같은 이름의 외상이 있으면 합쳐진다 */
+  function addCreditPurchase(name, amount, date, txId, forceId){
+    var rec = forceId ? creditById(forceId) : findCreditSame(name);
+    if (!rec) rec = { id: forceId || uid(), name: name, created: Date.now(), logs: [] };
+    rec.logs = rec.logs || [];
+    var amt = Math.round(Number(amount) || 0);
+    rec.logs.push({ date: date || todayISO(), time: nowHM(), amount: amt, type: 'purchase', txId: txId || '', note: '', created: Date.now() });
+    if (!rec.date || date < rec.date) rec.date = date || rec.date || todayISO();
+    if (rec.settledAt && creditRemain(rec) > 0) delete rec.settledAt;
+    storeCredit(rec);
+    return rec;
+  }
+  /* 외상 갚기 한 건을 장부에 더한다 (통장·현금 차감은 acctBalances가 이 로그를 보고 계산) */
+  function applyCreditSettle(c, pay, accountId, date){
+    if (!c || !(pay > 0)) return creditRemain(c);
+    var d = date || todayISO();
+    c.logs = c.logs || [];
+    var amt = Math.round(pay);
+    c.logs.push({ date: d, time: nowHM(), amount: amt, type: 'settle', accountId: accountId || '', note: '', created: Date.now() });
+    if (creditRemain(c) <= 0) c.settledAt = d;
+    storeCredit(c);
+    return creditRemain(c);
+  }
+  /* 빠른 입력 '외상 갚음' → 어느 외상 기록의 정산인지 고른다 */
+  function creditSettlePlan(entryName, amount){
+    var open = allCredits().filter(function(c){ return creditRemain(c) > 0; });
+    if (!open.length) return null;
+    var hits = [];
+    open.forEach(function(c){ var sc = loanNameHit(entryName, c.name); if (sc) hits.push({ c: c, score: sc }); });
+    if (!hits.length) return null;
+    hits.sort(function(a, b){
+      if (a.score !== b.score) return b.score - a.score;
+      return creditSortKey(a.c).localeCompare(creditSortKey(b.c));
+    });
+    var c = hits[0].c, rem = creditRemain(c);
+    var pay = amount > 0 ? Math.min(amount, rem) : rem;
+    return { credit: c, name: c.name, rem: rem, pay: pay, over: amount > rem ? amount - rem : 0, total: pay };
+  }
+  /* 빠른 입력 한 건 → 외상 정산 계획 (갚을 자산까지 정한다)
+     반드시 남은 외상이 있을 때만 잡는다. 빚(loan) 정산이 먼저 걸린 건은 여기까지 오지 않는다. */
+  function creditSettleOf(entry, ctx){
+    if (!entry || (ctx && (ctx.dutch || ctx.loanSettled))) return null;
+    if (entry.type === 'in' || entry.sign === '+') return null;
+    var p = creditSettlePlan(entry.name, entry.amount);
+    if (!p) return null;
+    var lastAcct = '';
+    for (var i = (p.credit.logs || []).length - 1; i >= 0; i--) {
+      var g = p.credit.logs[i];
+      if (g && g.type === 'settle' && g.accountId) { lastAcct = g.accountId; break; }
+    }
+    var a = entry.acct || (lastAcct ? acctBy(lastAcct) : null);
+    if (!a) { var r = payAcctFor(p.pay, acctBalances()); a = (r && r.acct) || entryAcct(); }
+    p.acct = a || null;
+    return p;
+  }
+  /* 외상 상세의 '마지막 정산 되돌리기' — 마지막 settle 로그만 뺀다 */
+  function unsettleCredit(id){
+    var c = creditById(id);
+    if (!c) return null;
+    var logs = c.logs || [], idx = -1;
+    for (var i = logs.length - 1; i >= 0; i--) if (logs[i] && logs[i].type === 'settle') { idx = i; break; }
+    if (idx < 0) return null;
+    var g = logs[idx];
+    logs.splice(idx, 1);
+    if (c.settledAt) delete c.settledAt;
+    if (!logs.length) removeCredit(c.id); else storeCredit(c);
+    return { amount: Math.round(Number(g.amount) || 0), name: c.name, gone: !logs.length };
+  }
+  /* 외상으로 산 내역(tx)을 지울 때: 연결된 외상 로그도 함께 뗀다.
+     남은 구매가 하나도 없으면 외상 기록 자체를 지워 (갚은 기록·통장 차감도 원상복구). */
+  function unlinkCreditPurchaseTx(tx){
+    if (!tx) return;
+    var c = tx.creditId ? creditById(tx.creditId) : null;
+    if (!c) {
+      var all = allCredits();
+      for (var i = 0; i < all.length && !c; i++) {
+        var hit = (all[i].logs || []).some(function(g){ return g && g.type === 'purchase' && g.txId === tx.id; });
+        if (hit) c = all[i];
+      }
+    }
+    if (!c) return;
+    c.logs = (c.logs || []).filter(function(g){ return !(g && g.type === 'purchase' && g.txId === tx.id); });
+    var leftPurchase = c.logs.some(function(g){ return g && g.type === 'purchase'; });
+    if (!leftPurchase) { removeCredit(c.id); return; }
+    if (c.settledAt && creditRemain(c) > 0) delete c.settledAt;
+    storeCredit(c);
+  }
+  /* 외상으로 산 내역(tx)을 수정할 때: 외상 로그의 금액·날짜·이름을 맞춰 준다.
+     연결된 외상 id를 돌려준다 (이름이 바뀌면 다른 외상 기록으로 옮겨 갈 수 있다). */
+  function syncCreditTxEdit(oldTx, nextTx){
+    if (!oldTx || !oldTx.creditId) return '';
+    var c = creditById(oldTx.creditId);
+    if (!c) {
+      var all = allCredits();
+      for (var i = 0; i < all.length && !c; i++) {
+        var hit = (all[i].logs || []).some(function(g){ return g && g.type === 'purchase' && g.txId === oldTx.id; });
+        if (hit) c = all[i];
+      }
+    }
+    if (!c) return oldTx.creditId;
+    var log = null;
+    (c.logs || []).forEach(function(g){ if (g && g.type === 'purchase' && g.txId === oldTx.id) log = g; });
+    if (!log) return c.id;
+    var newName = nextTx.name || oldTx.name;
+    log.amount = Math.round(Number(nextTx.amount) || 0);
+    log.date = nextTx.date || log.date;
+    if (creditNameKey(newName) !== creditNameKey(c.name)) {
+      c.logs = c.logs.filter(function(g){ return g !== log; });
+      var hasPurchase = c.logs.some(function(g){ return g && g.type === 'purchase'; });
+      if (!hasPurchase) removeCredit(c.id);
+      else { if (c.settledAt && creditRemain(c) > 0) delete c.settledAt; storeCredit(c); }
+      var target = findCreditSame(newName);
+      if (!target) target = { id: uid(), name: newName, created: Date.now(), logs: [] };
+      log.note = '';
+      target.logs = target.logs || [];
+      target.logs.push(log);
+      if (!target.date || log.date < target.date) target.date = log.date;
+      if (target.settledAt && creditRemain(target) > 0) delete target.settledAt;
+      storeCredit(target);
+      return target.id;
+    }
+    if (!c.date || log.date < c.date) c.date = log.date;
+    if (c.settledAt && creditRemain(c) > 0) delete c.settledAt;
+    storeCredit(c);
+    return c.id;
+  }
+
   function acctBalances(){
     var out = {};
     acctCache.list.forEach(function(a){ out[a.id] = Number(a.opening) || 0; });
@@ -3918,6 +4309,16 @@
       } else if (l.settled && l.settleAccountId && out[l.settleAccountId] !== undefined) {
         out[l.settleAccountId] += (l.dir === 'borrow' ? -l.amount : l.amount);
       }
+    });
+    /* 외상 갚기: 갚은 로그(settle)의 accountId에서만 그만큼 빠진다.
+       외상으로 산 순간(purchase 로그)에는 잔액을 건드리지 않는다. */
+    allCredits().forEach(function(c){
+      (c.logs || []).forEach(function(g){
+        if (!g || g.type !== 'settle') return;
+        var cid = g.accountId || '';
+        if (!cid || out[cid] === undefined) return;
+        out[cid] -= Math.round(Number(g.amount) || 0);
+      });
     });
     return out;
   }
@@ -4190,6 +4591,10 @@
     loanOpen: false,
     settleLoanId: null,
     settleAccountId: '',
+    creditOpen: false,
+    creditViewId: null,
+    creditSettleId: null,
+    creditSettleAccountId: '',
     catmId: null,
     catmEmoji: '🏷️',
     catmColor: '#E5484D',
@@ -4271,6 +4676,8 @@
     budAlertTail: $('#budAlertTail'),
     loanBadge: $('#loanBadge'),
     loanBadgeText: $('#loanBadgeText'),
+    creditBadge: $('#creditBadge'),
+    creditBadgeText: $('#creditBadgeText'),
     acRow: $('#acRow'),
     listSearchSum: $('#listSearchSum')
   };
@@ -4493,6 +4900,7 @@
       '<span class="row-main">' +
         '<span class="pill">' + esc(catName(c)) + '</span>' +
         '<span class="row-top"><span class="row-name">' + esc(t.name || '내역') + '</span>' +
+          (t.creditId ? '<span class="row-credit">🧾 외상</span>' : '') +
           (a ? '<span class="row-acct" style="--ac:' + esc(a.color || kindInfo(a).color) + '">' + esc(a.name) + '</span>' : '') +
         '</span>' +
         '<span class="row-sub">' + sub + '</span>' +
@@ -4560,7 +4968,27 @@
       '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
     '</button>';
   }
-  /* 한 달치 활동: 일반 기록(tx) + 이체(trf) + 빚 등록·정산(loan)을 날짜·시간 순으로 섞어 보여 준다 */
+  /* 외상 갚기 한 줄 (최근 내역·내역 타임라인용): 통장·현금에서 빠지는 정산.
+     외상으로 산 순간은 일반 지출 tx에 🧾 외상 배지로 보인다. */
+  function creditActivityRowHTML(c, g){
+    var amt = Math.round(Number(g && g.amount) || 0);
+    var sub = dayLabel(g && g.date) + ((g && g.time) ? ' ' + esc(g.time) : '');
+    if (g && g.note) sub += ' · ' + esc(g.note);
+    var a = acctBy(g && g.accountId);
+    return '<button class="row loan-ev credit-ev" data-credit-open="' + esc(c.id) + '">' +
+      '<span class="row-ico">🧾</span>' +
+      '<span class="row-main">' +
+        '<span class="pill credit-pill">🧾 외상 정산</span>' +
+        '<span class="row-top"><span class="row-name">' + esc(c.name) + '</span>' +
+          (a ? '<span class="row-acct" style="--ac:' + esc(a.color || kindInfo(a).color) + '">' + esc(a.name) + '</span>' : '') +
+        '</span>' +
+        '<span class="row-sub">' + sub + '</span>' +
+      '</span>' +
+      '<span class="row-amt">-' + fmt(amt) + '원</span>' +
+      '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>' +
+    '</button>';
+  }
+  /* 한 달치 활동: 일반 기록(tx) + 이체(trf) + 빚 등록·정산(loan) + 외상 갚기(credit)를 날짜·시간 순으로 섞어 보여 준다 */
   function activityOf(ym){
     var list = monthTx(ym).map(function(t){
       return { kind: 'tx', date: t.date || '', time: t.time || '', created: t.created || 0, tx: t };
@@ -4578,6 +5006,15 @@
           created: Number(g.created) || ((l.created || 0) + gi + 1), loan: l, log: g, logIdx: gi });
       });
     });
+    /* 외상은 갚은 로그(settle)만 한 줄씩 보여 준다 — 산 순간은 지출 tx 쪽에 🧾 외상 배지로 나온다 */
+    allCredits().forEach(function(c){
+      (c.logs || []).forEach(function(g, gi){
+        if (!g || g.type !== 'settle') return;
+        if (ymOf(g.date) !== ym) return;
+        list.push({ kind: 'credit', date: g.date || '', time: g.time || '',
+          created: Number(g.created) || ((c.created || 0) + gi + 1), credit: c, log: g, logIdx: gi });
+      });
+    });
     list.sort(function(a, b){
       var ka = a.date + ' ' + a.time;
       var kb = b.date + ' ' + b.time;
@@ -4589,6 +5026,7 @@
   function activityRowHTML(it){
     if (it && it.kind === 'trf') return trfRowHTML(it.raw);
     if (it && it.kind === 'loan') return loanActivityRowHTML(it.loan, it.log);
+    if (it && it.kind === 'credit') return creditActivityRowHTML(it.credit, it.log);
     return rowHTML(it.tx);
   }
 
@@ -4762,7 +5200,7 @@
   function txMatches(t, q){
     var c = catOf(t);
     var a = acctBy(t.accountId);
-    var hay = [t.name || '', catName(c), a ? a.name : '', a ? (a.alias || '') : ''].join(' ').toLowerCase();
+    var hay = [t.name || '', catName(c), a ? a.name : '', a ? (a.alias || '') : '', t.creditId ? '외상' : ''].join(' ').toLowerCase();
     if (hay.indexOf(q) !== -1) return true;
     if (/^[\d,\s원]+$/.test(String(q))) {
       var d = String(q).replace(/[^\d]/g, '');
@@ -4802,7 +5240,7 @@
     box.innerHTML = ah;
   }
 
-  function renderListSearchSum(count, out, inc, trfSum, trfCount, loanCount){
+  function renderListSearchSum(count, out, inc, trfSum, trfCount, loanCount, creditCount){
     var el = els.listSearchSum;
     if (!el) return;
     var bits = [];
@@ -4826,6 +5264,7 @@
     var extra = [];
     if (trfCount) extra.push('🔁 이체 ' + trfCount + '건');
     if (loanCount) extra.push('🤝 빚 ' + loanCount + '건');
+    if (creditCount) extra.push('🧾 외상 ' + creditCount + '건');
     if (trfCount && !out && !inc) {
       /* 이체만 걸렸을 때는 '합계 0원' 대신 옮긴 돈을 보여 준다 */
       body = '총 ' + count + '건 · 옮긴 돈 ' + fmt(trfSum) + '원';
@@ -4863,6 +5302,15 @@
     return amt > 0 && Math.round(Number(g.amount) || 0) === amt;
   }
 
+  /* 외상 갚기 검색: 이름·배지(외상 정산)·금액 */
+  function creditActMatches(it, q){
+    var c = it.credit, g = it.log || {};
+    var hay = [c.name || '', '외상 정산', '외상', g.note || ''].join(' ').toLowerCase();
+    if (hay.indexOf(q) !== -1) return true;
+    var amt = parseMoney(q);
+    return amt > 0 && Math.round(Number(g.amount) || 0) === amt;
+  }
+
   function renderList(){
     var q = state.listQuery.trim().toLowerCase();
     var list = activityOf(state.view).filter(function(it){
@@ -4889,6 +5337,17 @@
         }
         return !q || loanActMatches(it, q);
       }
+      if (it.kind === 'credit') {
+        if (state.listType === 'trf') return false;
+        if (state.listType !== 'all' && state.listType !== 'out') return false;
+        if (state.listCat !== 'all') return false;
+        if (state.listAcct !== 'all') {
+          var ca = (it.log && it.log.accountId) || '';
+          if (state.listAcct === 'none') { if (ca) return false; }
+          else if (ca !== state.listAcct) return false;
+        }
+        return !q || creditActMatches(it, q);
+      }
       var t = it.tx;
       if (state.listType === 'trf') return false;
       if (state.listType !== 'all' && t.type !== state.listType) return false;
@@ -4902,17 +5361,19 @@
     });
 
     /* 이체·빚은 총 지출·수입 합계에 들어가지 않는다 (몇 건인지만 따로 보여 준다) */
-    var out = 0, inc = 0, trfSum = 0, trfCount = 0, loanCount = 0;
+    var out = 0, inc = 0, trfSum = 0, trfCount = 0, loanCount = 0, creditCount = 0;
     list.forEach(function(it){
       if (it.kind === 'trf') { trfSum += it.raw.amount; trfCount++; return; }
       if (it.kind === 'loan') { loanCount++; return; }
+      if (it.kind === 'credit') { creditCount++; return; }
       if (it.tx.type === 'in') inc += it.tx.amount; else out += it.tx.amount;
     });
     /* 검색어·필터가 걸려 있으면 결과 총합을 리스트 맨 위에 큰 배너로 확실히 보여 준다 */
-    renderListSearchSum(list.length, out, inc, trfSum, trfCount, loanCount);
+    renderListSearchSum(list.length, out, inc, trfSum, trfCount, loanCount, creditCount);
     var trfBits = [];
     if (trfCount) trfBits.push('<span class="trf">🔁 이체 ' + trfCount + '건</span>');
     if (loanCount) trfBits.push('<span class="trf">🤝 빚 ' + loanCount + '건</span>');
+    if (creditCount) trfBits.push('<span class="trf">🧾 외상 ' + creditCount + '건</span>');
     els.listSum.innerHTML =
       '<span class="mo">' + monthLabel(state.view).replace(' 가계부', '') + '</span> 총 <b>' + list.length + '건</b>' +
       ' · 지출 <span class="o"><b>-' + fmt(out) + '원</b></span>' +
@@ -6090,6 +6551,213 @@
     toast('정산을 되돌렸어요');
   }
 
+  /* ---------------- render: credits (외상) ---------------- */
+  function creditDaysOpen(c){
+    var d = c.date || ((creditSortLogs(c)[0] || {}).date) || '';
+    var p = String(d).split('-').map(Number);
+    if (p.length < 3 || !p[2]) return 0;
+    var a = new Date(p[0], p[1] - 1, p[2]);
+    var t = todayISO().split('-').map(Number);
+    var b = new Date(t[0], t[1] - 1, t[2]);
+    var diff = Math.floor((b - a) / 86400000);
+    return diff > 0 ? diff : 0;
+  }
+  function creditRowHTML(c){
+    var rem = creditRemain(c), total = creditPurchased(c), paid = creditPaid(c), settled = creditSettled(c);
+    var logs = creditSortLogs(c);
+    var firstDate = c.date || (logs[0] && logs[0].date) || '';
+    var parts = [];
+    if (firstDate) parts.push(dayLabel(firstDate));
+    if (settled) {
+      parts.push((c.settledAt && c.settledAt !== firstDate) ? '정산 ' + dayLabel(c.settledAt) : '정산 완료');
+    } else {
+      var days = creditDaysOpen(c);
+      if (days >= 1) parts.push(days + '일째');
+      if (paid > 0) parts.push('총 ' + fmt(total) + '원 중 ' + fmt(paid) + '원 갚음');
+    }
+    var act = settled
+      ? '<button type="button" class="loan-act" data-credit-unsettle="' + esc(c.id) + '">되돌리기</button>'
+      : '<button type="button" class="loan-act credit" data-credit-settle="' + esc(c.id) + '">갚았어요</button>';
+    return '<div class="loan-row credit-row" data-credit-edit="' + esc(c.id) + '">' +
+      '<span class="loan-ico credit">🧾</span>' +
+      '<span class="loan-main">' +
+        '<span class="loan-top"><span class="loan-name">' + esc(c.name) + '</span>' +
+        '<span class="loan-amt credit">' + fmt(settled ? total : rem) + '원' + (!settled && paid > 0 ? '<small>남음</small>' : '') + '</span></span>' +
+        '<span class="loan-sub">' + esc(parts.join(' · ')) + '</span>' +
+      '</span>' + act +
+    '</div>';
+  }
+
+  function renderCredits(){
+    var all = allCredits();
+    var open = all.filter(function(c){ return creditRemain(c) > 0; })
+      .sort(function(a, b){ return creditSortKey(b).localeCompare(creditSortKey(a)); });
+    var done = all.filter(function(c){ return !(creditRemain(c) > 0); })
+      .sort(function(a, b){ return creditSortKey(b).localeCompare(creditSortKey(a)); });
+    var sums = creditSums();
+
+    /* 자산 탭: 자산 밑의 🧾 외상 칸 */
+    var hs = $('#creditHomeSums');
+    if (hs) {
+      hs.hidden = all.length === 0;
+      $('#creditHomeRemain').textContent = fmt(sums.remain) + '원';
+      $('#creditHomePaid').textContent = fmt(sums.paid) + '원';
+      var HOME_N = 3;
+      var hl = $('#creditHomeList');
+      hl.innerHTML = open.slice(0, HOME_N).map(creditRowHTML).join('');
+      hl.hidden = open.length === 0;
+      var hmore = $('#creditHomeMore');
+      hmore.hidden = open.length <= HOME_N;
+      if (!hmore.hidden) hmore.textContent = '미정산 외상 ' + open.length + '곳 전체 보기 ›';
+      var he = $('#creditHomeEmpty');
+      he.hidden = open.length > 0;
+      if (open.length === 0) {
+        he.innerHTML = all.length
+          ? '<div>지금은 갚을 외상이 없어요</div><span>갚은 내역은 ‘전체’에서 볼 수 있어요</span>'
+          : '<div>외상으로 산 게 있으면 여기에 쌓여요<br>‘편의점 5천 외상’처럼 적어 보세요</div>';
+      }
+    }
+
+    /* 외상 전체 시트 */
+    var ss = $('#creditSums');
+    if (ss) {
+      ss.hidden = all.length === 0;
+      $('#creditRemainSum').textContent = fmt(sums.remain) + '원';
+      $('#creditPaidSum').textContent = fmt(sums.paid) + '원';
+      var cl = $('#creditList');
+      cl.innerHTML = open.map(creditRowHTML).join('');
+      cl.hidden = open.length === 0;
+      var ce = $('#creditEmpty');
+      ce.hidden = open.length > 0 || (state.creditOpen && done.length > 0);
+      if (!ce.hidden) {
+        ce.innerHTML = all.length
+          ? '<div>지금은 갚을 외상이 없어요</div><span>갚은 내역은 아래 ‘정산 완료’에서 볼 수 있어요</span>'
+          : '<div>외상으로 산 게 있으면 여기에 쌓여요<br>‘편의점 5천 외상’처럼 적어 보세요</div>';
+      }
+      var toggle = $('#creditSettledToggle');
+      toggle.hidden = done.length === 0;
+      toggle.textContent = state.creditOpen ? '정산 완료 ' + done.length + '건 접기' : '정산 완료 ' + done.length + '건 보기';
+      var sl = $('#creditSettledList');
+      sl.hidden = !(done.length && state.creditOpen);
+      sl.innerHTML = sl.hidden ? '' : done.map(creditRowHTML).join('');
+    }
+
+    /* 홈 배지: 미갚은 외상이 있을 때만 */
+    if (els.creditBadge) {
+      els.creditBadge.hidden = sums.remain <= 0;
+      if (sums.remain > 0) {
+        var top = open[0];
+        els.creditBadgeText.innerHTML = '미갚은 외상 <b>' + fmt(sums.remain) + '원</b>' +
+          (top ? ' · ' + esc(top.name) + (open.length > 1 ? ' 외 ' + (open.length - 1) : '') : '');
+        els.creditBadge.setAttribute('aria-label', '미갚은 외상 ' + fmt(sums.remain) + '원 · 외상 목록 열기');
+      }
+    }
+    maskNow();
+  }
+
+  function creditLogRowsHTML(c){
+    return creditSortLogs(c).map(function(g){
+      var isP = g.type === 'purchase';
+      var amt = Math.round(Number(g.amount) || 0);
+      var dl = loanLogDateLabel(g.date);
+      var a = acctBy(g.accountId);
+      var txt = (isP ? '+' : '-') + fmt(amt) + '원';
+      var note = isP ? ('외상' + (g.time ? ' · ' + g.time : '')) : ('갚음' + (g.time ? ' · ' + g.time : ''));
+      if (!isP && a) note += ' · ' + a.name;
+      if (!isP && !a) note += ' · 자산 없이';
+      return '<li><span class="ll-date">' + esc(dl) + (dl ? ' ·' : '') + '</span>' +
+        '<span class="ll-body"><span class="ll-amt ' + (isP ? 'in' : 'out') + '">' + esc(txt) + '</span>' +
+        '<span class="ll-note">' + esc(note) + '</span></span></li>';
+    }).join('');
+  }
+
+  function openCreditDetail(id){
+    var c = creditById(id);
+    if (!c) return;
+    state.creditViewId = id;
+    var total = creditPurchased(c), paid = creditPaid(c), rem = creditRemain(c);
+    $('#creditSheetTitle').textContent = '🧾 외상 · ' + c.name;
+    $('#creditDesc').innerHTML = esc(c.name) + ' · 총 외상 <b>' + fmt(total) + '원</b> · 갚은 <b>' + fmt(paid) + '원</b> · ' +
+      (rem > 0 ? '남은 <b>' + fmt(rem) + '원</b>' : '다 갚았어요');
+    $('#creditLogList').innerHTML = creditLogRowsHTML(c);
+    var hasSettle = (c.logs || []).some(function(g){ return g && g.type === 'settle'; });
+    $('#creditUnsettle').hidden = !hasSettle;
+    $('#creditSettleBtn').hidden = rem <= 0;
+    openSheet('credit');
+    var sh = $('[data-sheet="credit"]');
+    if (sh) { try { sh.scrollTop = 0; } catch (e) {} }
+  }
+
+  function renderCreditSettleAccts(){
+    var cur = state.creditSettleAccountId || '';
+    var html = '<button type="button" class="acct-chip' + (cur ? '' : ' on') + '" data-credit-acct="">자산 없이</button>';
+    html += acctCache.list.map(function(a){
+      return '<button type="button" class="acct-chip' + (a.id === cur ? ' on' : '') + '" data-credit-acct="' + esc(a.id) + '" style="--ac:' + esc(a.color || kindInfo(a).color) + '"><span class="dot"></span>' + esc(a.name) + '</button>';
+    }).join('');
+    $('#creditSettleAccts').innerHTML = html;
+  }
+  function renderCreditSettleLeft(){
+    var c = state.creditSettleId ? creditById(state.creditSettleId) : null;
+    if (!c) return;
+    var rem = creditRemain(c);
+    var amt = parseMoney($('#creditSettleAmount').value);
+    var pay = Math.min(Math.max(0, amt), rem);
+    var after = Math.max(0, rem - pay);
+    $('#creditSettleLeft').textContent = '남은 외상 ' + fmt(rem) + '원' +
+      (amt > 0 ? ' → 갚으면 ' + fmt(after) + '원 남아요' : '') +
+      (amt > rem ? ' · 남은 금액보다 ' + fmt(amt - rem) + '원 많아 남은 만큼만 정산돼요' : '');
+    var a = acctBy(state.creditSettleAccountId || '');
+    $('#creditSettleNote').textContent = a
+      ? '고른 자산(' + a.name + ')에서 ' + fmt(pay) + '원이 빠져요 · 이미 잡힌 지출이라 통계는 늘지 않아요.'
+      : '자산에는 반영하지 않아요 · 이미 잡힌 지출이라 통계는 늘지 않아요.';
+  }
+  function openCreditSettle(id){
+    var c = creditById(id);
+    if (!c) return;
+    var rem = creditRemain(c);
+    if (!(rem > 0)) { toast('이미 다 갚았어요'); return; }
+    state.creditSettleId = id;
+    var r = payAcctFor(rem, acctBalances());
+    state.creditSettleAccountId = (r && r.acct) ? r.acct.id : '';
+    $('#creditSettleTitle').textContent = '🧾 ' + c.name + ' 외상 갚기';
+    $('#creditSettleDesc').innerHTML = esc(c.name) + ' · 남은 외상 <b>' + fmt(rem) + '원</b>';
+    $('#creditSettleAmount').value = fmt(rem);
+    var err = $('#creditSettleError');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    renderCreditSettleAccts();
+    renderCreditSettleLeft();
+    openSheet('creditsettle');
+    var sh = $('[data-sheet="creditsettle"]');
+    if (sh) { try { sh.scrollTop = 0; } catch (e) {} }
+  }
+  var creditSaving = false;
+  function saveCreditSettle(){
+    if (creditSaving) return;
+    var c = state.creditSettleId ? creditById(state.creditSettleId) : null;
+    if (!c) { closeSheet(); return; }
+    var rem = creditRemain(c);
+    var amt = parseMoney($('#creditSettleAmount').value);
+    if (!(amt > 0)) {
+      var e = $('#creditSettleError');
+      if (e) { e.hidden = false; e.textContent = '갚은 금액을 적어 주세요'; }
+      try { $('#creditSettleAmount').focus(); } catch (er) {}
+      return;
+    }
+    var pay = Math.min(amt, rem);
+    var acctId = state.creditSettleAccountId || '';
+    snapshot('외상 갚기');
+    creditSaving = true;
+    var left = applyCreditSettle(c, pay, acctId, todayISO());
+    closeSheet();
+    render();
+    creditSaving = false;
+    var a = acctBy(acctId);
+    toast('🧾 ' + c.name + ' 외상 ' + fmt(pay) + '원 갚음' +
+      (left > 0 ? ' · ' + fmt(left) + '원 남았어요' : ' 완료') +
+      (a ? ' · ' + a.name + ' -' + fmt(pay) + '원' : ' · 자산 연결 없이') +
+      ' · 지출은 늘지 않았어요');
+  }
+
   /* ---------------- 빠른 입력: 최근 내역 자동완성 칩 ----------------
      최근 내역을 ‘이름 + 금액 + 자산’으로 묶어 몇 번 썼는지·마지막이 언제인지 세어 두고,
      입력한 글자와 이름이 겹치는 것을 최신·자주 쓴 순으로 최대 4개 보여 준다.
@@ -6233,7 +6901,7 @@
        친구들이 낼 1인 금액(per)을 기준으로 받을 돈 = per × 친구 수,
        내 몫 = 총액 − 받을 돈 → 내 몫 + 받을 돈이 항상 총액과 정확히 같다 */
     var dutch = null;
-    if (sp.people >= 2 && entries.length === 1 && !entries[0].loanDir && entries[0].type === 'out' && entries[0].amount >= sp.people) {
+    if (sp.people >= 2 && entries.length === 1 && !entries[0].loanDir && !entries[0].creditMode && entries[0].type === 'out' && entries[0].amount >= sp.people) {
       var total = entries[0].amount;
       var friends = sp.people - 1;
       var per = Math.round(total / sp.people);
@@ -6253,14 +6921,28 @@
     var settles = entries.map(function(e, i){
       if (skipIdx && skipIdx[i]) return null;
       if (e.loanDir) return null;   /* 빌림·빌려줌은 정산이 아니라 새 빚 등록 */
+      if (e.creditMode === 'settle' || e.creditMode === 'purchase') return null; /* 외상 표시가 붙은 건은 빚 정산으로 보지 않는다 */
       return loanSettleOf(e, { dutch: dutch });
+    });
+    /* 외상 정산:
+       · '편의점 5000 외상 갚음' · '편의점 외상 정산' → 무조건 외상 정산 (빚보다 우선)
+       · '편의점 5000' · '편의점 5천' → 빚 정산이 없고 같은 이름의 남은 외상이 있을 때만 외상 갚기
+       (빚과 외상이 같은 이름으로 둘 다 있으면 '편의점 5000'은 기존처럼 빚부터 정산한다) */
+    var creditSettles = entries.map(function(e, i){
+      if (skipIdx && skipIdx[i]) return null;
+      if (e.loanDir || e.creditMode === 'purchase') return null;
+      if (settles[i]) return null;
+      if (dutch && i === 0) return null;
+      if (e.creditMode === 'settle') return creditSettleOf(e, { loanSettled: false });
+      if (e.creditMode) return null;
+      return creditSettleOf(e, { loanSettled: !!settles[i] });
     });
     /* 이자 금액은 빌림/빌려줌으로 등록하는 한 건에만 붙인다 */
     if (interestAmt > 0 && entries.length === 1 && entries[0].loanDir) entries[0].interest = interestAmt;
 
-    /* 할부: 낱건 지출에만 붙는다 (여러 건·빚·더치페이와 섞으면 애매해서 일반 기록으로 둔다) */
+    /* 할부: 낱건 지출에만 붙는다 (여러 건·빚·더치페이·외상과 섞으면 애매해서 일반 기록으로 둔다) */
     var instInfo = null;
-    if (inst && entries.length === 1 && !entries[0].loanDir && entries[0].type === 'out' && !dutch) {
+    if (inst && entries.length === 1 && !entries[0].loanDir && !entries[0].creditMode && entries[0].type === 'out' && !dutch) {
       var amounts = instAmounts(entries[0].amount, inst.months);
       if (amounts) instInfo = { months: inst.months, total: entries[0].amount, amounts: amounts, per: amounts[0] };
     }
@@ -6277,7 +6959,8 @@
       acct: accts.length ? accts[0] : entryAcct(),
       accts: accts,
       entries: entries,
-      settles: settles
+      settles: settles,
+      creditSettles: creditSettles
     };
   }
 
@@ -6285,7 +6968,7 @@
   function showLoanLine(st){
     var el = els.loanLine;
     if (!el) return;
-    if (!st) { el.hidden = true; el.innerHTML = ''; return; }
+    if (!st) { el.hidden = true; el.innerHTML = ''; el.className = 'dutch-line loan-line'; return; }
     var isLend = st.dir === 'lend';
     var txt;
     if (st.skip) {
@@ -6308,6 +6991,36 @@
     }
     el.hidden = false;
     el.innerHTML = '<span>🤝</span><span>' + txt + '</span>';
+  }
+
+  /* 외상 갚기 안내 한 줄 */
+  function showCreditSettleLine(cs){
+    var el = els.loanLine;
+    if (!el) return;
+    var left = Math.max(0, cs.rem - cs.pay);
+    var txt = '<b>' + esc(cs.name) + ' 외상</b> ' + fmt(cs.pay) + '원 ' +
+      (left > 0 ? '갚음 · <b>' + fmt(left) + '원</b> 남아요' : '전부 갚아요') +
+      (cs.over > 0 ? ' · 남은 외상보다 ' + fmt(cs.over) + '원 많아 남은 만큼만 정산돼요' : '') +
+      ' · ' + (cs.acct ? esc(cs.acct.name) + ' -' + fmt(cs.pay) + '원' : '자산 연결 없이') +
+      ' · 지출·통계는 늘지 않아요';
+    el.className = 'dutch-line loan-line credit-line';
+    el.hidden = false;
+    el.innerHTML = '<span>🧾</span><span>' + txt + '</span>';
+  }
+
+  /* 외상으로 사는 안내 한 줄 */
+  function showCreditPurchaseLine(p){
+    var el = els.loanLine;
+    if (!el) return;
+    var rec = findCreditSame(p.name);
+    var before = rec ? creditRemain(rec) : 0;
+    var after = before + p.amount;
+    var txt = (p.date && p.date !== todayISO() ? '<b>' + esc(dayLabel(p.date)) + '</b> 날짜로 · ' : '') +
+      '<b>' + esc(p.name) + ' ' + fmt(p.amount) + '원</b> 외상 · 지출에는 바로 잡히고 통장·현금은 그대로예요 · 남은 외상 <b>' +
+      fmt(after) + '원</b>' + (before > 0 ? ' (이미 ' + fmt(before) + '원 + 합쳐서)' : '');
+    el.className = 'dutch-line loan-line credit-line';
+    el.hidden = false;
+    el.innerHTML = '<span>🧾</span><span>' + txt + '</span>';
   }
 
   /* 빌림·빌려줌 등록 안내 한 줄 */
@@ -6409,8 +7122,36 @@
         maskNow(els.preview.parentElement);
         return;
       }
+      var cs = ctx.creditSettles ? ctx.creditSettles[0] : null;
+      if (cs && !cs.skip) {
+        /* 외상 갚기로 인식 — 탭하면 일반 기록으로 바꿀 수 있다 */
+        els.preview.className = 'pv multi';
+        els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          dateBadgeOf(entries[0].date) +
+          '<button class="pv-chip credit" data-pvloan="0">🧾 ' + esc(cs.name) + ' 외상 갚기 (-' + fmt(cs.pay) + '원)</button>';
+        els.submitBtn.textContent = '외상 갚기';
+        showCreditSettleLine(cs);
+        maskNow(els.preview.parentElement);
+        return;
+      }
       var p = applyOverride(entries[0]);
       var c = catOf(p);
+      if (p.creditMode === 'purchase' && p.type !== 'in') {
+        /* 외상으로 사기: 지출에는 바로 잡히고 통장·현금은 그대로 */
+        els.preview.className = 'pv multi';
+        els.preview.innerHTML = (ctx.alias ? badge : '<span class="spark">✦</span>') +
+          dateBadgeOf(p.date) +
+          '<span class="pv-chip credit">🧾 외상</span>' +
+          '<button class="pv-chip cat cat-' + c + '" data-pvcat="0"><span class="dot"></span>' + esc(catName(c)) + '</button>' +
+          '<span class="sep">·</span>' +
+          '<span class="pv-chip name">' + esc(p.name) + '</span>' +
+          '<span class="sep">·</span>' +
+          '<span class="pv-chip amt static">-' + fmt(p.amount) + '원</span>';
+        els.submitBtn.textContent = '외상 기록';
+        showCreditPurchaseLine(p);
+        maskNow(els.preview.parentElement);
+        return;
+      }
       if (ctx.inst && p.type === 'out') {
         /* 카드 할부: 이번 달부터 N개월로 나눠 기록한다는 걸 미리보기에서 바로 보여 준다 */
         var ins = ctx.inst;
@@ -6481,6 +7222,13 @@
           (sti.dir === 'lend' ? '받을 돈 정산 +' : '빚 갚기 -') + chipFmt(sti.total) +
           (sti.over > 0 ? ' + 초과 ' + chipFmt(sti.over) + ' ' + (sti.dir === 'lend' ? '수입' : '지출') : '') + '</button>';
       }
+      var csi = ctx.creditSettles ? ctx.creditSettles[i] : null;
+      if (csi && !csi.skip) {
+        return '<button class="pv-chip credit" data-pvloan="' + i + '">' + dtag + '🧾 ' + esc(csi.name) + ' 외상 갚기 -' + chipFmt(csi.pay) + '</button>';
+      }
+      if (e.creditMode === 'purchase') {
+        return '<span class="pv-chip credit">' + dtag + '🧾 ' + esc(e.name) + ' ' + chipFmt(e.amount) + ' 외상</span>';
+      }
       var c2 = catOf(e);
       return '<button class="pv-chip cat cat-' + c2 + '" data-pvcat="' + i + '"><span class="dot"></span>' + dtag +
         (e.acct ? esc(acctShort(e.acct)) + ' · ' : '') +
@@ -6518,6 +7266,7 @@
     renderBudgetAlert();
     renderAccounts();
     renderLoans();
+    renderCredits();
     renderRecent();
     renderCats();
     renderFavs();
@@ -6561,7 +7310,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (tab === 'analysis') renderCalendar();
     if (tab === 'list') renderList();
-    if (tab === 'fixed') { renderAccounts(); renderLoans(); renderFixed(); }
+    if (tab === 'fixed') { renderAccounts(); renderLoans(); renderCredits(); renderFixed(); }
     maskNow();
   }
 
@@ -7258,7 +8007,13 @@
       date: date, time: tx.time || nowHM(), created: tx.created || Date.now()
     };
     if (tx.recurId) next.recurId = tx.recurId;
-    if (state.editAccountId) next.accountId = state.editAccountId;
+    if (tx.creditId) {
+      /* 외상으로 산 내역: 지출(out)만 가능 · 통장·현금에는 바로 반영하지 않는다(accountId 없음) */
+      next.type = 'out';
+      next.cat = (state.editType !== 'in' && state.editCat && !isIncomeCat(state.editCat))
+        ? normalizeCat('out', state.editCat) : classifyCat(name);
+      if (!next.cat || next.cat === 'income' || isIncomeCat(next.cat)) next.cat = classifyCat(name);
+    } else if (state.editAccountId) next.accountId = state.editAccountId;
     snapshot('내역 수정');
     /* 분류를 바꿔 적었으면, 이 이름을 다음부터 그 분류로 기억한다 */
     var learned = '';
@@ -7266,6 +8021,11 @@
       var keys = learnKeysFor(name);
       keys.forEach(function(k){ setLearn(k, cat); });
       if (keys.length) learned = keys[0];
+    }
+    if (tx.creditId) {
+      /* 외상 장부의 개별 로그(금액·날짜·이름)도 함께 맞춘다 — 남은 외상·통계가 어긋나지 않게 */
+      var cidNext = syncCreditTxEdit(tx, next);
+      next.creditId = cidNext || tx.creditId;
     }
     saveTx(next);
     closeSheet();
@@ -7285,6 +8045,8 @@
       return;
     }
     snapshot('내역 삭제');
+    var dtx = allTx().filter(function(t){ return t.id === state.editingId; })[0];
+    if (dtx && dtx.creditId) unlinkCreditPurchaseTx(dtx); /* 외상 장부의 구매 로그도 함께 뗀다 */
     removeTx(state.editingId);
     closeSheet();
     render();
@@ -7372,6 +8134,9 @@
   /* ---------------- accounts UI ---------------- */
   function renderEditAccts(){
     var wrap = $('#editAcctWrap');
+    /* 외상으로 산 내역은 통장·현금에 바로 반영되지 않으므로 자산 고르기를 감춘다 */
+    var edTx = state.editingId ? allTx().filter(function(t){ return t.id === state.editingId; })[0] : null;
+    if (edTx && edTx.creditId) { wrap.hidden = true; return; }
     if (!acctCache.list.length) { wrap.hidden = true; return; }
     wrap.hidden = false;
     var cur = state.editAccountId || '';
@@ -7780,6 +8545,15 @@
           sub: l.dir === 'lend' ? '받은 돈 · 정산' : '갚은 돈 · 정산' });
       }
     });
+    /* 외상 갚기: 갚은 로그가 이 자산에서 빠진다 */
+    allCredits().forEach(function(c){
+      (c.logs || []).forEach(function(g, gi){
+        if (!g || g.type !== 'settle' || g.accountId !== id) return;
+        out.push({ kind: 'credit', date: g.date || '', time: g.time || '', created: Number(g.created) || ((c.created || 0) + gi + 1),
+          amount: Math.round(Number(g.amount) || 0), sign: -1, title: c.name,
+          sub: '외상 갚음', creditId: c.id });
+      });
+    });
     out.sort(function(x, y){
       var kx = x.date + ' ' + x.time, ky = y.date + ' ' + y.time;
       if (kx !== ky) return ky.localeCompare(kx);
@@ -7799,6 +8573,9 @@
     } else if (it.kind === 'trf') {
       ico = '<span class="ahv-ico">🔁</span>';
       attr = ' data-trf="' + esc(it.trf.id) + '"';
+    } else if (it.kind === 'credit') {
+      ico = '<span class="ahv-ico">🧾</span>';
+      attr = ' data-credit-open="' + esc(it.creditId) + '"';
     } else {
       ico = '<span class="ahv-ico">' + (it.sign > 0 ? '📥' : '📤') + '</span>';
     }
@@ -7971,15 +8748,33 @@
     /* ‘빌림/빌려줌’이 적힌 건은 지출·수입이 아니라 빚 등록으로 뻗는다 */
     var loanOf = {};
     toSave.forEach(function(p, i){ if (p.loanDir && !settleOf[i]) loanOf[i] = p; });
-    var txEntries = toSave.filter(function(p, i){ return !settleOf[i] && !loanOf[i]; });
+    /* 외상 갚기: 지출(tx) 대신 외상 장부의 settle 로그로만 기록한다 (통장은 그 로그만큼 빠짐) */
+    var creditSettleMap = {};
+    (ctx.creditSettles || []).forEach(function(st, i){
+      if (st && !st.skip && toSave[i] && !settleOf[i] && !(dutch && i === 0)) creditSettleMap[i] = st;
+    });
+    /* 외상으로 사기: 지출(tx)은 저장하지만 accountId 없이(잔액 그대로) + 외상 장부에 purchase 로그 */
+    var creditOf = {};
+    toSave.forEach(function(p, i){
+      if (p.creditMode !== 'purchase' || p.loanDir || settleOf[i] || creditSettleMap[i]) return;
+      var cType = (toSave.length === 1 && state.override) ? state.override.type : p.type;
+      if (cType === 'in') return; /* 미리보기에서 수입으로 바꾼 건은 일반 수입 */
+      creditOf[i] = p;
+    });
+    var txEntries = toSave.filter(function(p, i){ return !settleOf[i] && !loanOf[i] && !creditSettleMap[i] && !creditOf[i]; });
     /* 더치페이는 내 통장에서 전액이 나가므로, 자산은 전체 금액 기준으로 고른다 */
     var planEntries = dutch ? [{ name: toSave[0].name, amount: dutch.total, type: 'out', acct: toSave[0].acct }] : txEntries;
-    var res = plansFor(planEntries, (ctx.matched && !settleOf[0] && !loanOf[0]) ? ctx.acct : null);
+    var res = plansFor(planEntries, (ctx.matched && !settleOf[0] && !loanOf[0] && !creditSettleMap[0] && !creditOf[0]) ? ctx.acct : null);
     var onlySettle = !res.plans.length && Object.keys(settleOf).length > 0;
     var loanList = Object.keys(loanOf).map(function(k){ return loanOf[k]; });
-    var onlyLoan = !res.plans.length && !onlySettle && loanList.length > 0;
+    var creditList = Object.keys(creditOf).map(function(k){ return creditOf[k]; });
+    var creditSettleList = Object.keys(creditSettleMap).map(function(k){ return creditSettleMap[k]; });
+    var onlyCreditSettle = !res.plans.length && !onlySettle && creditSettleList.length > 0;
+    var onlyLoan = !res.plans.length && !onlySettle && !onlyCreditSettle && loanList.length > 0;
     snapshot(onlySettle ? '빚 정산'
+      : onlyCreditSettle ? '외상 갚기'
       : onlyLoan ? (loanList[0].loanDir === 'borrow' ? '빌린 돈 등록' : '빌려준 돈 등록')
+      : (!res.plans.length && creditList.length > 0 && !loanList.length) ? '외상 기록'
       : '기록');
     var firstId = null, viewDate = '';
     var base = Date.now();
@@ -8045,6 +8840,39 @@
       loanResults.push({ merged: false, loan: loanRec, dir: dir, addAmt: addAmt, addInt: addInt, acct: a, date: addDate });
     });
 
+    /* 외상으로 사기: 지출(tx)에는 바로 잡히되 accountId는 붙이지 않는다(통장·현금 그대로).
+       같은 이름의 외상이 있으면 그 장부에 purchase 로그를 합친다. */
+    var creditResults = [];
+    creditList.forEach(function(p, i){
+      var addDate = p.date || state.entryDate;
+      var amt = Math.round(p.amount);
+      var rec0 = findCreditSame(p.name);
+      var tx = {
+        id: uid(), name: p.name, amount: amt, type: 'out',
+        cat: normalizeCat('out', p.cat),
+        date: addDate, time: nowHM(), created: base + 300 + i,
+        creditId: rec0 ? rec0.id : ''
+      };
+      var rec = addCreditPurchase(p.name, amt, addDate, tx.id, rec0 ? rec0.id : '');
+      tx.creditId = rec.id;
+      saveTx(tx);
+      if (!firstId) { firstId = tx.id; viewDate = addDate; }
+      creditResults.push({ credit: rec, tx: tx, date: addDate, addAmt: amt, name: p.name });
+    });
+
+    /* 외상 갚기: 외상 장부에 settle 로그만 더한다 (지출 tx는 만들지 않는다).
+       통장·현금 차감은 acctBalances가 이 settle 로그를 보고 계산하므로 지출에는 두 번 잡히지 않는다. */
+    var creditDone = [];
+    Object.keys(creditSettleMap).forEach(function(k){
+      var st = creditSettleMap[k];
+      var acctId = st.acct ? st.acct.id : '';
+      var kEntry = toSave[Number(k)];
+      var stDate = (kEntry && kEntry.date) || state.entryDate;
+      var crNow = creditById(st.credit && st.credit.id) || st.credit;
+      var left = applyCreditSettle(crNow, st.pay, acctId, stDate);
+      creditDone.push({ st: st, left: left, acct: st.acct || null });
+    });
+
     /* 빚 정산: 정산 시트와 똑같이 빚 내역을 쌓고, 고른 자산 잔액에 반영한다 */
     var done = [];
     Object.keys(settleOf).forEach(function(k){
@@ -8090,6 +8918,24 @@
         (st0.acct ? ' · ' + st0.acct.name + ' ' + (st0.dir === 'lend' ? '+' : '-') + fmt(st0.total + ex0) + '원' : '');
       if (done.length > 1) lmsg += ' 외 ' + (done.length - 1) + '건';
       toast(lmsg);
+    } else if (creditDone.length) {
+      var cd0 = creditDone[0], cst0 = cd0.st, cacc0 = cd0.acct;
+      var cmsg = (res.plans.length ? res.plans.length + '건 기록 · ' : '') +
+        '🧾 ' + cst0.name + ' 외상 ' + fmt(cst0.pay) + '원 갚음' +
+        (cd0.left > 0 ? ' · ' + fmt(cd0.left) + '원 남았어요' : ' 완료') +
+        (cst0.over > 0 ? ' · 남은 외상보다 ' + fmt(cst0.over) + '원 많아 남은 만큼만 정산' : '') +
+        (cacc0 ? ' · ' + cacc0.name + ' -' + fmt(cst0.pay) + '원' : ' · 자산 연결 없이') +
+        ' · 지출은 늘지 않았어요';
+      if (creditDone.length > 1) cmsg += ' 외 ' + (creditDone.length - 1) + '건';
+      toast(cmsg);
+    } else if (creditResults.length) {
+      var cr0 = creditResults[0];
+      var crec = creditById(cr0.credit.id) || cr0.credit;
+      var cmsg2 = (res.plans.length ? res.plans.length + '건 기록 · ' : '') +
+        '🧾 ' + cr0.name + ' 외상 ' + fmt(cr0.addAmt) + '원 기록 · 지출에 바로 잡혀요 · 남은 외상 ' + fmt(creditRemain(crec)) + '원' +
+        (cr0.date && cr0.date !== todayISO() ? ' · ' + dayLabel(cr0.date) + '로 기록' : '');
+      if (creditResults.length > 1) cmsg2 += ' 외 ' + (creditResults.length - 1) + '건';
+      toast(cmsg2);
     } else if (dutch) {
       var dp = toSave[0], dacc = res.plans[0] ? res.plans[0].acct : null;
       var dmsg = dp.name + ' -' + fmt(dutch.mine) + '원 · 받을 돈 ' + fmt(dutch.rest) + '원 등록';
@@ -8451,6 +9297,92 @@
   $('#loanHomeMore').addEventListener('click', function(){ renderLoans(); openSheet('loanlist'); });
   $('#loanHomeList').addEventListener('click', loanListTap);
 
+  /* 🧾 외상 칸 · 외상 전체 시트 · 갚기 시트 */
+  function creditListTap(e){
+    var s = e.target.closest('[data-credit-settle]');
+    if (s) { e.preventDefault(); openCreditSettle(s.getAttribute('data-credit-settle')); return; }
+    var u = e.target.closest('[data-credit-unsettle]');
+    if (u) {
+      e.preventDefault();
+      var uidC = u.getAttribute('data-credit-unsettle');
+      snapshot('외상 정산 되돌리기');
+      var resC = unsettleCredit(uidC);
+      if (!resC) { toast('되돌릴 정산이 없어요'); return; }
+      render();
+      var curS = anySheetOpen() ? currentSheet() : null;
+      if (curS && curS.getAttribute('data-sheet') === 'credit') {
+        if (creditById(state.creditViewId)) openCreditDetail(state.creditViewId); else closeSheet();
+      }
+      toast('마지막 외상 정산 ' + fmt(resC.amount) + '원을 되돌렸어요');
+      return;
+    }
+    var r = e.target.closest('[data-credit-edit]');
+    if (r) openCreditDetail(r.getAttribute('data-credit-edit'));
+  }
+  ['#creditHomeList', '#creditList', '#creditSettledList'].forEach(function(sel){
+    var elC = $(sel);
+    if (elC) elC.addEventListener('click', creditListTap);
+  });
+  $('#creditHomeAll').addEventListener('click', function(){ renderCredits(); openSheet('creditlist'); });
+  $('#creditHomeMore').addEventListener('click', function(){ renderCredits(); openSheet('creditlist'); });
+  if (els.creditBadge) els.creditBadge.addEventListener('click', function(){ renderCredits(); openSheet('creditlist'); });
+  $('#creditSettledToggle').addEventListener('click', function(){
+    state.creditOpen = !state.creditOpen;
+    renderCredits();
+  });
+  $('#creditSettleBtn').addEventListener('click', function(){
+    if (state.creditViewId) openCreditSettle(state.creditViewId);
+  });
+  $('#creditUnsettle').addEventListener('click', function(){
+    var idC = state.creditViewId;
+    if (!idC) return;
+    snapshot('외상 정산 되돌리기');
+    var resU = unsettleCredit(idC);
+    if (!resU) { toast('되돌릴 정산이 없어요'); return; }
+    render();
+    if (creditById(idC)) openCreditDetail(idC); else closeSheet();
+    toast('마지막 외상 정산 ' + fmt(resU.amount) + '원을 되돌렸어요');
+  });
+  $('#creditSettleAccts').addEventListener('click', function(e){
+    var b = e.target.closest('[data-credit-acct]');
+    if (!b) return;
+    state.creditSettleAccountId = b.getAttribute('data-credit-acct') || '';
+    renderCreditSettleAccts();
+    renderCreditSettleLeft();
+  });
+  $('#creditSettleAmount').addEventListener('input', function(){
+    formatMoneyInput(this);
+    var errC = $('#creditSettleError'); if (errC) { errC.hidden = true; errC.textContent = ''; }
+    renderCreditSettleLeft();
+  });
+  $('#creditSettleAmount').addEventListener('blur', function(){ normalizeMoneyInput(this); renderCreditSettleLeft(); });
+  $('#creditSettleFull').addEventListener('click', function(){
+    var c = state.creditSettleId ? creditById(state.creditSettleId) : null;
+    if (!c) return;
+    $('#creditSettleAmount').value = fmt(creditRemain(c));
+    renderCreditSettleLeft();
+  });
+  $('#creditSettleHalf').addEventListener('click', function(){
+    var c = state.creditSettleId ? creditById(state.creditSettleId) : null;
+    if (!c) return;
+    $('#creditSettleAmount').value = fmt(Math.max(1, Math.round(creditRemain(c) / 2)));
+    renderCreditSettleLeft();
+  });
+  $$('[data-credit-add]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var input = $('#creditSettleAmount');
+      var add = b.getAttribute('data-credit-add');
+      if (add === 'clear') { input.value = ''; renderCreditSettleLeft(); return; }
+      var cur = parseMoney(input.value);
+      input.value = fmt(cur + parseInt(add, 10));
+      renderCreditSettleLeft();
+    });
+  });
+  $('#creditSettleSave').addEventListener('click', saveCreditSettle);
+  $('#creditSettleAmount').addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); try { this.blur(); } catch (erC) {} saveCreditSettle(); }
+  });
+
   /* ⚡ 나만의 단축어 */
   $('#aliasAdd').addEventListener('click', addAlias);
   $('#aliasList').addEventListener('click', function(e){
@@ -8634,6 +9566,14 @@
   }
   els.recentRows.addEventListener('click', loanTap);
   els.listGroups.addEventListener('click', loanTap);
+  /* 최근 내역·내역 타임라인의 외상 정산 줄을 누르면 그 외상의 상세(변동 내역) 시트를 연다 */
+  function creditTap(e){
+    var b = e.target.closest('[data-credit-open]');
+    if (!b) return;
+    openCreditDetail(b.getAttribute('data-credit-open'));
+  }
+  els.recentRows.addEventListener('click', creditTap);
+  els.listGroups.addEventListener('click', creditTap);
   els.recentRows.addEventListener('click', txTap);
   els.listGroups.addEventListener('click', txTap);
   els.calDayRows.addEventListener('click', txTap);
@@ -8928,6 +9868,8 @@
   if (acctViewListEl) acctViewListEl.addEventListener('click', function(e){
     var t = e.target.closest('[data-trf]');
     if (t) { openTrfView(t.getAttribute('data-trf')); return; }
+    var cr = e.target.closest('[data-credit-open]');
+    if (cr) { openCreditDetail(cr.getAttribute('data-credit-open')); return; }
     var b = e.target.closest('[data-id]');
     if (b) openEdit(b.getAttribute('data-id'));
   });
@@ -9198,7 +10140,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.4.6';
+  var APP_VERSION = 'v1.5.0';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
@@ -9627,7 +10569,7 @@
   var KEY_VAULT = 'meta.vaultKey';
   var KEY_PUSHED = 'meta.pushedAt';
   var VAULT_RE = /^[A-Za-z0-9_-]{12,80}$/;
-  var DATA_PREFIX = ['tx:', 'acct:', 'trf:', 'fav:', 'recur:', 'budget:', 'loan:', 'cats:', 'catbud:', 'learn:', 'goal:', 'alias:'];
+  var DATA_PREFIX = ['tx:', 'acct:', 'trf:', 'fav:', 'recur:', 'budget:', 'loan:', 'credit:', 'cats:', 'catbud:', 'learn:', 'goal:', 'alias:'];
 
   var sync = { ready: false, saving: false, error: '', at: 0, dirty: false, applying: false, timer: 0, tries: 0, pullTimer: 0, merge: false };
 
