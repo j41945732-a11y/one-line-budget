@@ -6642,14 +6642,14 @@
       sl.innerHTML = sl.hidden ? '' : done.map(creditRowHTML).join('');
     }
 
-    /* 홈 배지: 미갚은 외상이 있을 때만 */
+    /* 홈 배지: 남은 외상이 있을 때만 */
     if (els.creditBadge) {
       els.creditBadge.hidden = sums.remain <= 0;
       if (sums.remain > 0) {
         var top = open[0];
-        els.creditBadgeText.innerHTML = '미갚은 외상 <b>' + fmt(sums.remain) + '원</b>' +
+        els.creditBadgeText.innerHTML = '남은 외상 <b>' + fmt(sums.remain) + '원</b>' +
           (top ? ' · ' + esc(top.name) + (open.length > 1 ? ' 외 ' + (open.length - 1) : '') : '');
-        els.creditBadge.setAttribute('aria-label', '미갚은 외상 ' + fmt(sums.remain) + '원 · 외상 목록 열기');
+        els.creditBadge.setAttribute('aria-label', '남은 외상 ' + fmt(sums.remain) + '원 · 외상 목록 열기');
       }
     }
     maskNow();
@@ -10140,7 +10140,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.5.0';
+  var APP_VERSION = 'v1.5.1';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 

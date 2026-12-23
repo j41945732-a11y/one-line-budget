@@ -1,11 +1,11 @@
-"""한 줄 가계부 v1.5.0 — 외상(나중에 갚기) 기능 검증 (iPhone 390×844).
+"""한 줄 가계부 v1.5.1 — 외상(나중에 갚기) 기능 검증 (iPhone 390×844).
 
 1) 한 줄 입력: '편의점 5천 외상' · '피시방 1만 외상' · '외상 편의점 5000' · '어제 김밥 4천 외상' ·
    '편의점 5000 외상으로' · '편의점 5천 외상했어요' · '편의점 1.25 외상'
    갚기: '편의점 5000 외상 갚음' · '편의점 외상 정산' · '편의점 외상 갚았어' · '편의점 5000' · '편의점 5천'
 2) 회계 불변식: 외상 산 날 지출은 바로 늘고 통장·현금은 그대로 / 갚은 날 통장만 줄고 지출은 그대로(이중집계 0)
    · 같은 이름 합산 · 부분 정산 · 정산 시트(자산 선택) · 되돌리기 · 수정/삭제 · 같은 이름 빚과 공존
-3) UI: 자산 탭 🧾 외상 칸, 홈 배지, 내역 타임라인 🧾 외상 / 🧾 외상 정산 배지, 도움말, v1.5.0
+3) UI: 자산 탭 🧾 외상 칸, 홈 배지, 내역 타임라인 🧾 외상 / 🧾 외상 정산 배지, 도움말, v1.5.1
 4) JSON 백업/복원(외상 포함) · 외상 없는 예전 저장값 호환 · 가로 넘침 0 · 콘솔 에러 0
 """
 import json
@@ -234,7 +234,7 @@ def main():
             page.click("#menuBtn"); page.wait_for_timeout(430)
             page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(520)
             ver = (page.text_content("#aboutVer") or "").strip()
-            check("버전 v1.5.0", ver == "v1.5.0", ver)
+            check("버전 v1.5.1", ver == "v1.5.1", ver)
             close_sheets(page)
             page.keyboard.press("Escape"); page.wait_for_timeout(250)
 
@@ -312,8 +312,8 @@ def main():
             rec_txt = norm(page.inner_text("#recentRows"))
             check("홈 최근 내역에 🧾 외상 배지 달린 편의점 -5,000원",
                   "🧾 외상" in rec_txt and "편의점" in rec_txt and "-5,000원" in rec_txt, rec_txt)
-            check("홈 외상 배지 표시: 미갚은 외상 5,000원 · 편의점",
-                  page.is_visible("#creditBadge") and "미갚은 외상 5,000원" in norm(page.inner_text("#creditBadge"))
+            check("홈 외상 배지 표시: 남은 외상 5,000원 · 편의점",
+                  page.is_visible("#creditBadge") and "남은 외상 5,000원" in norm(page.inner_text("#creditBadge"))
                   and "편의점" in norm(page.inner_text("#creditBadge")), page.inner_text("#creditBadge"))
 
             go_tab(page, "fixed")
@@ -338,7 +338,7 @@ def main():
                   (page.inner_text("#totalOut"), len(txs(page))))
             b2 = acct_balances(page)
             check("합산해도 통장 잔액 그대로", b2.get("acc-kb") == 500000 and b2.get("acc-toss") == 80000, b2)
-            check("합산 후 홈 배지 8,000원", "미갚은 외상 8,000원" in norm(page.inner_text("#creditBadge")),
+            check("합산 후 홈 배지 8,000원", "남은 외상 8,000원" in norm(page.inner_text("#creditBadge")),
                   page.inner_text("#creditBadge"))
 
             # ---------- 4) 갚기 미리보기 (외상이 남아 있을 때) ----------
@@ -622,8 +622,8 @@ def main():
             backup_txt = open(dl_path, encoding="utf-8").read()
             bj = json.loads(backup_txt)
             cre_keys = [k for k in bj.get("data", {}) if k.startswith("credit:")]
-            check("JSON 백업: version v1.5.0 · credit: 키 포함",
-                  bj.get("version") == "v1.5.0" and len(cre_keys) >= 2, (bj.get("version"), cre_keys))
+            check("JSON 백업: version v1.5.1 · credit: 키 포함",
+                  bj.get("version") == "v1.5.1" and len(cre_keys) >= 2, (bj.get("version"), cre_keys))
             # 백업 이후 상태를 바꾼 뒤 복원 → 외상도 백업 시점으로 돌아온다
             close_sheets(page)
             page.keyboard.press("Escape"); page.wait_for_timeout(250)
@@ -687,7 +687,7 @@ def main():
         srv.terminate()
 
     fails = [r for r in results if not r[0]]
-    print("\n==== v1.5.0 QA: %d/%d PASS, %d FAIL ====" % (len(results) - len(fails), len(results), len(fails)))
+    print("\n==== v1.5.1 QA: %d/%d PASS, %d FAIL ====" % (len(results) - len(fails), len(results), len(fails)))
     for _, name, detail in fails:
         print(" FAIL", name, "::", detail)
     print("SHOTS:", SHOTS)
