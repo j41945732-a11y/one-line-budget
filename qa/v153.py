@@ -1,0 +1,403 @@
+"""한 줄 가계부 v1.5.3 — 무료 음성 입력(Web Speech API) 검증 (iPhone 390×844).
+
+SpeechRecognition을 mock해서 실제 마이크 없이 확인한다:
+  1) 마이크 버튼: 390 화면에서 44px 터치 영역 · 누르는 순간(0.4초 이내) '듣는 중' 상태
+  2) 말하는 중(interim) 입력칸 실시간 반영 → 최종(final) 입력칸·파싱 미리보기 갱신, 자동 저장 없음
+  3) 한국어 수사 보정: '이천원'·'오천 원'·'만 오천원'·'일만 이천원'·'삼천오백원'·'저번주 일요일 노래방 이천원',
+     끝 마침표/쉼표 제거
+  4) 다시 탭해서 중단 (브라우저 stop 호출 · 이미 들린 말 유지) · 중단 중에는 새 인식 시작 안 함
+  5) 권한 거부(not-allowed) · no-speech · audio-capture · network 안내, 미지원 브라우저 안내
+  6) 확인 후 '기록하기' 한 번으로 저장 · 가로 넘침 0 · 콘솔·페이지 에러 0 · Supabase 요청 0
+스크린샷: 기본 / 듣는 중 / 다크 듣는 중 → /workspace/downloads
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from datetime import date, timedelta
+
+os.environ["LD_LIBRARY_PATH"] = "/workspace/.libs/sysroot/usr/lib/x86_64-linux-gnu:" + os.environ.get("LD_LIBRARY_PATH", "")
+from playwright.sync_api import sync_playwright
+
+PORT = 8904
+ROOT = "/workspace/work/one-line-budget-site"
+SHOTS = "/workspace/downloads"
+UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+      "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
+
+MOCK_SR = r"""
+(() => {
+  const S = { instances: [], last: null, started: 0, stopped: 0, aborted: 0, errors: [] };
+  window.__speech = S;
+  class MockSpeechRecognition {
+    constructor() {
+      this.lang = ''; this.interimResults = false; this.continuous = null; this.maxAlternatives = 0;
+      this.onstart = null; this.onresult = null; this.onerror = null; this.onend = null;
+      S.instances.push(this); S.last = this;
+    }
+    start() {
+      S.started++;
+      this._active = true;
+      if (this.onstart) this.onstart();
+    }
+    stop() {
+      S.stopped++;
+      this._active = false;
+      if (S.endOnStop && this.onend) this.onend();
+    }
+    abort() {
+      S.aborted++;
+      this._active = false;
+      if (this.onerror) this.onerror({ error: 'aborted' });
+      if (this.onend) this.onend();
+    }
+  }
+  window.SpeechRecognition = MockSpeechRecognition;
+  window.webkitSpeechRecognition = MockSpeechRecognition;
+  window.__speechFire = function(text, isFinal) {
+    const rec = S.last; if (!rec || !rec.onresult) return false;
+    const one = [{ transcript: text, confidence: 0.92 }]; one.isFinal = !!isFinal;
+    const results = [one];
+    rec.onresult({ resultIndex: 0, results: results });
+    return true;
+  };
+  window.__speechError = function(code) {
+    const rec = S.last;
+    if (rec && rec.onerror) rec.onerror({ error: code });
+    if (rec && rec.onend) rec.onend();
+  };
+  window.__speechEnd = function() {
+    const rec = S.last;
+    if (rec && rec.onend) rec.onend();
+  };
+})();
+"""
+
+NO_SR = r"""
+(() => {
+  try { delete window.SpeechRecognition; } catch (e) {}
+  try { delete window.webkitSpeechRecognition; } catch (e) {}
+  try { Object.defineProperty(window, 'SpeechRecognition', { value: undefined, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined, configurable: true }); } catch (e) {}
+})();
+"""
+
+
+def seed(today):
+    return {
+        "acct:acc-kb": json.dumps({"id": "acc-kb", "name": "국민은행", "alias": "국민", "kind": "bank",
+                                   "opening": 900000, "color": "#2461E7"}, ensure_ascii=False),
+        "budget:" + today.strftime("%Y-%m"): "500000",
+        "meta.startedAt": today.strftime("%Y-%m-01"),
+    }
+
+
+def main():
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
+                           cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.2)
+    results, errs, supabase = [], [], []
+    url = "http://127.0.0.1:%d/index.html" % PORT
+    shots = {}
+
+    def check(ok, name, detail=""):
+        results.append((bool(ok), name, detail))
+
+    try:
+        urllib.request.urlopen(url, timeout=5).read()
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+
+            def new_page(init_script=None):
+                ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                                    is_mobile=True, has_touch=True, user_agent=UA,
+                                    locale="ko-KR", timezone_id="Asia/Seoul")
+                if init_script:
+                    ctx.add_init_script(init_script)
+                pg = ctx.new_page()
+                pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+                pg.on("console", lambda m: errs.append("console.error: " + m.text) if m.type == "error" else None)
+                pg.on("request", lambda r: supabase.append(r.url) if "supabase.co" in r.url else None)
+                return ctx, pg
+
+            ctx, page = new_page(MOCK_SR)
+            page.goto(url, wait_until="load")
+            today_s = page.evaluate("""() => { const d = new Date(), p = n => String(n).padStart(2, '0');
+                return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }""")
+            today = date.fromisoformat(today_s)
+            yesterday = (today - timedelta(days=1)).isoformat()
+            page.evaluate("""(d) => { localStorage.clear();
+                Object.keys(d).forEach(k => localStorage.setItem(k, d[k])); }""", seed(today))
+            page.reload(wait_until="load")
+            page.wait_for_timeout(800)
+
+            # ---------- 0) 기본 상태 스크린샷 ----------
+            shots["default"] = os.path.join(SHOTS, "one-line-budget-v153-default.png")
+            page.screenshot(path=shots["default"])
+            check(os.path.getsize(shots["default"]) > 10000, "기본 상태 스크린샷 저장", shots["default"])
+
+            # ---------- 1) 버전 · 버튼 · 터치 영역 ----------
+            ver = page.evaluate("""() => { const el = document.querySelector('#aboutVer'); return el ? el.textContent : ''; }""")
+            if ver.strip() in ('', '-'):
+                page.click("#menuBtn"); page.wait_for_timeout(430)
+                page.click('[data-dw-sheet="about"]'); page.wait_for_timeout(520)
+                ver = (page.text_content("#aboutVer") or "").strip()
+                page.evaluate("""() => { document.querySelectorAll('#overlay .sheet').forEach(s => { if (!s.hidden) s.querySelector('.sheet-x').click(); }); }""")
+                page.wait_for_timeout(260)
+                page.keyboard.press("Escape"); page.wait_for_timeout(260)
+            check(ver == "v1.5.3", "버전 v1.5.3", ver)
+
+            info = page.evaluate("""() => {
+                const btn = document.querySelector('#micBtn');
+                const box = btn.closest('.qi-box');
+                const r = btn.getBoundingClientRect(), br = box.getBoundingClientRect();
+                const d = document.querySelector('#dateBtn').getBoundingClientRect();
+                const i = document.querySelector('#entryInput').getBoundingClientRect();
+                const cs = getComputedStyle(btn);
+                return { w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+                         boxL: br.left, boxT: br.top, boxR: br.right, boxB: br.bottom,
+                         dateL: d.left, inputR: i.right, ta: cs.touchAction, svg: !!btn.querySelector('svg'),
+                         label: btn.getAttribute('aria-label'), pressed: btn.getAttribute('aria-pressed'),
+                         hidden: btn.hidden || cs.display === 'none' || cs.visibility === 'hidden' };
+            }""")
+            check(info["w"] >= 44 and info["h"] >= 44, "마이크 버튼 44px 이상 터치 영역", info)
+            check(info["svg"] and not info["hidden"], "마이크 SVG 아이콘 · 기본 노출", info)
+            check(info["ta"] == "manipulation", "마이크 버튼 touch-action manipulation", info["ta"])
+            check(info["left"] >= info["boxL"] - 1 and info["right"] <= info["boxR"] + 1
+                  and info["top"] >= info["boxT"] - 1 and info["bottom"] <= info["boxB"] + 1,
+                  "마이크 버튼이 입력 바 안에 들어감", info)
+            check(info["inputR"] <= info["left"] + 1 and info["right"] <= info["dateL"] + 1,
+                  "마이크 버튼이 입력칸·달력 버튼과 겹치지 않음", info)
+            check(info["label"] == "말로 입력" and info["pressed"] == "false", "마이크 버튼 초기 라벨/상태", info)
+
+            # ---------- 2) 탭 즉시 듣는 중 (0.4초 이내 동기 반응) ----------
+            instant = page.evaluate("""() => {
+                const btn = document.querySelector('#micBtn');
+                const t0 = performance.now();
+                btn.click();
+                const ms = performance.now() - t0;
+                const msg = document.querySelector('#micMsg');
+                return { ms, listening: btn.classList.contains('listening'),
+                         boxOn: btn.closest('.qi-box').classList.contains('listening'),
+                         pressed: btn.getAttribute('aria-pressed'),
+                         msgHidden: msg.hidden, msgText: msg.innerText.trim(),
+                         msgOn: msg.classList.contains('on'),
+                         btnColor: getComputedStyle(btn).backgroundColor,
+                         anim: getComputedStyle(btn).animationName,
+                         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+            }""")
+            check(instant["listening"] and instant["boxOn"] and instant["pressed"] == "true",
+                  "탭 즉시 듣는 중 상태(버튼·입력바·aria-pressed)", instant)
+            check(instant["ms"] < 400, "탭→듣는 중 반응 0.4초 이내", instant["ms"])
+            check((not instant["msgHidden"]) and ("듣는 중" in instant["msgText"]) and instant["msgOn"],
+                  "듣는 중… 안내 표시", instant["msgText"])
+            check(instant["btnColor"] not in ("rgba(0, 0, 0, 0)", "transparent") and instant["anim"] == "micPulse",
+                  "듣는 중 강조색·펄스 애니메이션", (instant["btnColor"], instant["anim"]))
+            check(instant["overflow"] <= 0, "듣는 중 가로 넘침 0", instant["overflow"])
+            page.wait_for_timeout(120)
+            cfg = page.evaluate("""() => { const r = window.__speech.last;
+                return r ? { lang: r.lang, interim: r.interimResults, cont: r.continuous, alt: r.maxAlternatives,
+                             started: window.__speech.started, n: window.__speech.instances.length } : null; }""")
+            check(cfg and cfg["lang"] == "ko-KR" and cfg["interim"] is True and cfg["cont"] is False
+                  and cfg["alt"] == 1, "SpeechRecognition 설정 ko-KR/interim/continuous/maxAlternatives", cfg)
+            check(cfg and cfg["started"] == 1 and cfg["n"] == 1, "마이크 탭 1번 = 인식 시작 1번", cfg)
+
+            # 듣는 중 스크린샷 (interim 텍스트가 보이는 상태)
+            page.evaluate("() => window.__speechFire('어제 노래방 이천', false)")
+            page.wait_for_timeout(140)
+            shots["listening"] = os.path.join(SHOTS, "one-line-budget-v153-listening.png")
+            page.screenshot(path=shots["listening"])
+            check(os.path.getsize(shots["listening"]) > 10000, "듣는 중 스크린샷 저장", shots["listening"])
+
+            # ---------- 3) interim → final · 미리보기 · 자동 저장 안 함 ----------
+            inter = page.evaluate("""() => ({ val: document.querySelector('#entryInput').value,
+                pv: document.querySelector('#preview').innerText.replace(/\\s+/g, ' ').trim(),
+                listening: document.querySelector('#micBtn').classList.contains('listening'),
+                tx: Object.keys(localStorage).filter(k => k.indexOf('tx:') === 0).length })""")
+            check(inter["val"] == "어제 노래방 이천", "interim 텍스트 입력칸 실시간 반영", inter["val"])
+            check(inter["listening"], "interim 중에도 듣는 중 유지", inter["listening"])
+            check("듣는 중" in inter["pv"], "금액 없는 interim에는 경고 대신 듣는 중 안내", inter["pv"])
+            check(inter["tx"] == 0, "interim 중 자동 저장 없음", inter["tx"])
+
+            page.evaluate("() => window.__speechFire('어제 노래방 이천원.', true)")
+            page.wait_for_timeout(140)
+            page.evaluate("() => window.__speechEnd()")
+            page.wait_for_timeout(140)
+            fin = page.evaluate("""() => ({ val: document.querySelector('#entryInput').value,
+                pv: document.querySelector('#preview').innerText.replace(/\\s+/g, ' ').trim(),
+                btn: document.querySelector('#submitBtn').disabled ? 'disabled'
+                     : document.querySelector('#submitBtn').innerText.trim(),
+                listening: document.querySelector('#micBtn').classList.contains('listening'),
+                msgHidden: document.querySelector('#micMsg').hidden,
+                tx: Object.keys(localStorage).filter(k => k.indexOf('tx:') === 0).length })""")
+            check(fin["val"] == "어제 노래방 이천원", "final: 마침표 제거 후 입력칸 반영", fin["val"])
+            check("📅 어제" in fin["pv"] and "여가 · 노래방 · -2,000원" in fin["pv"],
+                  "final: 기존 파싱 미리보기 갱신", fin["pv"])
+            check(fin["btn"] == "기록하기", "final: 기록하기 버튼 활성화", fin["btn"])
+            check(not fin["listening"] and fin["msgHidden"], "final·종료 후 듣는 중 해제 · 안내 숨김", fin)
+            check(fin["tx"] == 0, "final 후에도 자동 저장 없음", fin["tx"])
+
+            # ---------- 4) 확인 후 '기록하기' 한 번으로 저장 ----------
+            page.click("#submitBtn")
+            page.wait_for_timeout(600)
+            saved = page.evaluate("""() => { const o = [];
+                for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+                    if (k.indexOf('tx:') === 0) o.push(JSON.parse(localStorage.getItem(k))); } return o; }""")
+            ok = len(saved) == 1 and saved[0].get("name") == "노래방" and saved[0].get("amount") == 2000 \
+                and saved[0].get("cat") == "fun" and saved[0].get("type") == "out" and saved[0].get("date") == yesterday
+            check(ok, "확인 후 기록하기 한 번으로 저장 (어제 노래방 2,000원 여가)", [(s.get("name"), s.get("amount"), s.get("cat"), s.get("date")) for s in saved])
+            check(page.input_value("#entryInput") == "", "저장 후 입력칸 비움", page.input_value("#entryInput"))
+
+            # ---------- 5) 다시 탭해서 중단 ----------
+            page.evaluate("() => document.querySelector('#micBtn').click()")
+            page.wait_for_timeout(80)
+            page.evaluate("() => window.__speechFire('어제 커피 오천', false)")
+            page.wait_for_timeout(80)
+            stop = page.evaluate("""() => {
+                const btn = document.querySelector('#micBtn');
+                const t0 = performance.now(); btn.click(); const ms = performance.now() - t0;
+                return { ms, listening: btn.classList.contains('listening'), pressed: btn.getAttribute('aria-pressed'),
+                         msgHidden: document.querySelector('#micMsg').hidden,
+                         stopped: window.__speech.stopped, n: window.__speech.instances.length,
+                         val: document.querySelector('#entryInput').value };
+            }""")
+            check(not stop["listening"] and stop["pressed"] == "false" and stop["msgHidden"],
+                  "다시 탭 즉시 듣는 중 해제", stop)
+            check(stop["stopped"] == 1 and stop["n"] == 2, "다시 탭 = rec.stop() 호출 · 새 인식 시작 안 함", stop)
+            check(stop["val"] == "어제 커피 오천", "중단해도 이미 들린 말은 입력칸에 유지", stop["val"])
+            page.evaluate("() => window.__speechEnd()")
+            page.wait_for_timeout(100)
+            after_stop = page.evaluate("""() => ({ listening: document.querySelector('#micBtn').classList.contains('listening'),
+                msgHidden: document.querySelector('#micMsg').hidden })""")
+            check(not after_stop["listening"] and after_stop["msgHidden"], "중단 후 onend 와도 조용히 유지", after_stop)
+            page.fill("#entryInput", "")
+            page.wait_for_timeout(120)
+
+            # ---------- 6) 한국어 수사 · 마침표/쉼표 제거 (음성 결과 그대로) ----------
+            NUM_CASES = [
+                ("이천원.", "이천원", "-2,000원"),
+                ("오천 원,", "오천 원", "-5,000원"),
+                ("만 오천원.", "만 오천원", "-15,000원"),
+                ("일만 이천원.", "일만 이천원", "-12,000원"),
+                ("삼천오백원.", "삼천오백원", "-3,500원"),
+                ("만 오천 원", "만 오천 원", "-15,000원"),
+                ("일만 이천 원.", "일만 이천 원", "-12,000원"),
+                ("삼천 오백원!", "삼천 오백원", "-3,500원"),
+                ("저번주 일요일 노래방 이천원.", "저번주 일요일 노래방 이천원", "-2,000원"),
+                ("오천 원이요.", "오천 원", "-5,000원"),
+            ]
+            for say, want_val, want_amt in NUM_CASES:
+                page.evaluate("() => document.querySelector('#micBtn').click()")
+                page.wait_for_timeout(40)
+                page.evaluate("(t) => window.__speechFire(t, true)", say)
+                page.wait_for_timeout(90)
+                page.evaluate("() => window.__speechEnd()")
+                page.wait_for_timeout(90)
+                snap = page.evaluate("""() => ({ val: document.querySelector('#entryInput').value,
+                    pv: document.querySelector('#preview').innerText.replace(/\\s+/g, ' ').trim() })""")
+                check(snap["val"] == want_val and want_amt in snap["pv"]
+                      and "2건" not in snap["pv"],
+                      "음성 보정 %r → %r %s" % (say, want_val, want_amt), snap)
+                if "저번주 일요일" in say:
+                    want_day = (today + timedelta(days=-7 + (6 - today.weekday()))).isoformat()
+                    y, m, d = (int(x) for x in want_day.split("-"))
+                    check(("📅 %d월 %d일" % (m, d)) in snap["pv"] and "여가 · 노래방" in snap["pv"],
+                          "음성 '저번주 일요일 노래방 이천원' 날짜·항목·분류", snap["pv"])
+                page.fill("#entryInput", "")
+                page.wait_for_timeout(60)
+
+            # ---------- 7) 오류 안내: 권한 거부 · no-speech · audio-capture · network ----------
+            def err_flow(code, wants, label):
+                page.evaluate("() => document.querySelector('#micBtn').click()")
+                page.wait_for_timeout(50)
+                during = page.evaluate("() => document.querySelector('#micBtn').classList.contains('listening')")
+                page.evaluate("(c) => window.__speechError(c)", code)
+                page.wait_for_timeout(110)
+                snap = page.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                    return { hidden: m.hidden, text: m.innerText.trim(), warn: m.classList.contains('warn'),
+                             listening: b.classList.contains('listening'), pressed: b.getAttribute('aria-pressed'),
+                             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
+                check(during, "%s: 누르는 즉시 듣는 중" % label, during)
+                check((not snap["hidden"]) and snap["warn"] and all(w in snap["text"] for w in wants),
+                      "%s 안내 문구" % label, snap["text"])
+                check(not snap["listening"] and snap["pressed"] == "false", "%s: 듣는 중 해제" % label, snap)
+                check(snap["overflow"] <= 0, "%s: 안내 줄 가로 넘침 0" % label, snap["overflow"])
+                return snap
+
+            err_flow("not-allowed", ["마이크 권한", "Safari", "키보드 마이크"], "권한 거부")
+            err_flow("service-not-allowed", ["마이크 권한", "Safari"], "service-not-allowed")
+            err_flow("no-speech", ["소리가 안 들렸어요"], "no-speech")
+            err_flow("audio-capture", ["마이크를 찾지 못했어요"], "audio-capture")
+            err_flow("network", ["연결하지 못했어요", "인터넷"], "network")
+
+            # 오류 뒤 다시 누르면 경고가 지워지고 듣는 중으로
+            page.evaluate("() => document.querySelector('#micBtn').click()")
+            page.wait_for_timeout(80)
+            retry = page.evaluate("""() => { const m = document.querySelector('#micMsg');
+                return { listening: document.querySelector('#micBtn').classList.contains('listening'),
+                         text: m.innerText.trim(), warn: m.classList.contains('warn'), hidden: m.hidden }; }""")
+            check(retry["listening"] and (not retry["hidden"]) and (not retry["warn"]) and "듣는 중" in retry["text"],
+                  "오류 뒤 다시 누르면 경고 지우고 다시 듣기", retry)
+            page.evaluate("() => window.__speechError('no-speech')")
+            page.wait_for_timeout(80)
+
+            # ---------- 8) 다크 테마 듣는 중 스크린샷·가시성 ----------
+            page.evaluate("() => { localStorage.setItem('theme', 'dark'); }")
+            page.reload(wait_until="load")
+            page.wait_for_timeout(700)
+            page.evaluate("() => document.querySelector('#micBtn').click()")
+            page.wait_for_timeout(80)
+            page.evaluate("() => window.__speechFire('어제 노래방 이천', false)")
+            page.wait_for_timeout(120)
+            dark = page.evaluate("""() => { const b = document.querySelector('#micBtn'), m = document.querySelector('#micMsg'),
+                cs = getComputedStyle(b), ms = getComputedStyle(m);
+                return { dark: document.documentElement.getAttribute('data-theme'), color: cs.color, bg: cs.backgroundColor,
+                         msgColor: ms.color, msgBg: ms.backgroundColor,
+                         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
+            check(dark["dark"] == "dark" and dark["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                  and dark["overflow"] <= 0, "다크 테마 듣는 중 강조색 · 가로 넘침 0", dark)
+            shots["dark"] = os.path.join(SHOTS, "one-line-budget-v153-dark-listening.png")
+            page.screenshot(path=shots["dark"])
+            check(os.path.getsize(shots["dark"]) > 10000, "다크 듣는 중 스크린샷 저장", shots["dark"])
+            page.evaluate("() => window.__speechEnd()")
+
+            # ---------- 9) 미지원 브라우저 폴백 ----------
+            ctx2, page2 = new_page(NO_SR)
+            page2.goto(url, wait_until="load")
+            page2.wait_for_timeout(700)
+            has = page2.evaluate("() => !!(window.SpeechRecognition || window.webkitSpeechRecognition)")
+            page2.evaluate("() => document.querySelector('#micBtn').click()")
+            page2.wait_for_timeout(120)
+            fb = page2.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                return { hidden: m.hidden, text: m.innerText.trim(), warn: m.classList.contains('warn'),
+                         listening: b.classList.contains('listening'), w: b.getBoundingClientRect().width,
+                         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                         pv: document.querySelector('#preview').innerText.trim() }; }""")
+            check(not has, "미지원 컨텍스트에 SpeechRecognition 없음", has)
+            check((not fb["hidden"]) and fb["warn"] and "지원하지 않아요" in fb["text"],
+                  "미지원 브라우저 안내 표시", fb["text"])
+            check(not fb["listening"] and fb["w"] >= 44 and fb["overflow"] <= 0, "미지원 환경에서 버튼·레이아웃 정상", fb)
+            # 미지원 상태에서 버튼을 여러 번 눌러도 예외 없음
+            page2.evaluate("() => { const b = document.querySelector('#micBtn'); b.click(); b.click(); }")
+            page2.wait_for_timeout(100)
+            ctx2.close()
+
+            ctx.close()
+            b.close()
+    finally:
+        srv.terminate()
+
+    check(not errs, "콘솔·페이지 에러 0", errs)
+    check(not supabase, "Supabase 요청 0", supabase)
+    fails = [r for r in results if not r[0]]
+    print("\n==== v1.5.3 음성 입력 QA: %d/%d PASS, %d FAIL ====" % (len(results) - len(fails), len(results), len(fails)))
+    for ok, name, detail in results:
+        print(("PASS " if ok else "FAIL ") + name + (("  :: " + str(detail)) if (not ok or "스크린샷" in name) else ""))
+    print("SHOTS:", json.dumps(shots, ensure_ascii=False))
+    sys.exit(0 if not fails else 1)
+
+
+if __name__ == "__main__":
+    main()

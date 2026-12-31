@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <title>한 줄 가계부</title>
 <meta name="theme-color" content="#FFFFFF">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6">
 <!-- manifest.json는 일부러 넣지 않는다: iOS는 manifest의 start_url("./")로 홈 화면 앱을 열어 ?k= 열쇠가 사라진다.
      apple-touch-icon + apple-mobile-web-app-* 만 있으면 iOS는 '홈 화면에 추가'한 그 주소(?k= 포함)를 시작 주소로 쓴다. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -236,6 +236,38 @@
   .qi-date:active{background:var(--fill)}
   .qi-date svg{width:19px;height:19px}
   .qi-date.on{color:var(--green-ink)}
+
+  /* 🎙️ 말로 입력 — 44px 터치 영역, 탭 즉시 '듣는 중' 상태(빨간 펄스) */
+  .qi-mic{
+    width:44px;height:44px;margin:0 -4px;border-radius:999px;flex:none;
+    display:grid;place-items:center;color:var(--ink-2);background:transparent;
+    touch-action:manipulation;transition:background .15s,color .15s,transform .12s;
+  }
+  .qi-mic svg{width:21px;height:21px;pointer-events:none}
+  .qi-mic:active{background:var(--fill);transform:scale(.94)}
+  .qi-mic.listening{
+    background:var(--danger);color:#fff;transition:none;
+    animation:micPulse 1.25s ease-out infinite;
+  }
+  .qi-mic.listening:active{background:var(--danger);transform:scale(.94)}
+  @keyframes micPulse{
+    0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 46%,transparent)}
+    70%{box-shadow:0 0 0 11px color-mix(in srgb,var(--danger) 0%,transparent)}
+    100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 0%,transparent)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .qi-mic.listening{animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 28%,transparent)}
+  }
+  .qi-box.listening{border-color:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 13%,transparent)}
+  .qi-mic-msg{
+    display:flex;align-items:flex-start;gap:6px;margin-top:8px;padding:7px 10px;border-radius:11px;
+    background:var(--fill);font-size:11.5px;font-weight:700;line-height:1.45;color:var(--ink-2);
+    letter-spacing:-.3px;word-break:keep-all;
+  }
+  .qi-mic-msg[hidden]{display:none}
+  .qi-mic-msg .ic{flex:none;line-height:1.35}
+  .qi-mic-msg.on{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+  .qi-mic-msg.warn{background:var(--amber-soft);color:var(--amber)}
 
   .qi-row{display:flex;align-items:center;gap:8px;margin-top:9px}
   .pv{
@@ -1566,10 +1598,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.4-10.4a2.05 2.05 0 0 0-2.9-2.9L5.1 17.1 4 20Z"/><path d="M14.4 6.6l2.9 2.9"/></svg>
         </span>
         <input id="entryInput" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="치킨 2만, 어제 택시 5천 처럼 입력">
+        <button class="qi-mic" id="micBtn" type="button" aria-label="말로 입력" aria-pressed="false" title="말로 입력">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.2" rx="3"/><path d="M5.3 11.2a6.7 6.7 0 0 0 13.4 0"/><path d="M12 17.9V21.2M8.3 21.2h7.4"/></svg>
+        </button>
         <button class="qi-date" id="dateBtn" aria-label="기록 날짜 바꾸기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="4"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10.2h17"/><path d="M8.8 15.2l2 2 3.6-3.8"/></svg>
         </button>
       </div>
+      <div class="qi-mic-msg" id="micMsg" role="status" aria-live="polite" hidden></div>
       <div class="ac-row" id="acRow" hidden></div>
       <div class="qi-row">
         <div class="pv empty" id="preview"><span class="spark">✦</span><span class="lab">내용과 금액을 함께 적으면 자동으로 분류해요</span></div>
@@ -2619,6 +2655,7 @@
       <div class="hir"><b>급식 4500 3명</b><span>더치페이 · 내 몫만 지출, 나머지는 받을 돈으로</span></div>
       <div class="hir"><b>1.25</b><span>소수는 언제나 금액 · 1.25 = 12,500원 (12.14도 121,400원)</span></div>
       <div class="hir"><b>어제 치킨 2만</b><span>날짜는 ‘어제·12월 14일·12/14·14일·일요일·저번주 금요일’처럼 적어요</span></div>
+      <div class="hir"><b>🎙️ 말로 입력</b><span>입력칸 오른쪽 마이크를 누르고 ‘어제 노래방 이천원’처럼 말해요 · 확인하고 기록하기</span></div>
     </div>
 
     <div class="sec-title"><span>🤝</span>빌린 돈 · 빌려준 돈</div>
@@ -2867,6 +2904,19 @@
       if (KO_UNIT[ch]) units++;
     }
     return big || units >= 2;
+  }
+  /* '만 오천원'·'일만 이천원'·'삼천 오백원'처럼 한글 수사 사이에 공백이 들어가도 한 금액으로 읽는다.
+     말로 입력하면 띄어쓰기가 섞여 들어와 '만 오천원'이 5,000원, '일만 이천원'이 두 건으로 갈리던 문제를 막는다.
+     한글 수사 글자로만 된 낱말이 바로 뒤의 수사·'원'과 이어질 때만 붙인다
+     ('사천 시외버스 8000'처럼 수사가 아닌 낱말은 그대로 둔다). */
+  var KO_NUM_RUN = '[일이삼사오육칠팔구십억만천백]';
+  function joinKoNumeralSpacing(s){
+    /* 왼쪽: 낱말 맨 앞의 수사만('20일 일요일'의 '일'은 앞이 숫자라 제외)
+       오른쪽: 이어지는 수사나 '원'으로 끝날 때만('일요일'의 '일' 뒤 '요'는 제외) */
+    var re = new RegExp('(^|[^가-힣A-Za-z0-9])(' + KO_NUM_RUN + '+)(\\s+)(?=' + KO_NUM_RUN + '+(?:원|[^가-힣A-Za-z0-9]|$)|원)', 'g');
+    var prev;
+    do { prev = s; s = s.replace(re, '$1$2'); } while (s !== prev);
+    return s;
   }
   /* 소수점이 붙은 숫자('1.25'·'0.45'·'12.5'·'10.25')는 언제나 금액이다 — 만 원 단위로 읽는다.
      날짜는 '12월 14일'·'12/14'·'14일'·'어제'처럼 말로 적은 것만 알아본다. */
@@ -3283,6 +3333,7 @@
     var useAcct = !!(opts && opts.useAcct);
     var raw = normalizeDigits(String(text || '')).trim();
     if (!raw) return [];
+    raw = joinKoNumeralSpacing(raw);
 
     /* 날짜를 말로 적었으면('어제'·'14일'·'12월 10일'·'저번주 일요일') 그 자리를 먼저 기억해 두고 지운다.
        지운 자리는 공백으로 남기므로 금액 위치는 밀리지 않는다. */
@@ -7105,7 +7156,11 @@
     var entries = ctx.entries;
     if (!entries.length) {
       state.entries = [];
-      if (acCurrent.length) {
+      if (mic && mic.listening) {
+        /* 말하는 중간에는 아직 금액이 없을 수 있으니 경고 대신 듣는 중 안내만 남긴다 */
+        els.preview.className = 'pv empty';
+        els.preview.innerHTML = '<span class="spark">✦</span><span class="lab">🎙️ 듣는 중… 금액까지 말해 주세요</span>';
+      } else if (acCurrent.length) {
         /* 아직 이름만 치는 중이고 자동완성 칩이 떠 있으면 경고 대신 안내만 남긴다 */
         els.preview.className = 'pv empty';
         els.preview.innerHTML = '<span class="spark">✦</span><span class="lab">칩을 누르면 내용과 금액이 한 번에 채워져요</span>';
@@ -8773,6 +8828,7 @@
   }
 
   function record(){
+    if (mic.rec || mic.listening) micCancel();
     var text = els.input.value.trim();    if (!text) return;
     var ctx = entryParse();
     var entries = ctx.entries;
@@ -9093,6 +9149,182 @@
     toast(pending.length + '건을 ' + Number(ym.split('-')[1]) + '월에 반영했어요' +
       (used.length ? ' · ' + used.slice(0, 2).join('·') + (used.length > 2 ? ' 외 ' + (used.length - 2) : '') + '에서' : ''));
   }
+
+  /* ---------------- 🎙️ 말로 입력 (Web Speech API) ----------------
+     브라우저에 들어 있는 무료 음성 인식(ko-KR)만 쓴다 — 외부 API·키·토큰 없음 (0원).
+     · 버튼을 누르면 권한 창을 기다리지 않고 바로 '듣는 중'으로 바뀌고, 다시 누르면 멈춘다.
+     · 말하는 중(interim)에도 입력칸에 바로 반영하고, 끝나면(final) 마침표·쉼표를 다듬어 넣은 뒤
+       기존 미리보기(renderPreview)만 갱신한다.
+     · 자동 저장은 하지 않는다 — 금액·항목을 눈으로 확인하고 '기록하기'를 눌러야 저장된다. */
+  var mic = {
+    btn: $('#micBtn'), msg: $('#micMsg'),
+    box: $('#micBtn') ? $('#micBtn').closest('.qi-box') : null,
+    rec: null, listening: false, base: '', finalText: '', interim: '',
+    err: '', manualStop: false, session: 0
+  };
+  function micCtor(){
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+  function micStandalone(){
+    try {
+      return !!(window.navigator.standalone ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+    } catch (e) { return false; }
+  }
+  /* 음성 인식 결과 다듬기: 끝의 마침표·쉼표·느낌표·물음표·말줄임표를 떼고, '원이요' 같은 말끝을 정리한다 */
+  function cleanSpeechText(s){
+    return String(s || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^[\s.,，、。·!?！？…~〜]+/, '')
+      .replace(/[\s.,，、。·!?！？…~〜]+$/, '')
+      .replace(/(원)\s*(?:이요|이에요|예요|입니다|요)$/, '$1')
+      .trim();
+  }
+  function micShowMsg(text, tone){
+    if (!mic.msg) return;
+    if (!text) {
+      mic.msg.hidden = true;
+      mic.msg.textContent = '';
+      mic.msg.className = 'qi-mic-msg';
+      return;
+    }
+    mic.msg.hidden = false;
+    mic.msg.className = 'qi-mic-msg' + (tone ? ' ' + tone : '');
+    mic.msg.innerHTML = '<span class="ic">' + (tone === 'on' ? '🎙️' : '⚠️') + '</span><span>' + esc(text) + '</span>';
+  }
+  function micSetListening(on){
+    mic.listening = !!on;
+    if (mic.btn) {
+      mic.btn.classList.toggle('listening', !!on);
+      mic.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      mic.btn.setAttribute('aria-label', on ? '말로 입력 멈추기' : '말로 입력');
+    }
+    if (mic.box) mic.box.classList.toggle('listening', !!on);
+  }
+  function micErrorMsg(code){
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      return '마이크 권한이 필요해요. 아이폰 홈 화면 앱에서 막히면 Safari로 열거나 키보드 마이크를 써 주세요.';
+    }
+    if (code === 'no-speech') return '소리가 안 들렸어요. 마이크 버튼을 다시 누르고 가까이서 말해 주세요.';
+    if (code === 'audio-capture') return '마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.';
+    if (code === 'network') return '음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인하거나 키보드 마이크를 써 주세요.';
+    if (code === 'aborted') return '';
+    return '음성 입력을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.';
+  }
+  function micPut(spoken, isFinal){
+    var txt = String(spoken || '').replace(/\s+/g, ' ').trim();
+    var combined = (mic.base ? mic.base + ' ' + txt : txt).trim();
+    if (isFinal) combined = cleanSpeechText(combined);
+    els.input.value = combined;
+    renderPreview();
+  }
+  function micOnResult(ev){
+    var res = (ev && ev.results) || [];
+    var finalTxt = '', interimTxt = '';
+    for (var i = 0; i < res.length; i++) {
+      var r = res[i];
+      var t = (r && r[0] && r[0].transcript) ? String(r[0].transcript) : '';
+      if (!t) continue;
+      if (r.isFinal) finalTxt += t;
+      else interimTxt += t;
+    }
+    if (finalTxt) {
+      mic.finalText = finalTxt;
+      mic.interim = interimTxt;
+      micPut((finalTxt + (interimTxt ? ' ' + interimTxt : '')), true);
+    } else if (interimTxt) {
+      mic.interim = interimTxt;
+      micPut(interimTxt, false);
+    }
+  }
+  /* 듣기 중단(버튼을 다시 누름): 이미 들린 말은 입력칸에 남기고, 브라우저가 마무리 결과를 주면 받는다 */
+  function micStop(){
+    if (!mic.listening) return;
+    mic.manualStop = true;
+    micSetListening(false);
+    micShowMsg('', '');
+    if (els.input.value.trim()) {
+      els.input.value = cleanSpeechText(els.input.value);
+      renderPreview();
+    }
+    try { if (mic.rec) mic.rec.stop(); } catch (e) {}
+  }
+  /* 기록 저장 등으로 입력칸이 비워질 때: 늦게 도착하는 음성 결과도 버린다 */
+  function micCancel(){
+    if (!mic.rec && !mic.listening) return;
+    mic.session++;
+    mic.manualStop = true;
+    mic.err = '';
+    micSetListening(false);
+    micShowMsg('', '');
+    try { if (mic.rec) mic.rec.abort(); } catch (e) {}
+    mic.rec = null;
+  }
+  function micStart(){
+    if (mic.listening) { micStop(); return; }
+    var Ctor = micCtor();
+    if (!Ctor) {
+      micShowMsg(micStandalone()
+        ? '이 화면(홈 화면 앱)에서는 음성 입력을 쓸 수 없어요. Safari로 열거나 키보드 마이크를 써 주세요.'
+        : '이 브라우저는 음성 입력을 지원하지 않아요. Safari·Chrome에서 열거나 키보드 마이크를 써 주세요.', 'warn');
+      return;
+    }
+    mic.session++;
+    var my = mic.session;
+    mic.err = '';
+    mic.manualStop = false;
+    mic.finalText = '';
+    mic.interim = '';
+    mic.base = (els.input.value || '').trim();
+    micSetListening(true);           /* 탭 즉시 반응 — 권한 창·마이크 연결을 기다리지 않는다 */
+    micShowMsg('듣는 중… 말해 주세요. 다시 누르면 멈춰요.', 'on');
+    var rec;
+    try { rec = new Ctor(); }
+    catch (e) {
+      micSetListening(false);
+      micShowMsg('음성 입력을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.', 'warn');
+      return;
+    }
+    try {
+      rec.lang = 'ko-KR';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+    } catch (e) {}
+    mic.rec = rec;
+    rec.onstart = function(){ if (my === mic.session && !mic.manualStop) micSetListening(true); };
+    rec.onresult = function(ev){ if (my === mic.session) micOnResult(ev); };
+    rec.onerror = function(ev){
+      if (my !== mic.session) return;
+      var code = (ev && ev.error) || '';
+      if (mic.manualStop && code === 'aborted') return;
+      mic.err = code || 'error';
+      micSetListening(false);
+      var m = micErrorMsg(code);
+      if (m) micShowMsg(m, 'warn');
+    };
+    rec.onend = function(){
+      if (my !== mic.session) return;
+      micSetListening(false);
+      mic.rec = null;
+      if (mic.manualStop || mic.err) return;
+      if (!mic.finalText && !mic.interim) {
+        micShowMsg('소리가 안 들렸어요. 마이크 버튼을 다시 누르고 가까이서 말해 주세요.', 'warn');
+      } else {
+        micShowMsg('', '');
+      }
+    };
+    try { rec.start(); }
+    catch (e) {
+      mic.err = 'start-failed';
+      micSetListening(false);
+      micShowMsg('음성 입력을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.', 'warn');
+      mic.rec = null;
+    }
+  }
+  if (mic.btn) mic.btn.addEventListener('click', micStart);
 
   /* ---------------- events ---------------- */
   els.input.addEventListener('input', renderPreview);
@@ -10184,7 +10416,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.5.2';
+  var APP_VERSION = 'v1.5.3';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 

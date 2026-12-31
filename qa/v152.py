@@ -1,4 +1,4 @@
-"""한 줄 가계부 v1.5.2 — 요일·날짜 인식과 금액·항목 어순 검증 (iPhone 390×844).
+"""한 줄 가계부 v1.5.3 — 요일·날짜 인식과 금액·항목 어순 검증 (iPhone 390×844).
 
 사용자 신고 2건의 회귀 방지:
   1) '일요일 2천 노래방'          — 수정 전: 항목 '일요일'(기타) · '노래방'이 사라짐 · 날짜 없음
@@ -176,7 +176,7 @@ def main():
                 page.evaluate("""() => { document.querySelectorAll('#overlay .sheet').forEach(s => { if (!s.hidden) s.querySelector('.sheet-x').click(); }); }""")
                 page.wait_for_timeout(260)
                 page.keyboard.press("Escape"); page.wait_for_timeout(260)
-            check("버전 v1.5.2", ver == "v1.5.2", ver)
+            check("버전 v1.5.3", ver == "v1.5.3", ver)
 
             def pv_of(text):
                 page.fill("#entryInput", text)
