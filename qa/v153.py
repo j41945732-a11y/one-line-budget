@@ -1,13 +1,18 @@
-"""한 줄 가계부 v1.5.3 — 무료 음성 입력(Web Speech API) 검증 (iPhone 390×844).
+"""한 줄 가계부 v1.5.4 — 무료 음성 입력(Web Speech API) 검증 (iPhone 390×844).
 
 SpeechRecognition을 mock해서 실제 마이크 없이 확인한다:
-  1) 마이크 버튼: 390 화면에서 44px 터치 영역 · 누르는 순간(0.4초 이내) '듣는 중' 상태
-  2) 말하는 중(interim) 입력칸 실시간 반영 → 최종(final) 입력칸·파싱 미리보기 갱신, 자동 저장 없음
-  3) 한국어 수사 보정: '이천원'·'오천 원'·'만 오천원'·'일만 이천원'·'삼천오백원'·'저번주 일요일 노래방 이천원',
+  0) 플레이스홀더 "치킨 2만, 어제 택시 5천" 이 390px 입력칸에서 잘리지 않음
+  1) 마이크 버튼: 390 화면에서 44px 터치 영역 · 누르는 순간(0.4초 이내) '마이크 여는 중' 대기 표시
+  2) 생명주기: 탭 직후 '마이크 여는 중…' → onstart/onaudiostart 후 빨간 펄스 + '듣는 중…'
+     → onspeechstart '말소리 감지됨…' → onresult 후 '듣는 중…' 으로 복귀
+  3) 말하는 중(interim) 입력칸 실시간 반영 → 최종(final) 입력칸·파싱 미리보기 갱신, 자동 저장 없음
+  4) 한국어 수사 보정: '이천원'·'오천 원'·'만 오천원'·'일만 이천원'·'삼천오백원'·'저번주 일요일 노래방 이천원',
      끝 마침표/쉼표 제거
-  4) 다시 탭해서 중단 (브라우저 stop 호출 · 이미 들린 말 유지) · 중단 중에는 새 인식 시작 안 함
-  5) 권한 거부(not-allowed) · no-speech · audio-capture · network 안내, 미지원 브라우저 안내
-  6) 확인 후 '기록하기' 한 번으로 저장 · 가로 넘침 0 · 콘솔·페이지 에러 0 · Supabase 요청 0
+  5) 다시 탭해서 중단 (브라우저 stop 호출 · interim 만 있어도 다듬어 입력칸 유지 · 미리보기 갱신)
+  6) 권한 거부(not-allowed) · no-speech · audio-capture · network 안내, 미지원 브라우저 안내
+  7) 워치독: onstart 3초 미발생 → abort + '시작 응답 없음' 안내 / onstart 후 6초 speechstart 없음 → abort
+     / speechstart 후 9초 onresult 없음 → abort / 결과가 오면 타이머 해제(누수 없음)
+  8) 확인 후 '기록하기' 한 번으로 저장 · 가로 넘침 0 · 콘솔·페이지 에러 0 · Supabase 요청 0
 스크린샷: 기본 / 듣는 중 / 다크 듣는 중 → /workspace/downloads
 """
 import json
@@ -29,18 +34,19 @@ UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.
 
 MOCK_SR = r"""
 (() => {
-  const S = { instances: [], last: null, started: 0, stopped: 0, aborted: 0, errors: [] };
+  const S = { instances: [], last: null, started: 0, stopped: 0, aborted: 0, errors: [], hold: false };
   window.__speech = S;
   class MockSpeechRecognition {
     constructor() {
       this.lang = ''; this.interimResults = false; this.continuous = null; this.maxAlternatives = 0;
-      this.onstart = null; this.onresult = null; this.onerror = null; this.onend = null;
+      this.onstart = null; this.onaudiostart = null; this.onspeechstart = null; this.onspeechend = null;
+      this.onresult = null; this.onerror = null; this.onend = null;
       S.instances.push(this); S.last = this;
     }
     start() {
       S.started++;
       this._active = true;
-      if (this.onstart) this.onstart();
+      if (!S.hold && this.onstart) this.onstart();
     }
     stop() {
       S.stopped++;
@@ -71,6 +77,15 @@ MOCK_SR = r"""
   window.__speechEnd = function() {
     const rec = S.last;
     if (rec && rec.onend) rec.onend();
+  };
+  window.__speechEmit = function(name) {
+    const rec = S.last; if (!rec || typeof rec[name] !== 'function') return false;
+    rec[name](); return true;
+  };
+  window.__micText = function() {
+    const m = document.querySelector('#micMsg'); if (!m) return '';
+    const last = m.lastElementChild;
+    return (last ? last.textContent : m.innerText).replace(/\s+/g, ' ').trim();
   };
 })();
 """
@@ -134,7 +149,7 @@ def main():
             page.wait_for_timeout(800)
 
             # ---------- 0) 기본 상태 스크린샷 ----------
-            shots["default"] = os.path.join(SHOTS, "one-line-budget-v153-default.png")
+            shots["default"] = os.path.join(SHOTS, "one-line-budget-v154-default.png")
             page.screenshot(path=shots["default"])
             check(os.path.getsize(shots["default"]) > 10000, "기본 상태 스크린샷 저장", shots["default"])
 
@@ -147,7 +162,7 @@ def main():
                 page.evaluate("""() => { document.querySelectorAll('#overlay .sheet').forEach(s => { if (!s.hidden) s.querySelector('.sheet-x').click(); }); }""")
                 page.wait_for_timeout(260)
                 page.keyboard.press("Escape"); page.wait_for_timeout(260)
-            check(ver == "v1.5.3", "버전 v1.5.3", ver)
+            check(ver == "v1.5.4", "버전 v1.5.4", ver)
 
             info = page.evaluate("""() => {
                 const btn = document.querySelector('#micBtn');
@@ -172,31 +187,61 @@ def main():
                   "마이크 버튼이 입력칸·달력 버튼과 겹치지 않음", info)
             check(info["label"] == "말로 입력" and info["pressed"] == "false", "마이크 버튼 초기 라벨/상태", info)
 
-            # ---------- 2) 탭 즉시 듣는 중 (0.4초 이내 동기 반응) ----------
-            instant = page.evaluate("""() => {
+            # ---------- 1b) 플레이스홀더: 390px 입력칸에서 잘리지 않음 ----------
+            ph = page.evaluate("""() => {
+                const inp = document.querySelector('#entryInput');
+                const cur = inp.getAttribute('placeholder') || '';
+                const cs = getComputedStyle(inp);
+                const c = document.createElement('canvas').getContext('2d');
+                c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+                const ls = parseFloat(cs.letterSpacing) || 0;
+                const widthOf = t => c.measureText(t).width + ls * Math.max(0, t.length - 1);
+                const prev = inp.value; inp.value = cur; const sw = inp.scrollWidth; inp.value = prev;
+                return { ph: cur, textW: widthOf(cur), oldW: widthOf('치킨 2만, 어제 택시 5천 처럼 입력'),
+                         scrollW: sw, inputW: inp.clientWidth };
+            }""")
+            check(ph["ph"] == "치킨 2만, 어제 택시 5천", "플레이스홀더 '치킨 2만, 어제 택시 5천'", ph["ph"])
+            check(ph["textW"] <= ph["inputW"] and ph["oldW"] > ph["inputW"],
+                  "플레이스홀더가 390px 입력칸에 잘리지 않음 (예전 문구는 초과)", ph)
+
+            # ---------- 2) 탭 직후 '마이크 여는 중…' (onstart 를 미룬 mock) ----------
+            page.evaluate("() => { window.__speech.hold = true; }")
+            opening = page.evaluate("""() => {
                 const btn = document.querySelector('#micBtn');
                 const t0 = performance.now();
                 btn.click();
                 const ms = performance.now() - t0;
                 const msg = document.querySelector('#micMsg');
-                return { ms, listening: btn.classList.contains('listening'),
+                const cs = getComputedStyle(btn);
+                return { ms, opening: btn.classList.contains('opening'), listening: btn.classList.contains('listening'),
+                         boxOpening: btn.closest('.qi-box').classList.contains('opening'),
                          boxOn: btn.closest('.qi-box').classList.contains('listening'),
-                         pressed: btn.getAttribute('aria-pressed'),
-                         msgHidden: msg.hidden, msgText: msg.innerText.trim(),
-                         msgOn: msg.classList.contains('on'),
-                         btnColor: getComputedStyle(btn).backgroundColor,
-                         anim: getComputedStyle(btn).animationName,
+                         pressed: btn.getAttribute('aria-pressed'), label: btn.getAttribute('aria-label'),
+                         msgHidden: msg.hidden, msgText: window.__micText(),
+                         msgWait: msg.classList.contains('wait'), msgOn: msg.classList.contains('on'),
+                         btnColor: cs.backgroundColor, anim: cs.animationName,
                          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
             }""")
-            check(instant["listening"] and instant["boxOn"] and instant["pressed"] == "true",
-                  "탭 즉시 듣는 중 상태(버튼·입력바·aria-pressed)", instant)
-            check(instant["ms"] < 400, "탭→듣는 중 반응 0.4초 이내", instant["ms"])
-            check((not instant["msgHidden"]) and ("듣는 중" in instant["msgText"]) and instant["msgOn"],
-                  "듣는 중… 안내 표시", instant["msgText"])
-            check(instant["btnColor"] not in ("rgba(0, 0, 0, 0)", "transparent") and instant["anim"] == "micPulse",
-                  "듣는 중 강조색·펄스 애니메이션", (instant["btnColor"], instant["anim"]))
-            check(instant["overflow"] <= 0, "듣는 중 가로 넘침 0", instant["overflow"])
-            page.wait_for_timeout(120)
+            check(opening["ms"] < 400, "탭→시각 피드백 0.4초 이내", opening["ms"])
+            check(opening["opening"] and opening["boxOpening"] and opening["pressed"] == "true"
+                  and opening["label"] == "말로 입력 멈추기" and not opening["listening"] and not opening["boxOn"],
+                  "탭 직후 '여는 중' 상태(빨간 펄스 전 단계)", opening)
+            check((not opening["msgHidden"]) and opening["msgText"] == "마이크 여는 중…"
+                  and opening["msgWait"] and not opening["msgOn"], "탭 직후 문구 '마이크 여는 중…'", opening["msgText"])
+            check(opening["anim"] == "micWait", "여는 중 대기 표시(빨간 펄스 아님 · micWait 점멸)", opening["anim"])
+            check(opening["overflow"] <= 0, "여는 중 가로 넘침 0", opening["overflow"])
+            page.wait_for_timeout(180)
+            open_style = page.evaluate("""() => { const b = document.querySelector('#micBtn'), msg = document.querySelector('#micMsg');
+                const cs = getComputedStyle(b), ms = getComputedStyle(msg);
+                const probe = document.createElement('div'); probe.style.background = 'var(--fill)';
+                document.body.appendChild(probe); const fill = getComputedStyle(probe).backgroundColor; probe.remove();
+                const dp = document.createElement('div'); dp.style.background = 'var(--danger)';
+                document.body.appendChild(dp); const danger = getComputedStyle(dp).backgroundColor; dp.remove();
+                return { bg: cs.backgroundColor, fill: fill, danger: danger, msgBg: ms.backgroundColor,
+                         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
+            check(open_style["bg"] == open_style["fill"] and open_style["bg"] != open_style["danger"]
+                  and open_style["bg"] not in ("rgba(0, 0, 0, 0)", "transparent") and open_style["overflow"] <= 0,
+                  "여는 중 버튼 채움(회색 배경, 빨간 강조 아님)", open_style)
             cfg = page.evaluate("""() => { const r = window.__speech.last;
                 return r ? { lang: r.lang, interim: r.interimResults, cont: r.continuous, alt: r.maxAlternatives,
                              started: window.__speech.started, n: window.__speech.instances.length } : null; }""")
@@ -204,12 +249,44 @@ def main():
                   and cfg["alt"] == 1, "SpeechRecognition 설정 ko-KR/interim/continuous/maxAlternatives", cfg)
             check(cfg and cfg["started"] == 1 and cfg["n"] == 1, "마이크 탭 1번 = 인식 시작 1번", cfg)
 
-            # 듣는 중 스크린샷 (interim 텍스트가 보이는 상태)
+            # onstart 도착 → 빨간 펄스 + '듣는 중…'
+            page.evaluate("() => window.__speechEmit('onstart')")
+            page.wait_for_timeout(80)
+            live = page.evaluate("""() => {
+                const btn = document.querySelector('#micBtn'), msg = document.querySelector('#micMsg');
+                const cs = getComputedStyle(btn);
+                return { opening: btn.classList.contains('opening'), listening: btn.classList.contains('listening'),
+                         boxOn: btn.closest('.qi-box').classList.contains('listening'),
+                         boxOpening: btn.closest('.qi-box').classList.contains('opening'),
+                         pressed: btn.getAttribute('aria-pressed'), hidden: msg.hidden,
+                         text: window.__micText(), on: msg.classList.contains('on'), wait: msg.classList.contains('wait'),
+                         bg: cs.backgroundColor, anim: cs.animationName };
+            }""")
+            check(live["listening"] and live["boxOn"] and not live["opening"] and not live["boxOpening"]
+                  and live["pressed"] == "true", "onstart 후 빨간 펄스 듣는 중 상태", live)
+            check((not live["hidden"]) and ("듣는 중… 말해 주세요. 다시 누르면 멈춰요." in live["text"])
+                  and live["on"] and not live["wait"], "onstart 후 문구 '듣는 중… 말해 주세요. 다시 누르면 멈춰요.'", live["text"])
+            check(live["bg"] not in ("rgba(0, 0, 0, 0)", "transparent") and live["anim"] == "micPulse",
+                  "듣는 중 강조색·펄스 애니메이션", (live["bg"], live["anim"]))
+
+            # onspeechstart → '말소리 감지됨…' (짧게)
+            page.evaluate("() => window.__speechEmit('onspeechstart')")
+            page.wait_for_timeout(80)
+            sp = page.evaluate("""() => { const msg = document.querySelector('#micMsg'), btn = document.querySelector('#micBtn');
+                return { text: window.__micText(), on: msg.classList.contains('on'), warn: msg.classList.contains('warn'),
+                         listening: btn.classList.contains('listening'), anim: getComputedStyle(btn).animationName }; }""")
+            check(sp["text"] == "말소리 감지됨…" and sp["on"] and not sp["warn"] and sp["listening"] and sp["anim"] == "micPulse",
+                  "onspeechstart → '말소리 감지됨…' 표시", sp)
+
+            # 듣는 중 스크린샷 (interim 텍스트가 보이는 상태) — onresult 후 '듣는 중…' 문구로 복귀
             page.evaluate("() => window.__speechFire('어제 노래방 이천', false)")
             page.wait_for_timeout(140)
-            shots["listening"] = os.path.join(SHOTS, "one-line-budget-v153-listening.png")
+            back = page.evaluate("() => window.__micText()")
+            check("듣는 중… 말해 주세요" in back, "onresult 후 '듣는 중…' 안내로 복귀", back)
+            shots["listening"] = os.path.join(SHOTS, "one-line-budget-v154-listening.png")
             page.screenshot(path=shots["listening"])
             check(os.path.getsize(shots["listening"]) > 10000, "듣는 중 스크린샷 저장", shots["listening"])
+            page.evaluate("() => { window.__speech.hold = false; }")
 
             # ---------- 3) interim → final · 미리보기 · 자동 저장 안 함 ----------
             inter = page.evaluate("""() => ({ val: document.querySelector('#entryInput').value,
@@ -253,25 +330,49 @@ def main():
             # ---------- 5) 다시 탭해서 중단 ----------
             page.evaluate("() => document.querySelector('#micBtn').click()")
             page.wait_for_timeout(80)
-            page.evaluate("() => window.__speechFire('어제 커피 오천', false)")
+            page.evaluate("() => window.__speechFire('어제 커피 오천원,', false)")
             page.wait_for_timeout(80)
             stop = page.evaluate("""() => {
                 const btn = document.querySelector('#micBtn');
                 const t0 = performance.now(); btn.click(); const ms = performance.now() - t0;
-                return { ms, listening: btn.classList.contains('listening'), pressed: btn.getAttribute('aria-pressed'),
+                const pv = document.querySelector('#preview').innerText.replace(/\\s+/g, ' ').trim();
+                return { ms, listening: btn.classList.contains('listening'), opening: btn.classList.contains('opening'),
+                         pressed: btn.getAttribute('aria-pressed'),
                          msgHidden: document.querySelector('#micMsg').hidden,
                          stopped: window.__speech.stopped, n: window.__speech.instances.length,
-                         val: document.querySelector('#entryInput').value };
+                         val: document.querySelector('#entryInput').value, pv: pv };
             }""")
-            check(not stop["listening"] and stop["pressed"] == "false" and stop["msgHidden"],
+            check(not stop["listening"] and not stop["opening"] and stop["pressed"] == "false" and stop["msgHidden"],
                   "다시 탭 즉시 듣는 중 해제", stop)
             check(stop["stopped"] == 1 and stop["n"] == 2, "다시 탭 = rec.stop() 호출 · 새 인식 시작 안 함", stop)
-            check(stop["val"] == "어제 커피 오천", "중단해도 이미 들린 말은 입력칸에 유지", stop["val"])
+            check(stop["val"] == "어제 커피 오천원", "중단해도 이미 들린 말(interim 만 있어도)은 다듬어 입력칸에 유지", stop["val"])
+            check("듣는 중" not in stop["pv"] and "-5,000원" in stop["pv"],
+                  "중단 후 미리보기 갱신(듣는 중 안내 아님)", stop["pv"])
             page.evaluate("() => window.__speechEnd()")
             page.wait_for_timeout(100)
             after_stop = page.evaluate("""() => ({ listening: document.querySelector('#micBtn').classList.contains('listening'),
                 msgHidden: document.querySelector('#micMsg').hidden })""")
             check(not after_stop["listening"] and after_stop["msgHidden"], "중단 후 onend 와도 조용히 유지", after_stop)
+            page.fill("#entryInput", "")
+            page.wait_for_timeout(120)
+
+            # ---------- 5b) onstart 없이 onaudiostart 만 와도 듣는 중으로 전환 ----------
+            page.evaluate("() => { window.__speech.hold = true; document.querySelector('#micBtn').click(); }")
+            page.wait_for_timeout(80)
+            pre_audio = page.evaluate("() => window.__micText()")
+            check(pre_audio == "마이크 여는 중…", "onaudiostart 전에는 '마이크 여는 중…' 유지", pre_audio)
+            page.evaluate("() => window.__speechEmit('onaudiostart')")
+            page.wait_for_timeout(80)
+            aud = page.evaluate("""() => { const btn = document.querySelector('#micBtn'), msg = document.querySelector('#micMsg');
+                return { listening: btn.classList.contains('listening'), opening: btn.classList.contains('opening'),
+                         anim: getComputedStyle(btn).animationName, text: window.__micText(), on: msg.classList.contains('on') }; }""")
+            check(aud["listening"] and not aud["opening"] and aud["anim"] == "micPulse"
+                  and "듣는 중… 말해 주세요" in aud["text"] and aud["on"],
+                  "onaudiostart 만 와도 빨간 펄스 + '듣는 중…' 전환", aud)
+            page.evaluate("() => { document.querySelector('#micBtn').click(); window.__speech.hold = false; }")
+            page.wait_for_timeout(80)
+            page.evaluate("() => window.__speechEnd()")
+            page.wait_for_timeout(60)
             page.fill("#entryInput", "")
             page.wait_for_timeout(120)
 
@@ -358,10 +459,108 @@ def main():
                          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
             check(dark["dark"] == "dark" and dark["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
                   and dark["overflow"] <= 0, "다크 테마 듣는 중 강조색 · 가로 넘침 0", dark)
-            shots["dark"] = os.path.join(SHOTS, "one-line-budget-v153-dark-listening.png")
+            shots["dark"] = os.path.join(SHOTS, "one-line-budget-v154-dark-listening.png")
             page.screenshot(path=shots["dark"])
             check(os.path.getsize(shots["dark"]) > 10000, "다크 듣는 중 스크린샷 저장", shots["dark"])
             page.evaluate("() => window.__speechEnd()")
+
+            # ---------- 8b) 워치독: onstart 3초 미발생 → abort + '시작 응답 없음' ----------
+            ctx3, page3 = new_page(MOCK_SR)
+            page3.goto(url, wait_until="load")
+            page3.wait_for_timeout(700)
+            page3.evaluate("() => { window.__speech.hold = true; document.querySelector('#micBtn').click(); }")
+            page3.wait_for_timeout(600)
+            p3_pre = page3.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                return { text: window.__micText(), opening: b.classList.contains('opening'), listening: b.classList.contains('listening'),
+                         aborted: window.__speech.aborted }; }""")
+            check(p3_pre["opening"] and not p3_pre["listening"] and p3_pre["text"] == "마이크 여는 중…"
+                  and p3_pre["aborted"] == 0, "onstart 전(0.6초)에는 아직 '여는 중' 유지", p3_pre)
+            page3.wait_for_timeout(2700)   # 탭 후 약 3.3초
+            p3 = page3.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                return { hidden: m.hidden, text: window.__micText(), warn: m.classList.contains('warn'),
+                         opening: b.classList.contains('opening'), listening: b.classList.contains('listening'),
+                         pressed: b.getAttribute('aria-pressed'), aborted: window.__speech.aborted,
+                         active: document.activeElement ? document.activeElement.id : '',
+                         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
+            check((not p3["hidden"]) and p3["warn"] and "이 화면에서는 마이크가 열리지 않아요" in p3["text"]
+                  and "Safari" in p3["text"] and "키보드 마이크(🎙️)" in p3["text"] and "(시작 응답 없음)" in p3["text"],
+                  "onstart 3초 미발생 → 시작 응답 없음 안내", p3["text"])
+            check(p3["aborted"] == 1 and not p3["listening"] and not p3["opening"] and p3["pressed"] == "false",
+                  "onstart 3초 미발생 → abort 후 대기 상태 해제", p3)
+            check(p3["active"] != "entryInput", "실패 안내 중 키보드 강제 팝업(입력칸 포커스) 없음", p3["active"])
+            check(p3["overflow"] <= 0, "시작 응답 없음 안내 줄 가로 넘침 0", p3["overflow"])
+            # 늦게 onstart 가 와도 이미 끝난 세션이라 무시하고 안내를 유지한다
+            page3.evaluate("() => window.__speechEmit('onstart')")
+            page3.wait_for_timeout(400)
+            p3_after = page3.evaluate("""() => ({ text: window.__micText(),
+                aborted: window.__speech.aborted, listening: document.querySelector('#micBtn').classList.contains('listening'),
+                opening: document.querySelector('#micBtn').classList.contains('opening') })""")
+            check(p3_after["text"] == p3["text"] and p3_after["aborted"] == 1
+                  and not p3_after["listening"] and not p3_after["opening"],
+                  "시작 응답 없음 뒤 늦은 onstart 무시 · 중복 abort 없음", p3_after)
+            ctx3.close()
+
+            # ---------- 8c) 워치독: speechstart 6초 없음 / onresult 9초 없음 / 결과 오면 해제 ----------
+            ctx4, page4 = new_page(MOCK_SR)
+            page4.goto(url, wait_until="load")
+            page4.wait_for_timeout(700)
+            page4.evaluate("() => document.querySelector('#micBtn').click()")   # onstart 동기 도착
+            page4.wait_for_timeout(300)
+            p4_live = page4.evaluate("""() => ({ listening: document.querySelector('#micBtn').classList.contains('listening'),
+                text: window.__micText() }) """)
+            check(p4_live["listening"] and "듣는 중… 말해 주세요" in p4_live["text"], "워치독 시작: onstart 후 듣는 중", p4_live)
+            page4.wait_for_timeout(6000)   # onstart 후 약 6.3초
+            p4a = page4.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                return { text: window.__micText(), warn: m.classList.contains('warn'), hidden: m.hidden,
+                         listening: b.classList.contains('listening'), pressed: b.getAttribute('aria-pressed'),
+                         aborted: window.__speech.aborted,
+                         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
+            check((not p4a["hidden"]) and p4a["warn"] and "소리 입력 없음" in p4a["text"]
+                  and "권한" in p4a["text"] and "Safari" in p4a["text"] and "키보드 마이크" in p4a["text"],
+                  "onstart 후 speechstart 6초 없음 → 소리 입력 없음 안내", p4a["text"])
+            check(p4a["aborted"] == 1 and not p4a["listening"] and p4a["pressed"] == "false",
+                  "speechstart 6초 없음 → abort 후 듣는 중 해제", p4a)
+            check(p4a["overflow"] <= 0, "소리 입력 없음 안내 줄 가로 넘침 0", p4a["overflow"])
+
+            # speechstart 가 오면 6초 워치독은 해제 → 9초 onresult 워치독까지 기다린다
+            page4.evaluate("() => document.querySelector('#micBtn').click()")
+            page4.wait_for_timeout(300)
+            page4.evaluate("() => window.__speechEmit('onspeechstart')")
+            page4.wait_for_timeout(120)
+            p4b_mid = page4.evaluate("""() => ({ text: window.__micText(),
+                listening: document.querySelector('#micBtn').classList.contains('listening'), aborted: window.__speech.aborted }) """)
+            check(p4b_mid["listening"] and p4b_mid["text"] == "말소리 감지됨…" and p4b_mid["aborted"] == 1,
+                  "speechstart 후 '말소리 감지됨…' 표시", p4b_mid)
+            page4.wait_for_timeout(5600)   # onstart 후 약 6.0초 — speechstart 덕분에 아직 살아 있음
+            p4b_6 = page4.evaluate("""() => ({ listening: document.querySelector('#micBtn').classList.contains('listening'),
+                text: window.__micText(), aborted: window.__speech.aborted }) """)
+            check(p4b_6["listening"] and p4b_6["aborted"] == 1 and "소리 입력 없음" not in p4b_6["text"],
+                  "speechstart 가 오면 6초 워치독 해제(6초 시점에도 듣는 중 유지)", p4b_6)
+            page4.wait_for_timeout(3300)   # onstart 후 약 9.3초
+            p4b_9 = page4.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                return { text: window.__micText(), warn: m.classList.contains('warn'), hidden: m.hidden,
+                         listening: b.classList.contains('listening'), pressed: b.getAttribute('aria-pressed'),
+                         aborted: window.__speech.aborted }; }""")
+            check((not p4b_9["hidden"]) and p4b_9["warn"] and "소리 입력 없음" in p4b_9["text"],
+                  "speechstart 후 9초 onresult 없음 → 소리 입력 없음 안내", p4b_9["text"])
+            check(p4b_9["aborted"] == 2 and not p4b_9["listening"] and p4b_9["pressed"] == "false",
+                  "onresult 9초 없음 → abort 후 듣는 중 해제", p4b_9)
+
+            # 결과가 제때 오면 타이머 해제 — 6초가 지나도 안내가 뜨지 않는다
+            page4.evaluate("() => document.querySelector('#micBtn').click()")
+            page4.wait_for_timeout(300)
+            page4.evaluate("() => window.__speechFire('어제 커피 오천', false)")
+            page4.wait_for_timeout(6300)
+            p4c = page4.evaluate("""() => { const m = document.querySelector('#micMsg'), b = document.querySelector('#micBtn');
+                return { text: window.__micText(), warn: m.classList.contains('warn'), hidden: m.hidden,
+                         listening: b.classList.contains('listening'), aborted: window.__speech.aborted,
+                         val: document.querySelector('#entryInput').value }; }""")
+            check(p4c["listening"] and p4c["aborted"] == 2 and not p4c["warn"] and "듣는 중… 말해 주세요" in p4c["text"]
+                  and p4c["val"] == "어제 커피 오천", "onresult 가 오면 워치독 해제(6초 뒤에도 안내 없음)", p4c)
+            page4.evaluate("() => document.querySelector('#micBtn').click()")
+            page4.wait_for_timeout(80)
+            page4.evaluate("() => window.__speechEnd()")
+            ctx4.close()
 
             # ---------- 9) 미지원 브라우저 폴백 ----------
             ctx2, page2 = new_page(NO_SR)
@@ -392,7 +591,7 @@ def main():
     check(not errs, "콘솔·페이지 에러 0", errs)
     check(not supabase, "Supabase 요청 0", supabase)
     fails = [r for r in results if not r[0]]
-    print("\n==== v1.5.3 음성 입력 QA: %d/%d PASS, %d FAIL ====" % (len(results) - len(fails), len(results), len(fails)))
+    print("\n==== v1.5.4 음성 입력 QA: %d/%d PASS, %d FAIL ====" % (len(results) - len(fails), len(results), len(fails)))
     for ok, name, detail in results:
         print(("PASS " if ok else "FAIL ") + name + (("  :: " + str(detail)) if (not ok or "스크린샷" in name) else ""))
     print("SHOTS:", json.dumps(shots, ensure_ascii=False))

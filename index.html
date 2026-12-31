@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <title>한 줄 가계부</title>
 <meta name="theme-color" content="#FFFFFF">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7">
 <!-- manifest.json는 일부러 넣지 않는다: iOS는 manifest의 start_url("./")로 홈 화면 앱을 열어 ?k= 열쇠가 사라진다.
      apple-touch-icon + apple-mobile-web-app-* 만 있으면 iOS는 '홈 화면에 추가'한 그 주소(?k= 포함)를 시작 주소로 쓴다. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -237,7 +237,8 @@
   .qi-date svg{width:19px;height:19px}
   .qi-date.on{color:var(--green-ink)}
 
-  /* 🎙️ 말로 입력 — 44px 터치 영역, 탭 즉시 '듣는 중' 상태(빨간 펄스) */
+  /* 🎙️ 말로 입력 — 44px 터치 영역
+     opening(여는 중: 회색 점멸) → onstart/onaudiostart 후 listening(빨간 펄스) */
   .qi-mic{
     width:44px;height:44px;margin:0 -4px;border-radius:999px;flex:none;
     display:grid;place-items:center;color:var(--ink-2);background:transparent;
@@ -245,6 +246,12 @@
   }
   .qi-mic svg{width:21px;height:21px;pointer-events:none}
   .qi-mic:active{background:var(--fill);transform:scale(.94)}
+  .qi-mic.opening{background:var(--fill);color:var(--ink-2);animation:micWait .9s ease-in-out infinite}
+  .qi-mic.opening:active{background:var(--fill);transform:scale(.94)}
+  @keyframes micWait{
+    0%,100%{opacity:1}
+    50%{opacity:.4}
+  }
   .qi-mic.listening{
     background:var(--danger);color:#fff;transition:none;
     animation:micPulse 1.25s ease-out infinite;
@@ -256,8 +263,10 @@
     100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 0%,transparent)}
   }
   @media (prefers-reduced-motion: reduce){
+    .qi-mic.opening{animation:none;opacity:.7}
     .qi-mic.listening{animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 28%,transparent)}
   }
+  .qi-box.opening{border-color:var(--frame);box-shadow:0 0 0 4px color-mix(in srgb,var(--frame) 9%,transparent)}
   .qi-box.listening{border-color:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 13%,transparent)}
   .qi-mic-msg{
     display:flex;align-items:flex-start;gap:6px;margin-top:8px;padding:7px 10px;border-radius:11px;
@@ -266,6 +275,7 @@
   }
   .qi-mic-msg[hidden]{display:none}
   .qi-mic-msg .ic{flex:none;line-height:1.35}
+  .qi-mic-msg.wait{background:var(--fill);color:var(--ink-2)}
   .qi-mic-msg.on{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
   .qi-mic-msg.warn{background:var(--amber-soft);color:var(--amber)}
 
@@ -1597,7 +1607,7 @@
         <span class="qi-pen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.4-10.4a2.05 2.05 0 0 0-2.9-2.9L5.1 17.1 4 20Z"/><path d="M14.4 6.6l2.9 2.9"/></svg>
         </span>
-        <input id="entryInput" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="치킨 2만, 어제 택시 5천 처럼 입력">
+        <input id="entryInput" type="text" inputmode="text" autocomplete="off" enterkeyhint="done" placeholder="치킨 2만, 어제 택시 5천">
         <button class="qi-mic" id="micBtn" type="button" aria-label="말로 입력" aria-pressed="false" title="말로 입력">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.2" rx="3"/><path d="M5.3 11.2a6.7 6.7 0 0 0 13.4 0"/><path d="M12 17.9V21.2M8.3 21.2h7.4"/></svg>
         </button>
@@ -9152,15 +9162,27 @@
 
   /* ---------------- 🎙️ 말로 입력 (Web Speech API) ----------------
      브라우저에 들어 있는 무료 음성 인식(ko-KR)만 쓴다 — 외부 API·키·토큰 없음 (0원).
-     · 버튼을 누르면 권한 창을 기다리지 않고 바로 '듣는 중'으로 바뀌고, 다시 누르면 멈춘다.
+     · 상태: opening(여는 중, 회색 점멸) → onstart/onaudiostart 후 listening(빨간 펄스) → onresult.
+       iOS Safari/PWA/WKWebView에서 엔진이 안 열리거나(onstart 없음) 소리가 안 들어와도
+       워치독 타이머가 3초/6초/9초에 세션을 끊고 원인을 안내한다 — '듣는 중…'에 멈춰 있지 않는다.
      · 말하는 중(interim)에도 입력칸에 바로 반영하고, 끝나면(final) 마침표·쉼표를 다듬어 넣은 뒤
        기존 미리보기(renderPreview)만 갱신한다.
+     · 실패 안내 뒤에는 강제로 키보드를 띄우지 않는다 — 입력칸을 누르면 키보드 마이크(🎙️)를 쓸 수 있다.
      · 자동 저장은 하지 않는다 — 금액·항목을 눈으로 확인하고 '기록하기'를 눌러야 저장된다. */
+  var MIC_WAIT_START_MS = 3000;    /* 탭 후 onstart/onaudiostart 가 안 오면 여는 것을 포기 */
+  var MIC_WAIT_SPEECH_MS = 6000;   /* onstart 후 speechstart 조차 없으면 소리 입력 없음 */
+  var MIC_WAIT_RESULT_MS = 9000;   /* onstart 후 onresult 가 안 오면 소리 입력 없음 */
+  var MIC_MSG_OPENING = '마이크 여는 중…';
+  var MIC_MSG_LISTENING = '듣는 중… 말해 주세요. 다시 누르면 멈춰요.';
+  var MIC_MSG_SPEECH = '말소리 감지됨…';
+  var MIC_MSG_OPEN_TIMEOUT = '이 화면에서는 마이크가 열리지 않아요. Safari로 열거나 입력칸을 눌러 키보드 마이크(🎙️)를 써 주세요. (시작 응답 없음)';
+  var MIC_MSG_NO_INPUT = '소리 입력 없음 — 권한·Safari·키보드 마이크 확인';
   var mic = {
     btn: $('#micBtn'), msg: $('#micMsg'),
     box: $('#micBtn') ? $('#micBtn').closest('.qi-box') : null,
-    rec: null, listening: false, base: '', finalText: '', interim: '',
-    err: '', manualStop: false, session: 0
+    rec: null, listening: false, live: false, base: '', finalText: '', interim: '',
+    err: '', manualStop: false, session: 0, gotResult: false,
+    tOpen: null, tSpeech: null, tResult: null
   };
   function micCtor(){
     return window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -9192,16 +9214,35 @@
     }
     mic.msg.hidden = false;
     mic.msg.className = 'qi-mic-msg' + (tone ? ' ' + tone : '');
-    mic.msg.innerHTML = '<span class="ic">' + (tone === 'on' ? '🎙️' : '⚠️') + '</span><span>' + esc(text) + '</span>';
+    mic.msg.innerHTML = '<span class="ic">' + (tone === 'warn' ? '⚠️' : '🎙️') + '</span><span>' + esc(text) + '</span>';
   }
-  function micSetListening(on){
-    mic.listening = !!on;
+  function micClearTimer(key){
+    if (mic[key]) { clearTimeout(mic[key]); mic[key] = null; }
+  }
+  function micClearTimers(){
+    micClearTimer('tOpen'); micClearTimer('tSpeech'); micClearTimer('tResult');
+  }
+  function micPaint(){
+    var on = !!mic.listening, live = !!(on && mic.live);
     if (mic.btn) {
-      mic.btn.classList.toggle('listening', !!on);
+      mic.btn.classList.toggle('opening', on && !live);
+      mic.btn.classList.toggle('listening', live);
       mic.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       mic.btn.setAttribute('aria-label', on ? '말로 입력 멈추기' : '말로 입력');
     }
-    if (mic.box) mic.box.classList.toggle('listening', !!on);
+    if (mic.box) {
+      mic.box.classList.toggle('opening', on && !live);
+      mic.box.classList.toggle('listening', live);
+    }
+  }
+  function micSetListening(on){
+    mic.listening = !!on;
+    if (!on) mic.live = false;
+    micPaint();
+  }
+  function micSetLive(on){
+    mic.live = !!on && mic.listening;
+    micPaint();
   }
   function micErrorMsg(code){
     if (code === 'not-allowed' || code === 'service-not-allowed') {
@@ -9235,14 +9276,53 @@
       mic.interim = interimTxt;
       micPut((finalTxt + (interimTxt ? ' ' + interimTxt : '')), true);
     } else if (interimTxt) {
+      if (mic.manualStop) return;      /* 이미 멈춘 뒤 늦게 온 interim 은 무시 */
       mic.interim = interimTxt;
       micPut(interimTxt, false);
     }
   }
-  /* 듣기 중단(버튼을 다시 누름): 이미 들린 말은 입력칸에 남기고, 브라우저가 마무리 결과를 주면 받는다 */
+  /* 탭 후 onstart/onaudiostart 가 제한 시간 안에 안 오면 워치독이 끊는다 */
+  function micArmOpenWatch(my){
+    micClearTimer('tOpen');
+    mic.tOpen = setTimeout(function(){
+      mic.tOpen = null;
+      if (my !== mic.session || mic.manualStop || mic.live) return;
+      micAbortSession(my, 'open-timeout', MIC_MSG_OPEN_TIMEOUT);
+    }, MIC_WAIT_START_MS);
+  }
+  /* onstart 뒤 speechstart(6초)·onresult(9초) 가 안 오면 워치독이 끊는다 */
+  function micArmResultWatch(my){
+    micClearTimer('tSpeech'); micClearTimer('tResult');
+    mic.tSpeech = setTimeout(function(){
+      mic.tSpeech = null;
+      if (my !== mic.session || mic.manualStop || !mic.live || mic.gotResult) return;
+      micAbortSession(my, 'no-input', MIC_MSG_NO_INPUT);
+    }, MIC_WAIT_SPEECH_MS);
+    mic.tResult = setTimeout(function(){
+      mic.tResult = null;
+      if (my !== mic.session || mic.manualStop || !mic.live || mic.gotResult) return;
+      micAbortSession(my, 'no-result', MIC_MSG_NO_INPUT);
+    }, MIC_WAIT_RESULT_MS);
+  }
+  /* 워치독·치명적 실패: 세션을 끊어 늦게 오는 onerror/onend/onresult 를 모두 버리고 안내만 띄운다 */
+  function micAbortSession(my, code, text){
+    if (my !== mic.session) return;
+    var rec = mic.rec;
+    mic.err = code || 'stopped';
+    mic.session++;                 /* 이 세션의 남은 콜백은 무시 */
+    mic.rec = null;
+    mic.gotResult = false;
+    micClearTimers();
+    micSetListening(false);
+    micShowMsg(text, 'warn');
+    try { if (rec) rec.abort(); } catch (e) {}
+  }
+  /* 듣기 중단(버튼을 다시 누름): 이미 들린 말(interim 포함)은 입력칸에 남기고, 브라우저가 마무리 결과를 주면 받는다 */
   function micStop(){
     if (!mic.listening) return;
     mic.manualStop = true;
+    mic.gotResult = false;
+    micClearTimers();
     micSetListening(false);
     micShowMsg('', '');
     if (els.input.value.trim()) {
@@ -9257,10 +9337,13 @@
     mic.session++;
     mic.manualStop = true;
     mic.err = '';
+    mic.gotResult = false;
+    micClearTimers();
     micSetListening(false);
     micShowMsg('', '');
-    try { if (mic.rec) mic.rec.abort(); } catch (e) {}
+    var rec = mic.rec;
     mic.rec = null;
+    try { if (rec) rec.abort(); } catch (e) {}
   }
   function micStart(){
     if (mic.listening) { micStop(); return; }
@@ -9275,14 +9358,18 @@
     var my = mic.session;
     mic.err = '';
     mic.manualStop = false;
+    mic.gotResult = false;
     mic.finalText = '';
     mic.interim = '';
+    mic.live = false;
     mic.base = (els.input.value || '').trim();
-    micSetListening(true);           /* 탭 즉시 반응 — 권한 창·마이크 연결을 기다리지 않는다 */
-    micShowMsg('듣는 중… 말해 주세요. 다시 누르면 멈춰요.', 'on');
+    micClearTimers();                     /* 앞 세션 타이머가 남아 있으면 정리 */
+    micSetListening(true);                /* 탭 즉시(0.4초 안) 시각 피드백 — 아직 '여는 중' */
+    micShowMsg(MIC_MSG_OPENING, 'wait');
     var rec;
     try { rec = new Ctor(); }
     catch (e) {
+      mic.err = 'ctor-failed';
       micSetListening(false);
       micShowMsg('음성 입력을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.', 'warn');
       return;
@@ -9294,19 +9381,47 @@
       rec.maxAlternatives = 1;
     } catch (e) {}
     mic.rec = rec;
-    rec.onstart = function(){ if (my === mic.session && !mic.manualStop) micSetListening(true); };
-    rec.onresult = function(ev){ if (my === mic.session) micOnResult(ev); };
+    function goLive(){
+      if (my !== mic.session || mic.manualStop || mic.live) return;
+      micClearTimer('tOpen');
+      micSetLive(true);
+      micShowMsg(MIC_MSG_LISTENING, 'on');
+      micArmResultWatch(my);
+    }
+    rec.onstart = function(){ if (my === mic.session && !mic.manualStop) goLive(); };
+    rec.onaudiostart = function(){ if (my === mic.session && !mic.manualStop) goLive(); };
+    rec.onspeechstart = function(){
+      if (my !== mic.session || mic.manualStop) return;
+      if (!mic.live) goLive();
+      micClearTimer('tSpeech');          /* 말소리가 들어왔으니 6초 워치독은 해제 */
+      micShowMsg(MIC_MSG_SPEECH, 'on');
+    };
+    rec.onspeechend = function(){
+      if (my !== mic.session || mic.manualStop || !mic.live) return;
+      micShowMsg(MIC_MSG_LISTENING, 'on');
+    };
+    rec.onresult = function(ev){
+      if (my !== mic.session) return;
+      mic.gotResult = true;
+      micClearTimer('tSpeech'); micClearTimer('tResult');
+      micOnResult(ev);
+      if (!mic.manualStop && mic.live) micShowMsg(MIC_MSG_LISTENING, 'on');
+    };
     rec.onerror = function(ev){
       if (my !== mic.session) return;
       var code = (ev && ev.error) || '';
       if (mic.manualStop && code === 'aborted') return;
       mic.err = code || 'error';
+      mic.gotResult = false;
+      micClearTimers();
       micSetListening(false);
       var m = micErrorMsg(code);
       if (m) micShowMsg(m, 'warn');
     };
     rec.onend = function(){
       if (my !== mic.session) return;
+      micClearTimers();
+      mic.gotResult = false;
       micSetListening(false);
       mic.rec = null;
       if (mic.manualStop || mic.err) return;
@@ -9316,9 +9431,12 @@
         micShowMsg('', '');
       }
     };
+    micArmOpenWatch(my);
     try { rec.start(); }
     catch (e) {
       mic.err = 'start-failed';
+      mic.session++;
+      micClearTimers();
       micSetListening(false);
       micShowMsg('음성 입력을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.', 'warn');
       mic.rec = null;
@@ -10416,7 +10534,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.5.3';
+  var APP_VERSION = 'v1.5.4';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
