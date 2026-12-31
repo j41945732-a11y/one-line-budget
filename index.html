@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <title>한 줄 가계부</title>
 <meta name="theme-color" content="#FFFFFF">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=8">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=8">
 <!-- manifest.json는 일부러 넣지 않는다: iOS는 manifest의 start_url("./")로 홈 화면 앱을 열어 ?k= 열쇠가 사라진다.
      apple-touch-icon + apple-mobile-web-app-* 만 있으면 iOS는 '홈 화면에 추가'한 그 주소(?k= 포함)를 시작 주소로 쓴다. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9164,14 +9164,17 @@
      브라우저에 들어 있는 무료 음성 인식(ko-KR)만 쓴다 — 외부 API·키·토큰 없음 (0원).
      · 상태: opening(여는 중, 회색 점멸) → onstart/onaudiostart 후 listening(빨간 펄스) → onresult.
        iOS Safari/PWA/WKWebView에서 엔진이 안 열리거나(onstart 없음) 소리가 안 들어와도
-       워치독 타이머가 3초/6초/9초에 세션을 끊고 원인을 안내한다 — '듣는 중…'에 멈춰 있지 않는다.
+       워치독 타이머가 4초/11초/12초에 세션을 마무리하고 원인을 안내한다 — '듣는 중…'에 멈춰 있지 않는다.
+       단, 타임아웃이어도 바로 abort 하지 않는다: stop() 으로 버퍼에 남은 결과를 1.8초 더 기다려
+       (tFlush) 늦게 도착한 말소리를 살리고, 정말 아무 결과도 없을 때만 abort + 경고를 띄운다.
      · 말하는 중(interim)에도 입력칸에 바로 반영하고, 끝나면(final) 마침표·쉼표를 다듬어 넣은 뒤
        기존 미리보기(renderPreview)만 갱신한다.
      · 실패 안내 뒤에는 강제로 키보드를 띄우지 않는다 — 입력칸을 누르면 키보드 마이크(🎙️)를 쓸 수 있다.
      · 자동 저장은 하지 않는다 — 금액·항목을 눈으로 확인하고 '기록하기'를 눌러야 저장된다. */
-  var MIC_WAIT_START_MS = 3000;    /* 탭 후 onstart/onaudiostart 가 안 오면 여는 것을 포기 */
-  var MIC_WAIT_SPEECH_MS = 6000;   /* onstart 후 speechstart 조차 없으면 소리 입력 없음 */
-  var MIC_WAIT_RESULT_MS = 9000;   /* onstart 후 onresult 가 안 오면 소리 입력 없음 */
+  var MIC_WAIT_START_MS = 4000;    /* 탭 후 onstart/onaudiostart 가 안 오면 여는 것을 포기 */
+  var MIC_WAIT_SPEECH_MS = 11000;  /* onstart 후 speechstart 조차 없으면 소리 입력 없음 (iOS 는 speechstart 를 자주 빠뜨림) */
+  var MIC_WAIT_RESULT_MS = 12000;  /* speechstart 후 onresult 가 안 오면 소리 입력 없음 */
+  var MIC_WAIT_FLUSH_MS = 1800;    /* 타임아웃 시 stop() 뒤 버퍼에 남은 결과를 더 기다리는 시간 */
   var MIC_MSG_OPENING = '마이크 여는 중…';
   var MIC_MSG_LISTENING = '듣는 중… 말해 주세요. 다시 누르면 멈춰요.';
   var MIC_MSG_SPEECH = '말소리 감지됨…';
@@ -9182,7 +9185,8 @@
     box: $('#micBtn') ? $('#micBtn').closest('.qi-box') : null,
     rec: null, listening: false, live: false, base: '', finalText: '', interim: '',
     err: '', manualStop: false, session: 0, gotResult: false,
-    tOpen: null, tSpeech: null, tResult: null
+    flushing: false, flushCode: '', flushMsg: '',
+    tOpen: null, tSpeech: null, tResult: null, tFlush: null
   };
   function micCtor(){
     return window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -9220,7 +9224,7 @@
     if (mic[key]) { clearTimeout(mic[key]); mic[key] = null; }
   }
   function micClearTimers(){
-    micClearTimer('tOpen'); micClearTimer('tSpeech'); micClearTimer('tResult');
+    micClearTimer('tOpen'); micClearTimer('tSpeech'); micClearTimer('tResult'); micClearTimer('tFlush');
   }
   function micPaint(){
     var on = !!mic.listening, live = !!(on && mic.live);
@@ -9290,19 +9294,53 @@
       micAbortSession(my, 'open-timeout', MIC_MSG_OPEN_TIMEOUT);
     }, MIC_WAIT_START_MS);
   }
-  /* onstart 뒤 speechstart(6초)·onresult(9초) 가 안 오면 워치독이 끊는다 */
+  /* onstart 뒤 speechstart(11초)·onresult(12초) 가 안 오면 2단계로 부드럽게 마감한다 */
   function micArmResultWatch(my){
     micClearTimer('tSpeech'); micClearTimer('tResult');
     mic.tSpeech = setTimeout(function(){
       mic.tSpeech = null;
       if (my !== mic.session || mic.manualStop || !mic.live || mic.gotResult) return;
-      micAbortSession(my, 'no-input', MIC_MSG_NO_INPUT);
+      micBeginFlush(my, 'no-input', MIC_MSG_NO_INPUT);
     }, MIC_WAIT_SPEECH_MS);
     mic.tResult = setTimeout(function(){
       mic.tResult = null;
       if (my !== mic.session || mic.manualStop || !mic.live || mic.gotResult) return;
-      micAbortSession(my, 'no-result', MIC_MSG_NO_INPUT);
+      micBeginFlush(my, 'no-result', MIC_MSG_NO_INPUT);
     }, MIC_WAIT_RESULT_MS);
+  }
+  /* 타임아웃 1단계: 바로 abort 하지 않고 stop() 으로 버퍼에 남은 결과를 1.8초 더 기다린다.
+     그 사이 final 이 오면 바로, interim 이라도 오면 flush 가 끝날 때 입력칸에 남기고 조용히 정리한다.
+     정말 아무 결과도 없을 때만(2단계) abort + 경고 안내. */
+  function micBeginFlush(my, code, text){
+    if (my !== mic.session || mic.manualStop || mic.flushing) return;
+    mic.flushing = true;
+    mic.flushCode = code || 'no-input';
+    mic.flushMsg = text || MIC_MSG_NO_INPUT;
+    mic.err = '';
+    micClearTimer('tOpen'); micClearTimer('tSpeech'); micClearTimer('tResult');
+    try { if (mic.rec) mic.rec.stop(); } catch (e) {}
+    mic.tFlush = setTimeout(function(){
+      mic.tFlush = null;
+      if (my !== mic.session || mic.manualStop || !mic.flushing) return;
+      if (mic.gotResult || mic.finalText || mic.interim) micFinishFlush(my);
+      else micAbortSession(my, mic.flushCode, mic.flushMsg);
+    }, MIC_WAIT_FLUSH_MS);
+  }
+  /* flush 대기 중 결과를 건졌을 때: 입력칸을 다듬고 경고 없이 조용히 정리 */
+  function micFinishFlush(my){
+    if (my !== mic.session) return;
+    mic.session++;                 /* 이 세션의 남은 콜백은 무시 (이미 stop() 호출됨) */
+    mic.rec = null;
+    mic.flushing = false;
+    mic.gotResult = false;
+    mic.err = '';
+    micClearTimers();
+    micSetListening(false);
+    if ((els.input.value || '').trim()) {
+      els.input.value = cleanSpeechText(els.input.value);
+      renderPreview();
+    }
+    micShowMsg('', '');
   }
   /* 워치독·치명적 실패: 세션을 끊어 늦게 오는 onerror/onend/onresult 를 모두 버리고 안내만 띄운다 */
   function micAbortSession(my, code, text){
@@ -9312,6 +9350,7 @@
     mic.session++;                 /* 이 세션의 남은 콜백은 무시 */
     mic.rec = null;
     mic.gotResult = false;
+    mic.flushing = false;
     micClearTimers();
     micSetListening(false);
     micShowMsg(text, 'warn');
@@ -9322,6 +9361,7 @@
     if (!mic.listening) return;
     mic.manualStop = true;
     mic.gotResult = false;
+    mic.flushing = false;
     micClearTimers();
     micSetListening(false);
     micShowMsg('', '');
@@ -9338,6 +9378,7 @@
     mic.manualStop = true;
     mic.err = '';
     mic.gotResult = false;
+    mic.flushing = false;
     micClearTimers();
     micSetListening(false);
     micShowMsg('', '');
@@ -9356,9 +9397,14 @@
     }
     mic.session++;
     var my = mic.session;
+    /* 이전 세션 인스턴스가 아직 살아 있으면(빠른 연속 탭 등) 남은 콜백을 끊고 abort 로 정리한 뒤 새로 시작 */
+    if (mic.rec) { var stale = mic.rec; mic.rec = null; try { stale.abort(); } catch (e) {} }
     mic.err = '';
     mic.manualStop = false;
     mic.gotResult = false;
+    mic.flushing = false;
+    mic.flushCode = '';
+    mic.flushMsg = '';
     mic.finalText = '';
     mic.interim = '';
     mic.live = false;
@@ -9393,7 +9439,7 @@
     rec.onspeechstart = function(){
       if (my !== mic.session || mic.manualStop) return;
       if (!mic.live) goLive();
-      micClearTimer('tSpeech');          /* 말소리가 들어왔으니 6초 워치독은 해제 */
+      micClearTimer('tSpeech');          /* 말소리가 들어왔으니 11초 워치독은 해제 */
       micShowMsg(MIC_MSG_SPEECH, 'on');
     };
     rec.onspeechend = function(){
@@ -9405,6 +9451,11 @@
       mic.gotResult = true;
       micClearTimer('tSpeech'); micClearTimer('tResult');
       micOnResult(ev);
+      if (mic.flushing) {
+        /* stop() 뒤 flush 대기 중 결과: final 이면 바로 조용히 마무리, interim 이면 flush 타이머까지 final 을 더 기다린다 */
+        if (mic.finalText) micFinishFlush(my);
+        return;
+      }
       if (!mic.manualStop && mic.live) micShowMsg(MIC_MSG_LISTENING, 'on');
     };
     rec.onerror = function(ev){
@@ -9413,6 +9464,7 @@
       if (mic.manualStop && code === 'aborted') return;
       mic.err = code || 'error';
       mic.gotResult = false;
+      mic.flushing = false;
       micClearTimers();
       micSetListening(false);
       var m = micErrorMsg(code);
@@ -9424,7 +9476,25 @@
       mic.gotResult = false;
       micSetListening(false);
       mic.rec = null;
-      if (mic.manualStop || mic.err) return;
+      var wasFlushing = mic.flushing;
+      mic.flushing = false;
+      if (mic.manualStop) return;
+      if (wasFlushing) {
+        /* flush 대기 중 브라우저가 세션을 닫음: 결과가 있으면 조용히, 없으면 경고 */
+        if (mic.finalText || mic.interim || (els.input.value || '').trim()) {
+          mic.err = '';
+          if ((els.input.value || '').trim()) {
+            els.input.value = cleanSpeechText(els.input.value);
+            renderPreview();
+          }
+          micShowMsg('', '');
+        } else {
+          mic.err = mic.flushCode || 'no-input';
+          micShowMsg(mic.flushMsg || MIC_MSG_NO_INPUT, 'warn');
+        }
+        return;
+      }
+      if (mic.err) return;
       if (!mic.finalText && !mic.interim) {
         micShowMsg('소리가 안 들렸어요. 마이크 버튼을 다시 누르고 가까이서 말해 주세요.', 'warn');
       } else {
@@ -10534,7 +10604,7 @@
   /* ---------------- 왼쪽 사이드 드로어 ----------------
      ≡ 버튼이나 홈에서 왼쪽→오른쪽 스와이프로 열리고,
      오른쪽→왼쪽 스와이프·바깥 어두운 오버레이를 누르면 닫힌다. */
-  var APP_VERSION = 'v1.5.4';
+  var APP_VERSION = 'v1.5.5';
   var KEY_NAME = 'meta.userName';
   var drw = { open: false, drag: null };
 
